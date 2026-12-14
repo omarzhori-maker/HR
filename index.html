@@ -2,38 +2,54 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>نظام إدارة الموارد البشرية والهياكل - فرع اتصالات حمص</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <style>
         :root {
-            --primary: #1e3a8a;
-            --primary-light: #2563eb;
-            --accent: #059669;
-            --bg: #f1f5f9;
+            /* Calm, eye-friendly slate & sage/teal palette */
+            --primary: #2f557f;
+            --primary-light: #4370a3;
+            --primary-soft: #eaf1f8;
+            --accent: #0f8b7d;
+            --accent-soft: #e6f5f3;
+            --bg: #f4f6f9;
+            --bg-warm: #eef2f6;
             --surface: #ffffff;
-            --text-main: #0f172a;
+            --text-main: #1e293b;
             --text-muted: #64748b;
-            --border: #e2e8f0;
-            --danger: #dc2626;
-            --warning: #d97706;
+            --border: #dfe5ee;
+            --danger: #c2414b;
+            --danger-soft: #fbecee;
+            --warning: #b7791f;
+            --warning-soft: #fef6e6;
+            --shadow-sm: 0 1px 3px rgba(30, 41, 59, 0.05);
+            --shadow-md: 0 6px 18px rgba(30, 41, 59, 0.06);
+            --radius: 14px;
+            --radius-sm: 10px;
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', Helvetica, Arial, sans-serif;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
         }
 
         body {
             background-color: var(--bg);
             color: var(--text-main);
-            padding-bottom: 76px;
+            padding-bottom: calc(82px + env(safe-area-inset-bottom));
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            line-height: 1.5;
         }
 
         /* Compact Auto-Hide Header */
@@ -41,20 +57,21 @@
             position: sticky;
             top: 0;
             z-index: 1100;
-            background: var(--surface);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
             border-bottom: 1px solid var(--border);
             transition: transform 0.25s ease;
-            height: 54px;
+            min-height: 58px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 10px;
+            padding: 6px 10px;
             gap: 6px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            box-shadow: var(--shadow-sm);
         }
 
         header.hide {
-            transform: translateY(-100%);
+            transform: translateY(-105%);
         }
 
         .header-center-box {
@@ -66,7 +83,7 @@
         }
 
         .header-label {
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 700;
             color: var(--primary);
             white-space: nowrap;
@@ -75,9 +92,10 @@
         .center-select {
             background: var(--bg);
             border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 6px 8px;
-            font-size: 0.82rem;
+            border-radius: var(--radius-sm);
+            padding: 7px 9px;
+            min-height: 40px;
+            font-size: 0.84rem;
             font-weight: 600;
             color: var(--text-main);
             outline: none;
@@ -86,22 +104,29 @@
             text-overflow: ellipsis;
             white-space: nowrap;
             overflow: hidden;
+            transition: border-color 0.15s ease;
+        }
+
+        .center-select:focus {
+            border-color: var(--primary-light);
         }
 
         .btn-icon {
             background: var(--bg);
             border: 1px solid var(--border);
-            padding: 6px 8px;
+            padding: 7px 10px;
+            min-height: 40px;
             cursor: pointer;
             color: var(--text-main);
-            border-radius: 8px;
+            border-radius: var(--radius-sm);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 4px;
-            font-size: 0.78rem;
+            gap: 5px;
+            font-size: 0.8rem;
             font-weight: 700;
             white-space: nowrap;
+            transition: background-color 0.15s ease, opacity 0.15s ease;
         }
 
         .btn-icon.primary-btn {
@@ -111,20 +136,25 @@
         }
 
         .btn-icon:active {
-            opacity: 0.88;
+            opacity: 0.85;
+            transform: scale(0.98);
+        }
+
+        .btn-icon.is-hidden-back {
+            display: none;
         }
 
         /* Main Container */
         main {
             padding: 14px;
-            max-width: 740px;
+            max-width: 780px;
             margin: 0 auto;
             width: 100%;
             flex: 1;
         }
 
         main.wide-view {
-            max-width: 1120px;
+            max-width: 1160px;
         }
 
         .hidden {
@@ -135,15 +165,22 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             gap: 8px;
             flex-wrap: wrap;
         }
 
         .section-title {
-            font-size: 1rem;
-            font-weight: 700;
+            font-size: 1.05rem;
+            font-weight: 800;
             color: var(--text-main);
+            letter-spacing: -0.01em;
+        }
+
+        .section-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
         }
 
         /* KPI Cards */
@@ -154,29 +191,227 @@
             margin-bottom: 14px;
         }
 
+        .kpi-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
         .kpi-card {
             background: var(--surface);
-            padding: 12px 10px;
-            border-radius: 12px;
+            padding: 14px 10px;
+            border-radius: var(--radius);
             border: 1px solid var(--border);
             text-align: center;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+            box-shadow: var(--shadow-sm);
         }
 
         .kpi-value {
-            font-size: 1.3rem;
+            font-size: 1.38rem;
             font-weight: 800;
             color: var(--primary);
-            margin-bottom: 2px;
+            margin-bottom: 3px;
+            font-variant-numeric: tabular-nums;
         }
 
         .kpi-value.warn { color: var(--warning); }
         .kpi-value.ok { color: var(--accent); }
+        .kpi-value.danger { color: var(--danger); }
 
         .kpi-label {
-            font-size: 0.75rem;
+            font-size: 0.76rem;
             color: var(--text-muted);
             font-weight: 600;
+        }
+
+        .kpi-sub {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        /* Cards & Panels */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Dashboard Grid */
+        .dash-split {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .contract-breakdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .contract-bar-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .contract-bar-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-warm);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.accent { background: var(--accent); }
+        .progress-fill.warn { background: var(--warning); }
+        .progress-fill.danger { background: var(--danger); }
+
+        .dash-leave-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .dash-leave-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 8px;
+            text-align: center;
+        }
+
+        .dash-leave-box strong {
+            display: block;
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .dash-leave-box span {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .dash-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .dash-controls .form-input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .dash-controls .form-select {
+            width: auto;
+            min-width: 170px;
+            flex: 0 1 auto;
+        }
+
+        .dash-centers-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .dash-center-row {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .dash-center-row:hover {
+            border-color: var(--primary-light);
+            background: #f9fbfd;
+        }
+
+        .dash-center-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .dash-center-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .dash-center-nums {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .dash-center-nums strong {
+            color: var(--text-main);
+        }
+
+        .dash-center-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .dash-coverage-wrap {
+            flex: 1;
+            min-width: 140px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dash-coverage-pct {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            min-width: 38px;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .dash-center-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
         /* Breadcrumb */
@@ -189,10 +424,11 @@
             margin-bottom: 12px;
             overflow-x: auto;
             white-space: nowrap;
-            padding: 8px 10px;
+            padding: 9px 12px;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-sm);
         }
 
         .breadcrumb span.crumb {
@@ -209,9 +445,10 @@
         /* Vertical Tree Styling */
         .tree-container {
             background: var(--surface);
-            border-radius: 12px;
+            border-radius: var(--radius);
             border: 1px solid var(--border);
             padding: 14px;
+            box-shadow: var(--shadow-sm);
         }
 
         .tree-node {
@@ -230,11 +467,11 @@
         .node-content {
             background: var(--bg);
             border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            padding: 11px 12px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 9px;
         }
 
         .node-top {
@@ -245,22 +482,22 @@
         }
 
         .node-info h4 {
-            font-size: 0.92rem;
+            font-size: 0.94rem;
             color: var(--text-main);
             font-weight: 700;
         }
 
         .node-info p {
-            font-size: 0.78rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
             margin-top: 2px;
         }
 
         .leave-summary {
-            font-size: 0.75rem;
+            font-size: 0.76rem;
             font-weight: 600;
             color: var(--accent);
-            margin-top: 3px;
+            margin-top: 4px;
         }
 
         .leave-summary.low {
@@ -268,11 +505,11 @@
         }
 
         .contract-pill {
-            font-size: 0.7rem;
+            font-size: 0.72rem;
             font-weight: 700;
-            padding: 2px 8px;
+            padding: 3px 9px;
             border-radius: 999px;
-            background: #e0e7ff;
+            background: var(--primary-soft);
             color: var(--primary);
             white-space: nowrap;
         }
@@ -284,10 +521,11 @@
         }
 
         .btn-small {
-            font-size: 0.75rem;
+            font-size: 0.78rem;
             font-weight: 600;
-            padding: 5px 9px;
-            border-radius: 7px;
+            padding: 7px 11px;
+            min-height: 36px;
+            border-radius: 8px;
             border: none;
             background: var(--primary);
             color: #ffffff;
@@ -296,42 +534,42 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 4px;
+            gap: 5px;
+            transition: opacity 0.15s ease;
         }
 
+        .btn-small:active { opacity: 0.86; }
         .btn-small.focus { background: var(--accent); }
-        .btn-small.leave-btn { background: #0284c7; }
-        .btn-small.secondary { background: #e2e8f0; color: var(--text-main); }
-        .btn-small.danger { background: #fee2e2; color: var(--danger); }
+        .btn-small.leave-btn { background: #3b7ea1; }
+        .btn-small.secondary { background: var(--bg-warm); color: var(--text-main); border: 1px solid var(--border); }
+        .btn-small.danger { background: var(--danger-soft); color: var(--danger); }
 
         .children-container {
             padding-right: 10px;
             margin-top: 4px;
         }
 
-        /* Headcount & Cards */
-        .card {
-            background: var(--surface);
+        /* Headcount Table & Mobile Cards */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: var(--radius);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 14px;
-            margin-bottom: 12px;
+            background: var(--surface);
+            box-shadow: var(--shadow-sm);
         }
 
         .data-table {
             width: 100%;
             border-collapse: collapse;
             background: var(--surface);
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid var(--border);
         }
 
         .data-table th, .data-table td {
             text-align: right;
-            padding: 10px 8px;
+            padding: 11px 10px;
             border-bottom: 1px solid var(--border);
-            font-size: 0.82rem;
+            font-size: 0.84rem;
             vertical-align: middle;
         }
 
@@ -341,19 +579,56 @@
             font-weight: 700;
         }
 
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .hc-mobile-list {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .hc-mobile-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hc-mobile-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hc-mobile-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
         .status-badge {
             display: inline-block;
-            padding: 3px 8px;
+            padding: 3px 9px;
             border-radius: 999px;
             font-size: 0.72rem;
             font-weight: 700;
             white-space: nowrap;
         }
 
-        .badge-danger { background-color: #fee2e2; color: var(--danger); }
-        .badge-success { background-color: #d1fae5; color: var(--accent); }
-        .badge-warning { background-color: #fef3c7; color: var(--warning); }
-        .badge-neutral { background-color: #e2e8f0; color: var(--text-muted); }
+        .badge-danger { background-color: var(--danger-soft); color: var(--danger); }
+        .badge-success { background-color: var(--accent-soft); color: var(--accent); }
+        .badge-warning { background-color: var(--warning-soft); color: var(--warning); }
+        .badge-neutral { background-color: var(--bg-warm); color: var(--text-muted); }
 
         /* All Centers & Map Layout */
         .centers-layout {
@@ -366,11 +641,12 @@
         .centers-sidebar {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: var(--radius);
             padding: 12px;
             display: flex;
             flex-direction: column;
             gap: 10px;
+            box-shadow: var(--shadow-sm);
         }
 
         .centers-list-header {
@@ -383,7 +659,7 @@
         .centers-count-pill {
             font-size: 0.74rem;
             font-weight: 700;
-            background: #e0e7ff;
+            background: var(--primary-soft);
             color: var(--primary);
             padding: 3px 9px;
             border-radius: 999px;
@@ -403,8 +679,9 @@
             text-align: right;
             background: var(--bg);
             border: 1px solid var(--border);
-            border-radius: 9px;
-            padding: 9px 10px;
+            border-radius: var(--radius-sm);
+            padding: 10px;
+            min-height: 44px;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -418,7 +695,7 @@
         }
 
         .center-list-item.active {
-            background: #eff6ff;
+            background: var(--primary-soft);
             border-color: var(--primary);
             box-shadow: inset 0 0 0 1px var(--primary);
         }
@@ -443,41 +720,97 @@
 
         .map-toolbar {
             display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .map-toolbar-top {
+            display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
             flex-wrap: wrap;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 10px 12px;
         }
 
         .map-mode-title {
-            font-size: 0.88rem;
+            font-size: 0.9rem;
             font-weight: 700;
             color: var(--text-main);
+        }
+
+        /* Touch-friendly Map Layer Switcher */
+        .layer-switcher {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .layer-btn {
+            flex: 1 1 auto;
+            min-height: 40px;
+            padding: 6px 10px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .layer-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .map-notice-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: var(--warning-soft);
+            color: var(--warning);
+            border: 1px solid #f2dfb3;
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
         }
 
         .map-wrapper {
             position: relative;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: var(--radius);
             overflow: hidden;
+            box-shadow: var(--shadow-sm);
         }
 
         #homs-map {
             width: 100%;
             height: 360px;
             z-index: 1;
-            background: #e2e8f0;
+            background: var(--bg-warm);
         }
 
         .offline-map-fallback {
             padding: 14px;
-            background: #fffbeb;
-            border-top: 1px solid #fde68a;
+            background: var(--warning-soft);
+            border-top: 1px solid #f2dfb3;
         }
 
         .offline-banner {
@@ -487,7 +820,7 @@
             gap: 8px;
             flex-wrap: wrap;
             font-size: 0.82rem;
-            color: #92400e;
+            color: var(--warning);
             font-weight: 600;
             margin-bottom: 10px;
         }
@@ -503,7 +836,7 @@
         .offline-center-card {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: var(--radius-sm);
             padding: 10px;
             display: flex;
             flex-direction: column;
@@ -526,11 +859,12 @@
             background: var(--surface);
             border: 1px solid var(--border);
             border-right: 4px solid var(--primary);
-            border-radius: 12px;
+            border-radius: var(--radius);
             padding: 14px;
             display: flex;
             flex-direction: column;
             gap: 12px;
+            box-shadow: var(--shadow-sm);
         }
 
         .selected-center-top {
@@ -556,7 +890,7 @@
         .center-metric-box {
             background: var(--bg);
             border: 1px solid var(--border);
-            border-radius: 9px;
+            border-radius: var(--radius-sm);
             padding: 9px 10px;
         }
 
@@ -600,13 +934,15 @@
 
         .form-input, .form-select {
             width: 100%;
-            padding: 10px;
-            border-radius: 8px;
+            padding: 10px 12px;
+            min-height: 42px;
+            border-radius: var(--radius-sm);
             border: 1px solid var(--border);
             background: var(--surface);
             color: var(--text-main);
-            font-size: 0.88rem;
+            font-size: 0.9rem;
             outline: none;
+            transition: border-color 0.15s ease;
         }
 
         .form-input:focus, .form-select:focus {
@@ -621,13 +957,14 @@
 
         .btn-full {
             width: 100%;
-            padding: 11px;
-            border-radius: 9px;
+            padding: 12px;
+            min-height: 44px;
+            border-radius: var(--radius-sm);
             border: none;
             background: var(--primary);
             color: #ffffff;
             font-weight: 700;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             cursor: pointer;
         }
 
@@ -649,7 +986,7 @@
         .leave-stat {
             background: var(--bg);
             border: 1px solid var(--border);
-            border-radius: 10px;
+            border-radius: var(--radius-sm);
             padding: 10px 8px;
             text-align: center;
         }
@@ -671,33 +1008,37 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            padding: 8px 10px;
+            padding: 9px 11px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: var(--radius-sm);
             margin-bottom: 8px;
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             background: var(--bg);
         }
 
-        /* Bottom Nav */
+        /* Bottom Nav with Safe Area Support */
         nav.bottom-nav {
             position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            height: 62px;
-            background: var(--surface);
+            height: calc(64px + env(safe-area-inset-bottom));
+            padding-bottom: env(safe-area-inset-bottom);
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(8px);
             border-top: 1px solid var(--border);
             display: flex;
             justify-content: space-around;
             align-items: center;
             z-index: 1100;
+            box-shadow: 0 -2px 10px rgba(30, 41, 59, 0.04);
         }
 
         .nav-item {
             display: flex;
             flex-direction: column;
             align-items: center;
+            justify-content: center;
             gap: 3px;
             color: var(--text-muted);
             font-size: 0.7rem;
@@ -705,19 +1046,23 @@
             background: none;
             border: none;
             cursor: pointer;
-            padding: 6px 6px;
+            padding: 6px 4px;
+            min-height: 46px;
+            flex: 1;
+            transition: color 0.15s ease;
         }
 
         .nav-item.active {
             color: var(--primary);
-            font-weight: 700;
+            font-weight: 800;
         }
 
         /* Modal */
         .modal {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.55);
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
             display: flex;
             align-items: flex-end;
             justify-content: center;
@@ -736,12 +1081,13 @@
             background: var(--surface);
             width: 100%;
             max-width: 640px;
-            border-radius: 18px 18px 0 0;
-            padding: 18px;
+            border-radius: 20px 20px 0 0;
+            padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
             max-height: 88vh;
             overflow-y: auto;
             transform: translateY(100%);
             transition: transform 0.25s ease;
+            box-shadow: var(--shadow-md);
         }
 
         .modal.active .modal-content {
@@ -762,18 +1108,41 @@
             font-weight: 700;
         }
 
+        /* Mobile touch target & responsive adjustments */
+        @media (max-width: 640px) {
+            .btn-small {
+                min-height: 40px;
+                padding: 8px 11px;
+            }
+            .table-wrap {
+                display: none;
+            }
+            .hc-mobile-list {
+                display: flex;
+            }
+            .header-label {
+                display: none;
+            }
+        }
+
         @media (min-width: 768px) {
             body {
-                padding-bottom: 84px;
+                padding-bottom: calc(86px + env(safe-area-inset-bottom));
+            }
+            .kpi-grid-4 {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .dash-split {
+                grid-template-columns: 1.2fr 1fr;
             }
             .centers-layout {
-                grid-template-columns: 310px 1fr;
+                grid-template-columns: 320px 1fr;
             }
             .centers-scroll-list {
-                max-height: 460px;
+                max-height: 470px;
             }
             #homs-map {
-                height: 430px;
+                height: 440px;
             }
             .center-metrics-grid {
                 grid-template-columns: repeat(4, 1fr);
@@ -783,7 +1152,8 @@
                 padding: 16px;
             }
             .modal-content {
-                border-radius: 16px;
+                border-radius: 18px;
+                padding: 20px;
                 max-height: 90vh;
             }
         }
@@ -792,14 +1162,14 @@
 <body>
 
     <header id="main-header">
-        <button class="btn-icon primary-btn" id="btn-all-centers-top" onclick="openAllCentersView()" title="عرض جميع مراكز فرع اتصالات حمص على الخريطة">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span>جميع المراكز</span>
-        </button>
-
-        <button class="btn-icon" id="btn-back" title="رجوع">
+        <button class="btn-icon is-hidden-back" id="btn-back" title="رجوع خطوة للخلف">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
             <span>رجوع</span>
+        </button>
+
+        <button class="btn-icon primary-btn" id="btn-all-centers-top" onclick="openAllCentersView()" title="عرض جميع مراكز فرع اتصالات حمص على الخريطة">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span>المراكز</span>
         </button>
 
         <div class="header-center-box">
@@ -807,13 +1177,64 @@
             <select class="center-select" id="center-selector" aria-label="اختيار المركز"></select>
         </div>
 
-        <button class="btn-icon" onclick="openAddCenterModal()" title="إضافة مركز">
+        <button class="btn-icon" onclick="openAddCenterModal()" title="إضافة مركز جديد">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
             <span>مركز</span>
         </button>
     </header>
 
     <main id="app-main">
+        <!-- Comprehensive Branch Dashboard View -->
+        <section id="view-dashboard" class="hidden">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">لوحة الإحصائيات الشاملة - فرع اتصالات حمص</h2>
+                    <p class="section-subtitle">ملخص الملاك، الموظفين، العقود والإجازات على مستوى جميع المراكز</p>
+                </div>
+                <button class="btn-small focus" onclick="openAllCentersView()">عرض الخريطة</button>
+            </div>
+
+            <div class="kpi-grid-4" id="dash-kpis"></div>
+
+            <div class="dash-split">
+                <div class="card" style="margin-bottom:0;">
+                    <h3 class="section-title" style="font-size:0.95rem;">توزيع الموظفين حسب نوع التعاقد</h3>
+                    <div class="contract-breakdown-list" id="dash-contracts"></div>
+                </div>
+
+                <div class="card" style="margin-bottom:0;">
+                    <h3 class="section-title" style="font-size:0.95rem;">حالة الإجازات والمراكز</h3>
+                    <div class="dash-leave-grid" id="dash-leaves"></div>
+                    <div id="dash-centers-status-summary" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:6px;"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="section-header" style="margin-bottom:10px;">
+                    <h3 class="section-title" style="font-size:0.96rem;">تفاصيل الموظفين والملاك حسب المركز</h3>
+                    <span class="centers-count-pill" id="dash-centers-count">49 مركز</span>
+                </div>
+
+                <div class="dash-controls">
+                    <input type="search" id="dash-search-input" class="form-input" placeholder="ابحث باسم المركز..." oninput="renderDashboardCenters()">
+                    <select id="dash-filter-select" class="form-select" onchange="renderDashboardCenters()">
+                        <option value="all">جميع المراكز</option>
+                        <option value="with-emp">مراكز بها موظفون</option>
+                        <option value="shortage">مراكز فيها نقص بالملاك</option>
+                        <option value="complete">مراكز مكتملة الملاك</option>
+                    </select>
+                    <select id="dash-sort-select" class="form-select" onchange="renderDashboardCenters()">
+                        <option value="most-emp">الترتيب: الأكثر موظفين</option>
+                        <option value="most-shortage">الترتيب: الأكثر نقصاً</option>
+                        <option value="coverage-desc">الترتيب: الأعلى تغطية</option>
+                        <option value="alpha">الترتيب: أبجدي</option>
+                    </select>
+                </div>
+
+                <div class="dash-centers-grid" id="dash-centers-list"></div>
+            </div>
+        </section>
+
         <!-- All Centers & Map View -->
         <section id="view-centers" class="hidden">
             <div class="section-header">
@@ -822,7 +1243,6 @@
             </div>
 
             <div class="centers-layout">
-                <!-- Right-side list panel in RTL -->
                 <aside class="centers-sidebar">
                     <div class="centers-list-header">
                         <strong style="font-size:0.9rem;">جميع المراكز</strong>
@@ -833,11 +1253,29 @@
                     <div class="centers-scroll-list" id="centers-scroll-list"></div>
                 </aside>
 
-                <!-- Map & Selected Center Details -->
                 <div class="map-stage">
                     <div class="map-toolbar">
-                        <div class="map-mode-title" id="map-mode-title">جميع مراكز فرع اتصالات حمص (49 مركزاً)</div>
-                        <button class="btn-small focus" id="btn-show-all-centers" onclick="showAllCentersOnMap()">عرض جميع المراكز</button>
+                        <div class="map-toolbar-top">
+                            <div class="map-mode-title" id="map-mode-title">جميع مراكز فرع اتصالات حمص</div>
+                            <button class="btn-small focus" id="btn-show-all-centers" onclick="showAllCentersOnMap()">عرض جميع المراكز</button>
+                        </div>
+
+                        <div class="layer-switcher" role="group" aria-label="أوضاع عرض الخريطة">
+                            <button type="button" class="layer-btn active" data-layer="streets" onclick="setMapLayer('streets')">
+                                <span>الشوارع</span>
+                            </button>
+                            <button type="button" class="layer-btn" data-layer="satellite" onclick="setMapLayer('satellite')">
+                                <span>فضائي (أقمار)</span>
+                            </button>
+                            <button type="button" class="layer-btn" data-layer="topo" onclick="setMapLayer('topo')">
+                                <span>تضاريس</span>
+                            </button>
+                            <button type="button" class="layer-btn" data-layer="light" onclick="setMapLayer('light')">
+                                <span>فاتح وهادئ</span>
+                            </button>
+                        </div>
+
+                        <div id="map-layer-notice" class="map-notice-banner hidden"></div>
                     </div>
 
                     <div class="map-wrapper">
@@ -890,18 +1328,22 @@
                 <button class="btn-small" onclick="openHeadcountModal()">+ إضافة/تعديل ملاك</button>
             </div>
 
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>الصفة / القسم</th>
-                        <th>الملاك</th>
-                        <th>المتوفر</th>
-                        <th>الحالة</th>
-                        <th>إجراء</th>
-                    </tr>
-                </thead>
-                <tbody id="headcount-body"></tbody>
-            </table>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>الصفة / القسم</th>
+                            <th>الملاك</th>
+                            <th>المتوفر</th>
+                            <th>الحالة</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="headcount-body"></tbody>
+                </table>
+            </div>
+
+            <div class="hc-mobile-list" id="headcount-mobile-list"></div>
         </section>
 
         <!-- Merge & Sync View -->
@@ -940,9 +1382,13 @@
     </main>
 
     <nav class="bottom-nav">
+        <button class="nav-item" id="nav-dashboard" onclick="switchTab('dashboard')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+            <span>الإحصائيات</span>
+        </button>
         <button class="nav-item" id="nav-centers" onclick="openAllCentersView()">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span>جميع المراكز</span>
+            <span>المراكز</span>
         </button>
         <button class="nav-item active" id="nav-tree" onclick="switchTab('tree')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1"/><line x1="15" y1="6" x2="21" y2="12"/><line x1="15" y1="18" x2="21" y2="12"/></svg>
@@ -954,7 +1400,7 @@
         </button>
         <button class="nav-item" id="nav-merge" onclick="switchTab('merge')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
-            <span>الدمج والملف</span>
+            <span>الدمج</span>
         </button>
     </nav>
 
@@ -963,7 +1409,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3>إضافة موظف وتسلسل إداري</h3>
-                <button class="btn-icon" onclick="closeModal('add-emp-modal')">إغلاق</button>
+                <button class="btn-icon" onclick="requestCloseActiveModal()">إغلاق</button>
             </div>
             <form id="emp-form" onsubmit="handleEmpSubmit(event)">
                 <div class="form-group">
@@ -1001,7 +1447,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3 id="leaves-modal-title">سجل ورصيد الإجازات</h3>
-                <button class="btn-icon" onclick="closeModal('leaves-modal')">إغلاق</button>
+                <button class="btn-icon" onclick="requestCloseActiveModal()">إغلاق</button>
             </div>
 
             <div class="leave-stats-box">
@@ -1050,7 +1496,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3>إضافة مركز جديد</h3>
-                <button class="btn-icon" onclick="closeModal('add-center-modal')">إغلاق</button>
+                <button class="btn-icon" onclick="requestCloseActiveModal()">إغلاق</button>
             </div>
             <form id="center-form" onsubmit="handleAddCenter(event)">
                 <div class="form-group">
@@ -1084,7 +1530,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3>تحديد ملاك منصب أو قسم</h3>
-                <button class="btn-icon" onclick="closeModal('headcount-modal')">إغلاق</button>
+                <button class="btn-icon" onclick="requestCloseActiveModal()">إغلاق</button>
             </div>
             <form id="hc-form" onsubmit="handleHeadcountSubmit(event)">
                 <div class="form-group">
@@ -1210,19 +1656,68 @@
             ]
         };
 
+        /* Navigation & History Stack */
+        let navStack = [];
+        let isApplyingPopState = false;
+
+        /* Map State */
         let selectedMapCenterId = null;
+        let currentMapLayerKey = 'streets';
         let mapInstance = null;
         let markersLayer = null;
-        let tileLayerRef = null;
+        let activeBaseLayerGroup = null;
         let tileLoadedOnce = false;
         let tileErrorsCount = 0;
+
+        const MAP_LAYERS_CONFIG = {
+            streets: {
+                label: 'خريطة الشوارع',
+                layers: [
+                    {
+                        url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        options: { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
+                    }
+                ]
+            },
+            satellite: {
+                label: 'الوضع الفضائي (أقمار صناعية)',
+                layers: [
+                    {
+                        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                        options: { maxZoom: 18, attribution: '&copy; Esri World Imagery' }
+                    },
+                    {
+                        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                        options: { maxZoom: 18, opacity: 0.9, attribution: '' }
+                    }
+                ]
+            },
+            topo: {
+                label: 'الوضع الجغرافي والتضاريس',
+                layers: [
+                    {
+                        url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+                        options: { maxZoom: 17, attribution: '&copy; OpenTopoMap' }
+                    }
+                ]
+            },
+            light: {
+                label: 'الوضع الفاتح الهادئ',
+                layers: [
+                    {
+                        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+                        options: { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; CartoDB' }
+                    }
+                ]
+            }
+        };
 
         document.addEventListener('DOMContentLoaded', () => {
             loadState();
             setupCenterSelector();
-            switchTab(state.activeTab || 'tree', false);
+            initNavigationHistory();
             setupScrollHiding();
-            render();
+            applyCurrentView(false);
 
             window.addEventListener('online', () => {
                 if (state.activeTab === 'centers') retryMapConnection();
@@ -1232,6 +1727,138 @@
             });
         });
 
+        /* ================= NAVIGATION STACK & MOBILE BACK BUTTON ================= */
+        function getNavSnapshot() {
+            const activeModal = document.querySelector('.modal.active');
+            return {
+                tab: state.activeTab || 'tree',
+                centerId: state.activeCenterId,
+                focusedEmployeeId: state.focusedEmployeeId,
+                selectedMapCenterId: selectedMapCenterId,
+                modalId: activeModal ? activeModal.id : null
+            };
+        }
+
+        function snapshotsEqual(a, b) {
+            return a && b &&
+                a.tab === b.tab &&
+                a.centerId === b.centerId &&
+                a.focusedEmployeeId === b.focusedEmployeeId &&
+                a.selectedMapCenterId === b.selectedMapCenterId &&
+                a.modalId === b.modalId;
+        }
+
+        function initNavigationHistory() {
+            const initial = getNavSnapshot();
+            navStack = [initial];
+            try {
+                history.replaceState({ depth: 0, snapshot: initial }, '');
+            } catch (e) {}
+
+            window.addEventListener('popstate', (event) => {
+                if (isApplyingPopState) return;
+                if (navStack.length > 1) {
+                    navStack.pop();
+                    const prev = navStack[navStack.length - 1];
+                    restoreSnapshot(prev);
+                } else {
+                    updateBackButtonVisibility();
+                }
+            });
+        }
+
+        function pushNavState() {
+            const snap = getNavSnapshot();
+            const top = navStack[navStack.length - 1];
+            if (snapshotsEqual(snap, top)) {
+                updateBackButtonVisibility();
+                return;
+            }
+            navStack.push(snap);
+            try {
+                history.pushState({ depth: navStack.length - 1, snapshot: snap }, '');
+            } catch (e) {}
+            updateBackButtonVisibility();
+        }
+
+        function restoreSnapshot(snap) {
+            if (!snap) return;
+            isApplyingPopState = true;
+
+            document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active'));
+            if (snap.modalId) {
+                const m = document.getElementById(snap.modalId);
+                if (m) m.classList.add('active');
+            }
+
+            if (snap.centerId && state.centers.some(c => c.id === snap.centerId)) {
+                state.activeCenterId = snap.centerId;
+                document.getElementById('center-selector').value = snap.centerId;
+            }
+
+            state.focusedEmployeeId = snap.focusedEmployeeId || null;
+            selectedMapCenterId = snap.selectedMapCenterId || null;
+            state.activeTab = snap.tab || 'tree';
+
+            saveState();
+            applyCurrentView(false);
+            updateBackButtonVisibility();
+
+            isApplyingPopState = false;
+        }
+
+        function handleStepBack() {
+            if (navStack.length > 1) {
+                try {
+                    history.back();
+                } catch (e) {
+                    navStack.pop();
+                    restoreSnapshot(navStack[navStack.length - 1]);
+                }
+                return;
+            }
+
+            // Fallback logical step-back if stack length is 1
+            const activeModal = document.querySelector('.modal.active');
+            if (activeModal) {
+                activeModal.classList.remove('active');
+                updateBackButtonVisibility();
+                return;
+            }
+            if (state.activeTab === 'centers' && selectedMapCenterId) {
+                selectedMapCenterId = null;
+                renderCentersView();
+                updateBackButtonVisibility();
+                return;
+            }
+            if (state.activeTab === 'tree' && state.focusedEmployeeId) {
+                state.focusedEmployeeId = null;
+                saveState();
+                renderTree();
+                updateBackButtonVisibility();
+                return;
+            }
+            if (state.activeTab !== 'tree') {
+                switchTab('tree');
+            }
+        }
+
+        function updateBackButtonVisibility() {
+            const btn = document.getElementById('btn-back');
+            if (!btn) return;
+            const hasModal = !!document.querySelector('.modal.active');
+            const canGoBack = navStack.length > 1 ||
+                hasModal ||
+                (state.activeTab === 'centers' && !!selectedMapCenterId) ||
+                (state.activeTab === 'tree' && !!state.focusedEmployeeId) ||
+                state.activeTab !== 'tree';
+
+            btn.classList.toggle('is-hidden-back', !canGoBack);
+        }
+
+        document.getElementById('btn-back').addEventListener('click', handleStepBack);
+
+        /* ================= DATA & STATE ================= */
         function parseCoord(val) {
             if (val === null || val === undefined || val === '') return null;
             const normalized = String(val).trim().replace(/[٫,]/g, '.');
@@ -1245,6 +1872,17 @@
                 name: c.name,
                 lat: parseCoord(c.lat),
                 lng: parseCoord(c.lng)
+            };
+        }
+
+        function normalizeEmployee(emp) {
+            const quota = typeof emp.leaveQuota === 'number'
+                ? emp.leaveQuota
+                : (CONTRACT_DEFAULT_QUOTA[emp.contract] ?? 15);
+            return {
+                ...emp,
+                leaveQuota: Math.max(0, quota),
+                leaves: Array.isArray(emp.leaves) ? emp.leaves : []
             };
         }
 
@@ -1268,17 +1906,6 @@
             } catch (err) {
                 console.error('تعذر قراءة التخزين المحلي:', err);
             }
-        }
-
-        function normalizeEmployee(emp) {
-            const quota = typeof emp.leaveQuota === 'number'
-                ? emp.leaveQuota
-                : (CONTRACT_DEFAULT_QUOTA[emp.contract] ?? 15);
-            return {
-                ...emp,
-                leaveQuota: Math.max(0, quota),
-                leaves: Array.isArray(emp.leaves) ? emp.leaves : []
-            };
         }
 
         function saveState() {
@@ -1319,11 +1946,12 @@
             select.onchange = (e) => {
                 state.activeCenterId = e.target.value;
                 state.focusedEmployeeId = null;
+                if (state.activeTab === 'centers') {
+                    selectedMapCenterId = state.activeCenterId;
+                }
                 saveState();
                 render();
-                if (state.activeTab === 'centers') {
-                    selectMapCenter(state.activeCenterId);
-                }
+                pushNavState();
             };
         }
 
@@ -1332,9 +1960,17 @@
             switchTab('centers');
         }
 
-        function switchTab(tabName, shouldSave = true) {
-            const validTabs = ['centers', 'tree', 'headcount', 'merge'];
+        function switchTab(tabName, shouldPushHistory = true) {
+            const validTabs = ['dashboard', 'centers', 'tree', 'headcount', 'merge'];
             const targetTab = validTabs.includes(tabName) ? tabName : 'tree';
+            state.activeTab = targetTab;
+            saveState();
+            applyCurrentView(shouldPushHistory);
+        }
+
+        function applyCurrentView(shouldPushHistory = true) {
+            const validTabs = ['dashboard', 'centers', 'tree', 'headcount', 'merge'];
+            const targetTab = validTabs.includes(state.activeTab) ? state.activeTab : 'tree';
 
             document.querySelectorAll('main section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(`view-${targetTab}`).classList.remove('hidden');
@@ -1344,17 +1980,21 @@
             if (activeNav) activeNav.classList.add('active');
 
             const mainEl = document.getElementById('app-main');
-            mainEl.classList.toggle('wide-view', targetTab === 'centers');
+            mainEl.classList.toggle('wide-view', targetTab === 'centers' || targetTab === 'dashboard');
 
-            state.activeTab = targetTab;
-            if (shouldSave) saveState();
             render();
 
             if (targetTab === 'centers') {
                 setTimeout(() => {
                     ensureMapInitialized();
                     renderCentersView();
-                }, 50);
+                }, 40);
+            }
+
+            if (shouldPushHistory) {
+                pushNavState();
+            } else {
+                updateBackButtonVisibility();
             }
         }
 
@@ -1363,6 +2003,9 @@
             renderTree();
             renderHeadcount();
             setupMergeSelects();
+            if (state.activeTab === 'dashboard') {
+                renderDashboard();
+            }
             if (state.activeTab === 'centers') {
                 renderCentersView();
             }
@@ -1385,20 +2028,35 @@
                 if (actual > auth) totalSurplus += (actual - auth);
             });
 
+            // Account for employees in positions not explicitly listed in headcount
+            const extraPositionsEmps = centerEmps.filter(e => !centerHc[e.position]).length;
+            if (extraPositionsEmps > 0 && positions.length > 0) {
+                totalSurplus += extraPositionsEmps;
+            }
+
             let statusText = 'غير محدد';
             let statusClass = 'badge-neutral';
+            let statusKey = 'unset';
+
             if (positions.length > 0) {
                 if (totalMissing > 0) {
-                    statusText = `نقص ${totalMissing} من أصل ${totalAuth}`;
+                    statusText = `نقص ${totalMissing} من ${totalAuth}`;
                     statusClass = 'badge-warning';
+                    statusKey = 'shortage';
                 } else if (totalSurplus > 0) {
                     statusText = `فائض ${totalSurplus} (${centerEmps.length}/${totalAuth})`;
                     statusClass = 'badge-danger';
+                    statusKey = 'surplus';
                 } else {
                     statusText = `مكتمل (${centerEmps.length}/${totalAuth})`;
                     statusClass = 'badge-success';
+                    statusKey = 'complete';
                 }
             }
+
+            const coveragePct = totalAuth > 0
+                ? Math.min(100, Math.round((centerEmps.length / totalAuth) * 100))
+                : (centerEmps.length > 0 ? 100 : 0);
 
             return {
                 empCount: centerEmps.length,
@@ -1406,7 +2064,9 @@
                 totalMissing,
                 totalSurplus,
                 statusText,
-                statusClass
+                statusClass,
+                statusKey,
+                coveragePct
             };
         }
 
@@ -1417,7 +2077,207 @@
             document.getElementById('kpi-auth-emp').textContent = stats.totalAuth;
         }
 
-        /* ================= ALL CENTERS & LEAFLET MAP ================= */
+        /* ================= COMPREHENSIVE DASHBOARD ================= */
+        function renderDashboard() {
+            const totalCenters = state.centers.length;
+            const totalEmployees = state.employees.length;
+
+            let branchAuth = 0;
+            let branchMissing = 0;
+            let branchSurplus = 0;
+            let centersWithEmps = 0;
+            let centersComplete = 0;
+            let centersWithShortage = 0;
+
+            state.centers.forEach(c => {
+                const st = getCenterStats(c.id);
+                branchAuth += st.totalAuth;
+                branchMissing += st.totalMissing;
+                branchSurplus += st.totalSurplus;
+                if (st.empCount > 0) centersWithEmps++;
+                if (st.statusKey === 'complete') centersComplete++;
+                if (st.totalMissing > 0) centersWithShortage++;
+            });
+
+            const kpiContainer = document.getElementById('dash-kpis');
+            kpiContainer.innerHTML = `
+                <div class="kpi-card">
+                    <div class="kpi-value">${totalCenters}</div>
+                    <div class="kpi-label">إجمالي المراكز</div>
+                    <div class="kpi-sub">مفعّل بها موظفون: ${centersWithEmps}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value ok">${totalEmployees}</div>
+                    <div class="kpi-label">إجمالي الموظفين</div>
+                    <div class="kpi-sub">الملاك المقرر: ${branchAuth}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value warn">${branchMissing}</div>
+                    <div class="kpi-label">إجمالي الشواغر (النقص)</div>
+                    <div class="kpi-sub">مراكز بها نقص: ${centersWithShortage}</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value ${branchSurplus > 0 ? 'danger' : ''}">${branchSurplus}</div>
+                    <div class="kpi-label">إجمالي الفائض</div>
+                    <div class="kpi-sub">مراكز مكتملة: ${centersComplete}</div>
+                </div>
+            `;
+
+            // Contracts breakdown
+            const contractTypes = ['مُثبَّت', 'عقد سنوي', 'عقد', 'عقد عرضي'];
+            const contractCounts = {};
+            contractTypes.forEach(t => contractCounts[t] = 0);
+            state.employees.forEach(e => {
+                const key = contractCounts[e.contract] !== undefined ? e.contract : 'أخرى';
+                contractCounts[key] = (contractCounts[key] || 0) + 1;
+            });
+
+            const contractsEl = document.getElementById('dash-contracts');
+            contractsEl.innerHTML = '';
+            Object.keys(contractCounts).forEach(type => {
+                const count = contractCounts[type];
+                const pct = totalEmployees > 0 ? Math.round((count / totalEmployees) * 100) : 0;
+                const item = document.createElement('div');
+                item.className = 'contract-bar-item';
+                item.innerHTML = `
+                    <div class="contract-bar-head">
+                        <span>${escapeHtml(type)}</span>
+                        <span>${count} موظف (${pct}%)</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill ${type === 'مُثبَّت' ? 'accent' : ''}" style="width:${pct}%"></div>
+                    </div>
+                `;
+                contractsEl.appendChild(item);
+            });
+
+            // Leaves summary across entire branch
+            let totalQuota = 0;
+            let totalUsed = 0;
+            state.employees.forEach(e => {
+                const ls = getLeaveSummary(e);
+                totalQuota += ls.total;
+                totalUsed += ls.used;
+            });
+            const totalRemaining = totalQuota - totalUsed;
+
+            document.getElementById('dash-leaves').innerHTML = `
+                <div class="dash-leave-box">
+                    <strong>${totalQuota}</strong>
+                    <span>إجمالي الأرصدة</span>
+                </div>
+                <div class="dash-leave-box">
+                    <strong style="color:var(--warning);">${totalUsed}</strong>
+                    <span>المستهلكة (يوم)</span>
+                </div>
+                <div class="dash-leave-box">
+                    <strong style="color:var(--accent);">${totalRemaining}</strong>
+                    <span>المتبقية (يوم)</span>
+                </div>
+            `;
+
+            document.getElementById('dash-centers-status-summary').innerHTML = `
+                <span class="status-badge badge-success">مكتملة: ${centersComplete}</span>
+                <span class="status-badge badge-warning">فيها نقص: ${centersWithShortage}</span>
+                <span class="status-badge badge-neutral">بها موظفون: ${centersWithEmps} / ${totalCenters}</span>
+            `;
+
+            renderDashboardCenters();
+        }
+
+        function renderDashboardCenters() {
+            const listEl = document.getElementById('dash-centers-list');
+            const countPill = document.getElementById('dash-centers-count');
+            if (!listEl) return;
+
+            const query = (document.getElementById('dash-search-input')?.value || '').trim().toLowerCase();
+            const filter = document.getElementById('dash-filter-select')?.value || 'all';
+            const sort = document.getElementById('dash-sort-select')?.value || 'most-emp';
+
+            let rows = state.centers.map(c => ({
+                center: c,
+                stats: getCenterStats(c.id)
+            }));
+
+            if (query) {
+                rows = rows.filter(r => r.center.name.toLowerCase().includes(query));
+            }
+
+            if (filter === 'with-emp') {
+                rows = rows.filter(r => r.stats.empCount > 0);
+            } else if (filter === 'shortage') {
+                rows = rows.filter(r => r.stats.totalMissing > 0);
+            } else if (filter === 'complete') {
+                rows = rows.filter(r => r.stats.statusKey === 'complete');
+            }
+
+            if (sort === 'most-emp') {
+                rows.sort((a, b) => b.stats.empCount - a.stats.empCount || a.center.name.localeCompare(b.center.name, 'ar'));
+            } else if (sort === 'most-shortage') {
+                rows.sort((a, b) => b.stats.totalMissing - a.stats.totalMissing || a.center.name.localeCompare(b.center.name, 'ar'));
+            } else if (sort === 'coverage-desc') {
+                rows.sort((a, b) => b.stats.coveragePct - a.stats.coveragePct || b.stats.empCount - a.stats.empCount);
+            } else {
+                rows.sort((a, b) => a.center.name.localeCompare(b.center.name, 'ar'));
+            }
+
+            if (countPill) {
+                countPill.textContent = `${rows.length} من ${state.centers.length} مركز`;
+            }
+
+            listEl.innerHTML = '';
+            if (rows.length === 0) {
+                listEl.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:16px 0; font-size:0.86rem;">لا توجد مراكز مطابقة للخيارات المحددة.</p>';
+                return;
+            }
+
+            rows.forEach(({ center, stats }) => {
+                const fillClass = stats.statusKey === 'complete'
+                    ? 'accent'
+                    : (stats.totalSurplus > 0 ? 'danger' : (stats.totalMissing > 0 ? 'warn' : ''));
+
+                const rowEl = document.createElement('div');
+                rowEl.className = 'dash-center-row';
+                rowEl.innerHTML = `
+                    <div class="dash-center-top">
+                        <div>
+                            <div class="dash-center-title">${escapeHtml(center.name)}</div>
+                            <div class="dash-center-nums">
+                                <span>الموظفون: <strong>${stats.empCount}</strong></span>
+                                <span>الملاك: <strong>${stats.totalAuth}</strong></span>
+                                <span>النقص: <strong>${stats.totalMissing}</strong></span>
+                                ${stats.totalSurplus > 0 ? `<span>الفائض: <strong>${stats.totalSurplus}</strong></span>` : ''}
+                            </div>
+                        </div>
+                        <span class="status-badge ${stats.statusClass}">${escapeHtml(stats.statusText)}</span>
+                    </div>
+                    <div class="dash-center-footer">
+                        <div class="dash-coverage-wrap" title="نسبة التغطية">
+                            <div class="progress-track">
+                                <div class="progress-fill ${fillClass}" style="width:${stats.coveragePct}%"></div>
+                            </div>
+                            <span class="dash-coverage-pct">${stats.coveragePct}%</span>
+                        </div>
+                        <div class="dash-center-actions">
+                            <button class="btn-small focus" onclick="manageCenterFromMap('${escapeJsAttr(center.id)}', 'tree')">الهيكل</button>
+                            <button class="btn-small secondary" onclick="jumpToCenterOnMap('${escapeJsAttr(center.id)}')">الخريطة</button>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(rowEl);
+            });
+        }
+
+        function jumpToCenterOnMap(centerId) {
+            if (!state.centers.some(c => c.id === centerId)) return;
+            state.activeCenterId = centerId;
+            state.focusedEmployeeId = null;
+            selectedMapCenterId = centerId;
+            setupCenterSelector();
+            switchTab('centers');
+        }
+
+        /* ================= ALL CENTERS & MULTI-LAYER MAP ================= */
         function ensureMapInitialized() {
             const mapEl = document.getElementById('homs-map');
             if (!mapEl) return;
@@ -1436,7 +2296,7 @@
                 });
 
                 markersLayer = L.layerGroup().addTo(mapInstance);
-                attachTileLayer();
+                attachBaseLayer(currentMapLayerKey);
             } else {
                 mapEl.classList.remove('hidden');
                 mapInstance.invalidateSize();
@@ -1447,33 +2307,84 @@
             }
         }
 
-        function attachTileLayer() {
-            if (!mapInstance || typeof L === 'undefined') return;
-            if (tileLayerRef) {
-                mapInstance.removeLayer(tileLayerRef);
+        function setMapLayer(layerKey) {
+            if (!MAP_LAYERS_CONFIG[layerKey]) return;
+            currentMapLayerKey = layerKey;
+
+            document.querySelectorAll('.layer-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.layer === layerKey);
+            });
+
+            hideMapNotice();
+            if (mapInstance) {
+                attachBaseLayer(layerKey);
             }
+        }
+
+        function attachBaseLayer(layerKey) {
+            if (!mapInstance || typeof L === 'undefined') return;
+            if (activeBaseLayerGroup) {
+                mapInstance.removeLayer(activeBaseLayerGroup);
+            }
+
+            const config = MAP_LAYERS_CONFIG[layerKey] || MAP_LAYERS_CONFIG.streets;
+            activeBaseLayerGroup = L.layerGroup();
+
             tileLoadedOnce = false;
             tileErrorsCount = 0;
 
-            tileLayerRef = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 18,
-                attribution: '&copy; OpenStreetMap'
-            });
+            config.layers.forEach((layerDef, idx) => {
+                const tl = L.tileLayer(layerDef.url, layerDef.options);
+                if (idx === 0) {
+                    tl.on('tileload', () => {
+                        tileLoadedOnce = true;
+                        tileErrorsCount = 0;
+                        showOfflineFallback(false);
+                        hideMapNotice();
+                    });
 
-            tileLayerRef.on('tileload', () => {
-                tileLoadedOnce = true;
-                tileErrorsCount = 0;
-                showOfflineFallback(false);
-            });
-
-            tileLayerRef.on('tileerror', () => {
-                tileErrorsCount += 1;
-                if (!tileLoadedOnce && tileErrorsCount >= 2) {
-                    showOfflineFallback(true);
+                    tl.on('tileerror', () => {
+                        tileErrorsCount += 1;
+                        if (!tileLoadedOnce && tileErrorsCount >= 3) {
+                            handleLayerLoadError(layerKey);
+                        }
+                    });
                 }
+                activeBaseLayerGroup.addLayer(tl);
             });
 
-            tileLayerRef.addTo(mapInstance);
+            activeBaseLayerGroup.addTo(mapInstance);
+        }
+
+        function handleLayerLoadError(failedLayerKey) {
+            if (navigator.onLine === false) {
+                showOfflineFallback(true);
+                return;
+            }
+
+            const label = MAP_LAYERS_CONFIG[failedLayerKey]?.label || 'هذه الطبقة';
+            const fallbackOrder = ['streets', 'light', 'satellite', 'topo'];
+            const nextKey = fallbackOrder.find(k => k !== failedLayerKey);
+
+            showMapNotice(
+                `تعذر تحميل "${label}" حالياً من المزود الخارجي. يمكنك تجربة طبقة أخرى أو الوضع الفاتح.`,
+                nextKey
+            );
+        }
+
+        function showMapNotice(message, suggestedLayerKey) {
+            const notice = document.getElementById('map-layer-notice');
+            if (!notice) return;
+            notice.classList.remove('hidden');
+            const switchBtn = suggestedLayerKey && MAP_LAYERS_CONFIG[suggestedLayerKey]
+                ? `<button class="btn-small secondary" onclick="setMapLayer('${suggestedLayerKey}')">التبديل إلى ${escapeHtml(MAP_LAYERS_CONFIG[suggestedLayerKey].label)}</button>`
+                : '';
+            notice.innerHTML = `<span>${escapeHtml(message)}</span>${switchBtn}`;
+        }
+
+        function hideMapNotice() {
+            const notice = document.getElementById('map-layer-notice');
+            if (notice) notice.classList.add('hidden');
         }
 
         function retryMapConnection() {
@@ -1482,8 +2393,9 @@
                 return;
             }
             showOfflineFallback(false);
+            hideMapNotice();
             ensureMapInitialized();
-            attachTileLayer();
+            attachBaseLayer(currentMapLayerKey);
             updateMapMarkers();
         }
 
@@ -1553,11 +2465,13 @@
             const exists = state.centers.some(c => c.id === centerId);
             selectedMapCenterId = exists ? centerId : null;
             renderCentersView();
+            pushNavState();
         }
 
         function showAllCentersOnMap() {
             selectedMapCenterId = null;
             renderCentersView();
+            pushNavState();
         }
 
         function updateMapHeaderAndCard() {
@@ -1588,7 +2502,7 @@
             if (cardEl) {
                 cardEl.classList.remove('hidden');
                 const gmapsBtn = hasCoords
-                    ? `<a class="btn-small leave-btn" href="https://www.google.com/maps?q=${center.lat},${center.lng}" target="_blank" rel="noopener noreferrer">فتح في خرائط جوجل</a>`
+                    ? `<a class="btn-small leave-btn" href="https://www.google.com/maps/search/?api=1&query=${center.lat},${center.lng}" target="_blank" rel="noopener noreferrer">فتح في خرائط جوجل</a>`
                     : `<span class="btn-small secondary" style="opacity:0.6; cursor:not-allowed;">لا توجد إحداثيات للخريطة</span>`;
 
                 cardEl.innerHTML = `
@@ -1638,13 +2552,14 @@
                     const stats = getCenterStats(center.id);
                     const marker = L.marker([center.lat, center.lng]);
                     marker.bindPopup(`
-                        <div dir="rtl" style="font-family:inherit; min-width:160px;">
+                        <div dir="rtl" style="font-family:inherit; min-width:175px;">
                             <strong>${escapeHtml(center.name)}</strong><br>
-                            <span style="font-size:12px; color:#475569;">الموظفون: ${stats.empCount} • ${escapeHtml(stats.statusText)}</span>
+                            <span style="font-size:12px; color:#475569;">الموظفون: ${stats.empCount} • ${escapeHtml(stats.statusText)}</span><br>
+                            <a href="https://www.google.com/maps/search/?api=1&query=${center.lat},${center.lng}" target="_blank" rel="noopener noreferrer" style="display:inline-block; margin-top:6px; font-size:12px; color:#2f557f; font-weight:700; text-decoration:none;">فتح في خرائط جوجل ↗</a>
                         </div>
                     `);
                     markersLayer.addLayer(marker);
-                    mapInstance.setView([center.lat, center.lng], 14, { animate: true });
+                    mapInstance.setView([center.lat, center.lng], 16, { animate: true });
                     marker.openPopup();
                 } else {
                     mapInstance.setView([34.73, 36.71], 9);
@@ -1662,7 +2577,7 @@
                     <div dir="rtl" style="font-family:inherit; min-width:170px;">
                         <strong>${escapeHtml(center.name)}</strong><br>
                         <span style="font-size:12px; color:#475569;">الموظفون: ${stats.empCount} • ${escapeHtml(stats.statusText)}</span><br>
-                        <button onclick="selectMapCenter('${escapeJsAttr(center.id)}')" style="margin-top:6px; padding:4px 8px; border:none; border-radius:6px; background:#1e3a8a; color:#fff; cursor:pointer; font-size:12px;">تركيز على المركز</button>
+                        <button onclick="selectMapCenter('${escapeJsAttr(center.id)}')" style="margin-top:6px; padding:5px 9px; border:none; border-radius:6px; background:#2f557f; color:#fff; cursor:pointer; font-size:12px;">تركيز وتفاصيل</button>
                     </div>
                 `);
                 marker.on('click', () => {
@@ -1697,7 +2612,7 @@
                     <div style="font-size:0.75rem; color:var(--text-muted);">الموظفون: ${stats.empCount} • ${escapeHtml(stats.statusText)}</div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
                         <button class="btn-small focus" onclick="manageCenterFromMap('${escapeJsAttr(center.id)}', 'tree')">إدارة الهيكل</button>
-                        ${hasCoords ? `<a class="btn-small leave-btn" href="https://www.google.com/maps?q=${center.lat},${center.lng}" target="_blank" rel="noopener noreferrer">خرائط جوجل</a>` : ''}
+                        ${hasCoords ? `<a class="btn-small leave-btn" href="https://www.google.com/maps/search/?api=1&query=${center.lat},${center.lng}" target="_blank" rel="noopener noreferrer">خرائط جوجل</a>` : ''}
                     </div>
                 `;
                 grid.appendChild(card);
@@ -1721,7 +2636,7 @@
 
             const centerEmps = state.employees.filter(e => e.centerId === state.activeCenterId);
             if (centerEmps.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:16px 0;">لا يوجد موظفون مسجلون في هذا المركز بعد.</p>';
+                container.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:18px 0;">لا يوجد موظفون مسجلون في هذا المركز بعد.</p>';
                 return;
             }
 
@@ -1847,6 +2762,7 @@
             state.focusedEmployeeId = empId;
             saveState();
             renderTree();
+            pushNavState();
         }
 
         function deleteEmployee(empId) {
@@ -1870,7 +2786,9 @@
         /* ================= HEADCOUNT ================= */
         function renderHeadcount() {
             const tbody = document.getElementById('headcount-body');
+            const mobileList = document.getElementById('headcount-mobile-list');
             tbody.innerHTML = '';
+            mobileList.innerHTML = '';
 
             const centerHc = state.headcount[state.activeCenterId] || {};
             const centerEmps = state.employees.filter(e => e.centerId === state.activeCenterId);
@@ -1878,6 +2796,7 @@
 
             if (positions.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">لم يتم تحديد ملاك لهذا المركز بعد.</td></tr>';
+                mobileList.innerHTML = '<div class="hc-mobile-card" style="text-align:center; color:var(--text-muted);">لم يتم تحديد ملاك لهذا المركز بعد.</div>';
                 return;
             }
 
@@ -1908,18 +2827,53 @@
                     </td>
                 `;
                 tbody.appendChild(tr);
+
+                const mCard = document.createElement('div');
+                mCard.className = 'hc-mobile-card';
+                mCard.innerHTML = `
+                    <div class="hc-mobile-top">
+                        <strong>${escapeHtml(pos)}</strong>
+                        <span class="status-badge ${badgeClass}">${statusText}</span>
+                    </div>
+                    <div class="hc-mobile-stats">
+                        <span>الملاك المقرر: <strong>${auth}</strong></span>
+                        <span>المتوفر حالياً: <strong>${actual}</strong></span>
+                    </div>
+                    <button class="btn-small" style="width:100%;" onclick="openAddEmpModal(null, '${escapeJsAttr(pos)}')">+ تعيين موظف في هذه الصفة</button>
+                `;
+                mobileList.appendChild(mCard);
             });
         }
 
         /* ================= MODALS & FORMS ================= */
         function openModal(id) {
             const el = document.getElementById(id);
-            if (el) el.classList.add('active');
+            if (el) {
+                el.classList.add('active');
+                pushNavState();
+            }
         }
 
-        function closeModal(id) {
+        function requestCloseActiveModal() {
+            const activeModal = document.querySelector('.modal.active');
+            if (!activeModal) return;
+            const top = navStack[navStack.length - 1];
+            if (navStack.length > 1 && top && top.modalId === activeModal.id) {
+                handleStepBack();
+            } else {
+                activeModal.classList.remove('active');
+                updateBackButtonVisibility();
+            }
+        }
+
+        function closeModalDirect(id) {
             const el = document.getElementById(id);
             if (el) el.classList.remove('active');
+            if (navStack.length > 1 && navStack[navStack.length - 1].modalId === id) {
+                navStack.pop();
+                try { history.replaceState({ depth: navStack.length - 1, snapshot: navStack[navStack.length - 1] }, ''); } catch (e) {}
+            }
+            updateBackButtonVisibility();
         }
 
         function openAddEmpModal(defaultManagerId, presetPosition) {
@@ -1976,7 +2930,7 @@
             }
 
             saveState();
-            closeModal('add-emp-modal');
+            closeModalDirect('add-emp-modal');
             document.getElementById('emp-form').reset();
             syncContractLeaveQuota();
             render();
@@ -2047,7 +3001,7 @@
 
             saveState();
             renderLeavesModalContent(emp);
-            renderTree();
+            render();
         }
 
         function deleteLeaveItem(empId, leaveId) {
@@ -2057,7 +3011,7 @@
             emp.leaves = emp.leaves.filter(l => l.id !== leaveId);
             saveState();
             renderLeavesModalContent(emp);
-            renderTree();
+            render();
         }
 
         function openAddCenterModal() {
@@ -2084,7 +3038,7 @@
             }
 
             saveState();
-            closeModal('add-center-modal');
+            closeModalDirect('add-center-modal');
             setupCenterSelector();
             render();
         }
@@ -2107,7 +3061,7 @@
             state.headcount[state.activeCenterId][pos] = { authorized: auth };
 
             saveState();
-            closeModal('headcount-modal');
+            closeModalDirect('headcount-modal');
             render();
         }
 
@@ -2230,7 +3184,7 @@
 
             window.addEventListener('scroll', () => {
                 const currentY = window.scrollY;
-                if (currentY > lastY && currentY > 60) {
+                if (currentY > lastY && currentY > 65) {
                     header.classList.add('hide');
                 } else if (currentY < lastY) {
                     header.classList.remove('hide');
@@ -2238,26 +3192,6 @@
                 lastY = currentY;
             }, { passive: true });
         }
-
-        document.getElementById('btn-back').addEventListener('click', () => {
-            const activeModal = document.querySelector('.modal.active');
-            if (activeModal) {
-                activeModal.classList.remove('active');
-                return;
-            }
-            if (state.activeTab === 'centers' && selectedMapCenterId) {
-                showAllCentersOnMap();
-                return;
-            }
-            if (state.focusedEmployeeId) {
-                state.focusedEmployeeId = null;
-                renderTree();
-                return;
-            }
-            if (state.activeTab !== 'tree') {
-                switchTab('tree');
-            }
-        });
 
         function escapeHtml(str) {
             return String(str)
@@ -2273,3 +3207,5 @@
     </script>
 </body>
 </html>
+```
+
