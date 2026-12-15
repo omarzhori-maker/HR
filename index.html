@@ -264,6 +264,11 @@
             flex: 1;
         }
 
+        main.wide-map {
+            max-width: 100%;
+            padding: 10px 12px;
+        }
+
         .hidden {
             display: none !important;
         }
@@ -568,13 +573,44 @@
             flex-shrink: 0;
         }
 
-        /* Maps View Styles */
+        /* Maps View & Responsive Layout */
+        .maps-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .maps-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            order: 2;
+        }
+
+        .maps-sidebar .card {
+            margin-bottom: 0;
+        }
+
+        .maps-main {
+            display: flex;
+            flex-direction: column;
+            order: 1;
+        }
+
+        .maps-main .card {
+            margin-bottom: 0;
+        }
+
         .map-layer-bar {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+            overflow-x: auto;
             gap: 6px;
             margin-bottom: 10px;
+            padding-bottom: 4px;
             align-items: center;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
         }
 
         .layer-btn {
@@ -590,6 +626,8 @@
             align-items: center;
             gap: 5px;
             transition: all 0.15s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .layer-btn.active {
@@ -604,23 +642,68 @@
             border-color: var(--accent);
         }
 
+        .layer-btn.cluster-active {
+            background: #7c3aed;
+            color: #ffffff;
+            border-color: #7c3aed;
+        }
+
         .map-wrapper {
             position: relative;
             border-radius: 12px;
             overflow: hidden;
             border: 1px solid var(--border);
-            background: #e2e8f0;
+            background: #1e293b;
         }
 
         #map-canvas {
             width: 100%;
-            height: min(62vh, 520px);
-            min-height: 360px;
+            height: clamp(330px, 55vh, 490px);
+            min-height: 310px;
             z-index: 1;
+            touch-action: none;
         }
 
         #map-canvas.pick-mode {
             cursor: crosshair !important;
+        }
+
+        @media (min-width: 992px) {
+            main.wide-map {
+                max-width: 100%;
+                padding: 14px 24px;
+            }
+
+            .maps-layout {
+                display: grid;
+                grid-template-columns: 370px minmax(0, 1fr);
+                align-items: start;
+                gap: 14px;
+            }
+
+            .maps-sidebar {
+                order: 1;
+                position: sticky;
+                top: 68px;
+                max-height: calc(100vh - 140px);
+                overflow-y: auto;
+                padding-left: 2px;
+            }
+
+            .maps-main {
+                order: 2;
+            }
+
+            .map-layer-bar {
+                flex-wrap: wrap;
+                overflow-x: visible;
+                padding-bottom: 0;
+            }
+
+            #map-canvas {
+                height: clamp(540px, 75vh, 840px);
+                min-height: 520px;
+            }
         }
 
         .map-pick-banner {
@@ -639,32 +722,51 @@
         }
 
         .map-legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px dashed var(--border);
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 7px;
         }
 
         .legend-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 9px;
-            border-radius: 999px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+            padding: 8px 10px;
+            border-radius: 10px;
             border: 1px solid var(--border);
             background: var(--bg);
-            font-size: 0.73rem;
+            font-size: 0.76rem;
             font-weight: 700;
             cursor: pointer;
             color: var(--text-main);
+            text-align: right;
+            transition: all 0.15s ease;
+        }
+
+        .legend-chip:hover {
+            border-color: var(--primary-light);
         }
 
         .legend-chip.active {
             border-color: var(--primary);
             background: var(--primary-soft);
             color: var(--primary);
+            box-shadow: inset 0 0 0 1px var(--primary-light);
+        }
+
+        .legend-chip-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        .legend-chip-sub {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
         }
 
         .custom-sector-pin {
@@ -672,24 +774,34 @@
             border: none;
         }
 
-        .pin-badge {
-            width: 28px;
-            height: 28px;
-            border-radius: 50% 50% 50% 0;
-            transform: rotate(-45deg);
+        .cluster-pin-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 13px;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 2px solid #ffffff;
-            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45);
         }
 
-        .pin-badge span {
-            transform: rotate(45deg);
+        .leaflet-tooltip.center-pin-tooltip {
+            background: rgba(15, 23, 42, 0.92);
             color: #ffffff;
-            font-size: 11px;
-            font-weight: 800;
-            line-height: 1;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            direction: rtl;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
         }
 
         .leaflet-popup-content {
@@ -697,18 +809,19 @@
             text-align: right;
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             margin: 10px 12px;
-            min-width: 230px;
+            min-width: 195px;
+            max-width: min(76vw, 290px);
         }
 
         .map-popup-title {
-            font-size: 0.94rem;
+            font-size: 0.92rem;
             font-weight: 800;
             color: var(--primary);
             margin-bottom: 4px;
         }
 
         .map-popup-meta {
-            font-size: 0.77rem;
+            font-size: 0.76rem;
             color: var(--text-muted);
             margin-bottom: 8px;
             display: flex;
@@ -1251,7 +1364,7 @@
         <div class="drawer-header">
             <div>
                 <h2>نظام الموارد البشرية</h2>
-                <p>إدارة مراكز حمص والهياكل التنظيمية</p>
+                <p>إدارة مراكز حمص والقطاعات الجغرافية</p>
             </div>
             <button class="drawer-close" onclick="closeDrawer()" aria-label="إغلاق القائمة">✕</button>
         </div>
@@ -1282,12 +1395,12 @@
             </button>
         </div>
         <div class="drawer-footer">
-            <span id="drawer-centers-count">64 مركزاً</span>
+            <span id="drawer-centers-count">62 مركزاً</span>
             <span id="drawer-emps-count">0 موظف</span>
         </div>
     </aside>
 
-    <main>
+    <main id="main-container">
         <!-- 1. General Statistics Dashboard View (Default Landing) -->
         <section id="view-dashboard">
             <div class="section-header">
@@ -1356,7 +1469,7 @@
             <!-- Sectors Breakdown -->
             <div class="card">
                 <div class="section-header" style="margin-bottom: 10px;">
-                    <h3 class="section-title" style="font-size: 0.92rem;">🗺️ توزيع المراكز حسب القطاعات والمراكز المستقلة</h3>
+                    <h3 class="section-title" style="font-size: 0.92rem;">🗺️ توزيع المراكز حسب القطاعات الجغرافية (1 - 6)</h3>
                     <span style="font-size: 0.74rem; color: var(--text-muted);">اضغط للفلترة</span>
                 </div>
                 <div class="sector-grid" id="dash-sectors-grid"></div>
@@ -1392,61 +1505,75 @@
         <!-- 3. Interactive Maps View -->
         <section id="view-maps" class="hidden">
             <div class="section-header">
-                <h2 class="section-title">خريطة مراكز حمص التفاعلية</h2>
+                <h2 class="section-title">خريطة مراكز فرع اتصالات حمص (6 قطاعات)</h2>
                 <span class="pill pill-primary" id="map-stats-badge">ظاهر: 0 | بانتظار الإحداثيات: 0</span>
             </div>
 
-            <!-- Map Filters & Tools -->
-            <div class="card" style="padding: 12px;">
-                <div class="filter-grid two-cols" style="margin-bottom: 8px;">
-                    <input type="search" class="form-input" id="map-search" placeholder="ابحث باسم المركز على الخريطة..." oninput="renderMapMarkers()">
-                    <select class="form-select" id="map-sector-filter" onchange="onMapSectorFilterChange()"></select>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                        <button class="btn-small" onclick="fitMapToVisible()">🎯 توسيط على المراكز الظاهرة</button>
-                        <button class="btn-small info" onclick="locateUserOnMap()">📍 موقعي الحالي</button>
-                        <button class="btn-small secondary" onclick="resetMapFilters()">↺ إظهار الكل</button>
+            <div class="maps-layout">
+                <!-- Sidebar: Filters, Coordinate Assigner, Legend -->
+                <div class="maps-sidebar">
+                    <!-- Map Filters & Tools -->
+                    <div class="card" style="padding: 12px;">
+                        <h3 class="section-title" style="font-size: 0.88rem; margin-bottom: 8px;">🔍 البحث والفلترة</h3>
+                        <div class="filter-grid" style="grid-template-columns: 1fr; margin-bottom: 8px;">
+                            <input type="search" class="form-input" id="map-search" placeholder="ابحث باسم المركز على الخريطة..." oninput="renderMapMarkers()">
+                            <select class="form-select" id="map-sector-filter" onchange="onMapSectorFilterChange()"></select>
+                        </div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px;">
+                            <button class="btn-small" onclick="fitMapToVisible()">🎯 توسيط المحافظة</button>
+                            <button class="btn-small info" onclick="locateUserOnMap()">📍 موقعي الحالي</button>
+                            <button class="btn-small secondary" onclick="resetMapFilters()">↺ إظهار الكل</button>
+                        </div>
+                        <div id="map-counter-text" style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600;"></div>
                     </div>
-                    <span id="map-counter-text" style="font-size: 0.77rem; color: var(--text-muted); font-weight: 600;"></span>
-                </div>
-            </div>
 
-            <!-- Assign Coordinates from Map Panel -->
-            <div class="card" style="padding: 12px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
-                    <strong style="font-size: 0.86rem; color: var(--primary);">📌 تعيين أو تعديل الإحداثيات بالنقر على الخريطة</strong>
-                    <span class="pill pill-warning" id="map-waiting-count-pill">بانتظار الإحداثيات: 0</span>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <select class="center-select" id="map-assign-select" onchange="onAssignCenterSelectChange()"></select>
-                    <button class="btn-small focus" id="map-pick-toggle-btn" onclick="toggleMapPickMode()">📍 تحديد الموقع من الخريطة</button>
-                </div>
-                <div id="map-pick-banner" class="map-pick-banner hidden" style="margin-top: 8px; margin-bottom: 0;">
-                    <span id="map-pick-banner-text">انقر الآن على موقع المركز على الخريطة...</span>
-                    <button class="btn-small danger" onclick="cancelMapPickMode()">إلغاء</button>
-                </div>
-            </div>
+                    <!-- Assign Coordinates from Map Panel -->
+                    <div class="card" style="padding: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap;">
+                            <strong style="font-size: 0.84rem; color: var(--primary);">📌 تعيين/تعديل الإحداثيات من الخريطة</strong>
+                            <span class="pill pill-warning" id="map-waiting-count-pill">بانتظار الإحداثيات: 0</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <select class="center-select" id="map-assign-select" onchange="onAssignCenterSelectChange()"></select>
+                            <button class="btn-small focus" style="justify-content: center; padding: 8px;" id="map-pick-toggle-btn" onclick="toggleMapPickMode()">📍 تحديد الموقع بالنقر على الخريطة</button>
+                        </div>
+                        <div id="map-pick-banner" class="map-pick-banner hidden" style="margin-top: 8px; margin-bottom: 0;">
+                            <span id="map-pick-banner-text">انقر الآن على موقع المركز على الخريطة...</span>
+                            <button class="btn-small danger" onclick="cancelMapPickMode()">إلغاء</button>
+                        </div>
+                    </div>
 
-            <!-- Map Layers & Canvas -->
-            <div class="card" style="padding: 12px;">
-                <div class="map-layer-bar" id="map-layer-bar">
-                    <button class="layer-btn active" data-layer="osm" onclick="setMapBaseLayer('osm')">🗺️ شوارع (OSM)</button>
-                    <button class="layer-btn" data-layer="satellite" onclick="setMapBaseLayer('satellite')">🛰️ قمر صناعي</button>
-                    <button class="layer-btn" data-layer="topo" onclick="setMapBaseLayer('topo')">⛰️ تضاريس</button>
-                    <button class="layer-btn" data-layer="voyager" onclick="setMapBaseLayer('voyager')">🧭 حديثة (Voyager)</button>
-                    <button class="layer-btn" id="map-labels-toggle" onclick="toggleHybridLabels()">🏷️ مسميات الطرق والمدن</button>
+                    <!-- Sectors Legend Card -->
+                    <div class="card" style="padding: 12px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                            <strong style="font-size: 0.85rem; color: var(--text-main);">🎨 دليل القطاعات (اضغط للفلترة)</strong>
+                            <span style="font-size: 0.72rem; color: var(--text-muted);">6 قطاعات</span>
+                        </div>
+                        <div class="map-legend" id="map-legend"></div>
+                    </div>
                 </div>
 
-                <div class="map-wrapper">
-                    <div id="map-canvas"></div>
-                </div>
+                <!-- Main Map Canvas & Layers -->
+                <div class="maps-main">
+                    <div class="card" style="padding: 12px;">
+                        <div class="map-layer-bar" id="map-layer-bar">
+                            <button class="layer-btn active" data-layer="satellite" onclick="setMapBaseLayer('satellite')">🛰️ قمر صناعي</button>
+                            <button class="layer-btn labels-active" id="map-labels-toggle" onclick="toggleHybridLabels()">🏷️ مسميات المدن والطرق والحدود</button>
+                            <button class="layer-btn" data-layer="osm" onclick="setMapBaseLayer('osm')">🗺️ شوارع (OSM)</button>
+                            <button class="layer-btn" data-layer="topo" onclick="setMapBaseLayer('topo')">⛰️ تضاريس</button>
+                            <button class="layer-btn" data-layer="voyager" onclick="setMapBaseLayer('voyager')">🧭 حديثة (Voyager)</button>
+                            <button class="layer-btn" id="map-cluster-toggle" onclick="toggleMapClustering()">🧩 تجميع المتقاربة</button>
+                        </div>
 
-                <div id="map-offline-notice" class="hidden" style="margin-top: 8px; font-size: 0.8rem; color: var(--danger);">
-                    تعذر تحميل مكتبة الخرائط (Leaflet). يرجى التحقق من اتصال الإنترنت ثم إعادة تحميل الصفحة.
-                </div>
+                        <div class="map-wrapper">
+                            <div id="map-canvas"></div>
+                        </div>
 
-                <div class="map-legend" id="map-legend"></div>
+                        <div id="map-offline-notice" class="hidden" style="margin-top: 8px; font-size: 0.8rem; color: var(--danger);">
+                            تعذر تحميل مكتبة الخرائط (Leaflet). يرجى التحقق من اتصال الإنترنت ثم إعادة تحميل الصفحة.
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -1631,7 +1758,7 @@
             <div class="card">
                 <h3 class="section-title" style="margin-bottom: 6px;">مزامنة المراكز المعتمدة وإدارة التوزيع</h3>
                 <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px;">
-                    يتحقق زر المزامنة من وجود المراكز المعتمدة وملء أي إحداثيات معتمدة فارغة دون المساس بتعديلاتك للقطاعات أو إحداثياتك اليدوية.
+                    يتحقق زر المزامنة من وجود المراكز المعتمدة (62 مركزاً) وملء أي إحداثيات معتمدة فارغة دون المساس بتعديلاتك للقطاعات أو إحداثياتك اليدوية.
                 </p>
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                     <button class="btn-full outline" onclick="manualSyncApprovedCenters()">🔄 فحص ومزامنة المراكز والإحداثيات المعتمدة (مع حفظ تعديلاتي)</button>
@@ -1999,7 +2126,7 @@
             4: '#7c3aed', // بنفسجي
             5: '#dc2626', // أحمر
             6: '#0891b2', // فيروزي
-            0: '#be185d'  // أرجواني مميز للمراكز المستقلة (بدون قطاع)
+            0: '#be185d'  // مستقل
         };
 
         const CONTRACT_DEFAULT_QUOTA = {
@@ -2009,25 +2136,24 @@
             'عقد عرضي': 7
         };
 
-        // المراكز المعتمدة في حمص (62 مركزاً + مركز هاتف الوعر + محطة دير مهنا) مع الإحداثيات المعتمدة
+        // المراكز الـ 62 المعتمدة حصراً في ورقة3 ("توزع مراكز فرع اتصالات حمص وفق قطاعات جغرافية")
         const APPROVED_HOMS_CENTERS = [
-            // القطاع 1
+            // القطاع 1 (6 مراكز)
             { id: 'homs_01', sector: 1, name: 'مركز المحطة', lat: 34.719967, lng: 36.704156 },
             { id: 'homs_02', sector: 1, name: 'مركز وادي الذهب', lat: 34.702188, lng: 36.729897 },
             { id: 'homs_03', sector: 1, name: 'مركز الزهراء', lat: 34.733853, lng: 36.744685 },
             { id: 'homs_04', sector: 1, name: 'مركز البياضة', lat: 34.741564, lng: 36.726691 },
             { id: 'homs_05', sector: 1, name: 'مركز القوتلي', lat: 34.731354, lng: 36.709570 },
             { id: 'homs_06', sector: 1, name: 'مركز حمص الجديدة', lat: null, lng: null },
-            { id: 'homs_63', sector: 1, name: 'مركز هاتف الوعر', lat: 34.738409, lng: 36.664891 },
 
-            // القطاع 2
+            // القطاع 2 (5 مراكز)
             { id: 'homs_07', sector: 2, name: 'مركز ابو حكفة', lat: 34.888527, lng: 37.140177 },
             { id: 'homs_08', sector: 2, name: 'مركز جب الجراح', lat: 34.835111, lng: 37.320583 },
             { id: 'homs_57', sector: 2, name: 'مركز عين النسر', lat: 34.839350, lng: 36.926183 },
             { id: 'homs_58', sector: 2, name: 'مركز المشرفة', lat: 34.838587, lng: 36.853200 },
             { id: 'homs_09', sector: 2, name: 'مركز المخرم', lat: 34.817523, lng: 37.087537 },
 
-            // القطاع 3
+            // القطاع 3 (12 مركزاً)
             { id: 'homs_10', sector: 3, name: 'مركز اكراد داسنية', lat: 34.837965, lng: 36.618947 },
             { id: 'homs_11', sector: 3, name: 'مركز تلدو', lat: null, lng: null },
             { id: 'homs_12', sector: 3, name: 'مركز تلذهب', lat: null, lng: null },
@@ -2040,9 +2166,8 @@
             { id: 'homs_61', sector: 3, name: 'مركز كفرام', lat: 34.861385, lng: 36.373436 },
             { id: 'homs_62', sector: 3, name: 'مركز رباح', lat: 34.828450, lng: 36.389470 },
             { id: 'homs_44', sector: 3, name: 'مركز كفرنان', lat: null, lng: null },
-            { id: 'homs_64', sector: 3, name: 'محطة دير مهنا', lat: 34.856133, lng: 36.386097, structureType: 'هيكلية مستقلة' },
 
-            // القطاع 4
+            // القطاع 4 (16 مركزاً)
             { id: 'homs_14', sector: 4, name: 'مركز ام حارتين', lat: 34.715828, lng: 36.370751 },
             { id: 'homs_15', sector: 4, name: 'مركز حديدة', lat: 34.671611, lng: 36.396667 },
             { id: 'homs_16', sector: 4, name: 'مركز تلحوش', lat: 34.729984, lng: 36.199346 },
@@ -2060,7 +2185,7 @@
             { id: 'homs_28', sector: 4, name: 'مركز خربة الحمام', lat: 34.699084, lng: 36.483211 },
             { id: 'homs_29', sector: 4, name: 'مركز رام العنز', lat: null, lng: null },
 
-            // القطاع 5
+            // القطاع 5 (10 مراكز)
             { id: 'homs_30', sector: 5, name: 'مركز عيصون', lat: null, lng: null },
             { id: 'homs_31', sector: 5, name: 'مركز قطينة', lat: 34.646136, lng: 36.623666 },
             { id: 'homs_32', sector: 5, name: 'مركز الغسانية', lat: 34.592045, lng: 36.548424 },
@@ -2072,7 +2197,7 @@
             { id: 'homs_39', sector: 5, name: 'مركز دبين', lat: 34.614972, lng: 36.480361 },
             { id: 'homs_40', sector: 5, name: 'مركز ربلة', lat: 34.453007, lng: 36.564520 },
 
-            // القطاع 6
+            // القطاع 6 (13 مركزاً)
             { id: 'homs_34', sector: 6, name: 'مركز تدمر', lat: null, lng: null },
             { id: 'homs_45', sector: 6, name: 'مركز تلشنان', lat: null, lng: null },
             { id: 'homs_46', sector: 6, name: 'مركز الفرقلس', lat: 34.601796, lng: 37.090087 },
@@ -2088,6 +2213,8 @@
             { id: 'homs_56', sector: 6, name: 'مركز مهين', lat: null, lng: null }
         ];
 
+        const REMOVED_LEGACY_IDS = new Set(['homs_63', 'homs_64']);
+
         const defaultPresetHeadcount = () => ({
             'مدير مركز': { authorized: 1 },
             'قسم العقود': { authorized: 4 },
@@ -2099,6 +2226,7 @@
             activeCenterId: 'homs_01',
             activeTab: 'dashboard',
             focusedEmployeeId: null,
+            sheet3Synced: false,
             centers: [],
             headcount: {},
             employees: []
@@ -2106,17 +2234,19 @@
 
         let pendingConfirmCallback = null;
 
-        // Leaflet Map Runtime State
+        // Leaflet Map Runtime State (Default: Satellite + Hybrid Labels)
         let mapInstance = null;
         let mapMarkersLayer = null;
         let mapUserLayer = null;
         let mapBaseLayers = {};
         let mapLabelsOverlay = null;
-        let currentBaseLayerKey = 'osm';
-        let hybridLabelsEnabled = false;
+        let currentBaseLayerKey = 'satellite';
+        let hybridLabelsEnabled = true;
+        let mapClusterEnabled = false;
         let mapPickMode = false;
         let mapMarkerRefs = {};
         let hasMapAutoFitted = false;
+        let lastMarkerZoomTier = null;
 
         // Drag & Drop State for Org Tree
         let draggedEmpId = null;
@@ -2139,7 +2269,6 @@
                 .replace(/[أإآ]/g, 'ا');
         }
 
-        // مفتاح مطابقة مرن لاحتواء فروقات التسمية ("هاتف"، "اتصالات"، "الدهب/الذهب"، "مكز"، "الرقاما/الرقامة"...)
         function normalizeCenterMatchKey(name) {
             let s = String(name || '')
                 .trim()
@@ -2153,10 +2282,7 @@
             const aliases = {
                 'واديالدهب': 'واديالذهب',
                 'الرقاما': 'الرقامه',
-                'الدمينه': 'الدمينهالشرقيه',
-                'الوعر': 'الوعر',
-                'هاتفالوعر': 'الوعر',
-                'ديرمهنا': 'ديرمهنا'
+                'الدمينه': 'الدمينهالشرقيه'
             };
             if (aliases[s]) return aliases[s];
             return s;
@@ -2238,13 +2364,31 @@
         }
 
         /**
-         * دمج المراكز المعتمدة وملء الإحداثيات الفارغة تلقائياً
-         * مع تنظيف أي قطاع خارج النطاق (1 - 6) وإعادته لقطاعه المعتمد أو تحويل غير المعتمد لمستقل،
-         * دون المساس بتعديلات المستخدم الصالحة للقطاع أو الاستقلالية أو الإحداثيات اليدوية.
+         * دمج ومزامنة المراكز الـ 62 المعتمدة من ورقة3 حصراً:
+         * - إزالة بقايا المراكز غير الموجودة في ورقة3 عند الترحيل لأول مرة (إذا لم يكن بها موظفون)
+         * - تصحيح أي قطاع غير مطابق لورقة3 عند الترحيل الأولي مع حفظ أي تعديلات مستقبلية للمستخدم
+         * - ملء الإحداثيات الفارغة من المرجع المعتمد دون مسح الإحداثيات التي أضافها المستخدم
          */
-        function mergeApprovedHomsCenters(targetState, options = { resetSectors: false }) {
+        function mergeApprovedHomsCenters(targetState, options = { resetSectors: false, forceSheet3Sync: false }) {
             if (!Array.isArray(targetState.centers)) targetState.centers = [];
             if (!targetState.headcount || typeof targetState.headcount !== 'object') targetState.headcount = {};
+            if (!Array.isArray(targetState.employees)) targetState.employees = [];
+
+            const isInitialSheet3Migration = !targetState.sheet3Synced || Boolean(options && options.forceSheet3Sync);
+
+            // تنظيف المراكز الزائدة عن ورقة3 عند الترحيل الأول فقط (بشرط عدم وجود موظفين مسجلين فيها)
+            if (isInitialSheet3Migration) {
+                targetState.centers = targetState.centers.filter(c => {
+                    if (REMOVED_LEGACY_IDS.has(c.id)) {
+                        const hasEmps = targetState.employees.some(e => e.centerId === c.id);
+                        if (!hasEmps) {
+                            delete targetState.headcount[c.id];
+                            return false;
+                        }
+                    }
+                    return true;
+                });
+            }
 
             targetState.centers = targetState.centers.map(normalizeCenter);
             let addedCount = 0;
@@ -2265,24 +2409,22 @@
                 if (existing) {
                     existing.approved = true;
 
-                    // ملء الإحداثيات الفارغة فقط دون مسح أي إحداثيات عدّلها المستخدم مسبقاً
-                    if (!hasCoordinates(existing) && approved.lat !== null && approved.lng !== null && approved.lat !== undefined && approved.lng !== undefined) {
+                    if (!hasCoordinates(existing) && approved.lat !== null && approved.lng !== null) {
                         existing.lat = approved.lat;
                         existing.lng = approved.lng;
                         coordsFilledCount++;
                     }
 
-                    // إعادة القطاع المعتمد عند طلب إعادة الضبط أو إذا كان المخزن يحمل قطاعاً خارج النطاق (1-6)
-                    if ((options && options.resetSectors) || existing._hadInvalidSector) {
+                    if ((options && options.resetSectors) || existing._hadInvalidSector || isInitialSheet3Migration) {
                         existing.sector = approved.sector;
                         existing.sectorCustomized = false;
-                        existing.structureType = approved.structureType || 'هيكلية مركزية';
+                        existing.structureType = 'هيكلية مركزية';
                     } else {
                         if (!isValidSector(existing.sector)) {
                             existing.sector = null;
                         }
                         if (!existing.structureType) {
-                            existing.structureType = approved.structureType || (existing.sector === null ? 'هيكلية مستقلة' : 'هيكلية مركزية');
+                            existing.structureType = existing.sector === null ? 'هيكلية مستقلة' : 'هيكلية مركزية';
                         }
                     }
                     delete existing._hadInvalidSector;
@@ -2291,7 +2433,7 @@
                         id: approved.id,
                         name: approved.name,
                         sector: approved.sector,
-                        structureType: approved.structureType || 'هيكلية مركزية',
+                        structureType: 'هيكلية مركزية',
                         sectorCustomized: false,
                         lat: approved.lat ?? null,
                         lng: approved.lng ?? null,
@@ -2302,13 +2444,12 @@
                         targetState.headcount[approved.id] = {};
                     }
                     addedCount++;
-                    if (approved.lat !== null && approved.lng !== null && approved.lat !== undefined && approved.lng !== undefined) {
+                    if (approved.lat !== null && approved.lng !== null) {
                         coordsFilledCount++;
                     }
                 }
             });
 
-            // تنظيف بقية المراكز (بما فيها المراكز المضافة يدوياً) من أي قطاع خارج (1 - 6)
             targetState.centers.forEach(c => {
                 if (!isValidSector(c.sector)) {
                     c.sector = null;
@@ -2326,6 +2467,7 @@
                 return a.name.localeCompare(b.name, 'ar');
             });
 
+            targetState.sheet3Synced = true;
             return { addedCount, coordsFilledCount };
         }
 
@@ -2350,6 +2492,7 @@
                     activeCenterId: loaded.activeCenterId || '',
                     activeTab: localStorage.getItem(STORAGE_KEY) ? (loaded.activeTab || 'dashboard') : 'dashboard',
                     focusedEmployeeId: loaded.focusedEmployeeId || null,
+                    sheet3Synced: Boolean(loaded.sheet3Synced),
                     centers: loaded.centers.map(normalizeCenter),
                     headcount: loaded.headcount || {},
                     employees: Array.isArray(loaded.employees) ? loaded.employees.map(normalizeEmployee) : []
@@ -2359,6 +2502,7 @@
                     activeCenterId: 'homs_01',
                     activeTab: 'dashboard',
                     focusedEmployeeId: null,
+                    sheet3Synced: false,
                     centers: [],
                     headcount: {},
                     employees: []
@@ -2401,7 +2545,7 @@
         const TAB_META = {
             dashboard: { title: 'الإحصائيات العامة', subtitle: 'لوحة المؤشرات الشاملة لمراكز حمص', btn: 'المراكز' },
             centers: { title: 'إدارة المراكز والقطاعات', subtitle: 'البحث، الفلترة، التعديل، والنقل المرن', btn: 'الإحصائيات' },
-            maps: { title: 'خريطة مراكز حمص', subtitle: 'التوزع الجغرافي وتحديد الإحداثيات والقطاعات', btn: 'الإحصائيات' },
+            maps: { title: 'خريطة مراكز حمص', subtitle: 'توزع الـ 62 مركزاً وفق القطاعات الجغرافية الـ 6', btn: 'الإحصائيات' },
             tree: { title: 'الهيكل التنظيمي للمركز', subtitle: 'إدارة الموظفين والتسلسل الإداري والإجازات', btn: 'الإحصائيات' },
             headcount: { title: 'الملاك الوظيفي والشواغر', subtitle: 'تحديد الملاك المقرر ومتابعة النقص والفائض', btn: 'الإحصائيات' },
             merge: { title: 'النقل والدمج والنسخ الاحتياطي', subtitle: 'ضم المراكز، دمج الهياكل، ومزامنة JSON', btn: 'الإحصائيات' }
@@ -2413,6 +2557,9 @@
 
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(`view-${targetTab}`).classList.remove('hidden');
+
+            const mainEl = document.getElementById('main-container');
+            if (mainEl) mainEl.classList.toggle('wide-map', targetTab === 'maps');
 
             document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => btn.classList.remove('active'));
             const activeNav = document.getElementById(`nav-${targetTab}`);
@@ -2441,7 +2588,7 @@
                             fitMapToVisible(true);
                         }
                     }
-                }, 150);
+                }, 160);
             }
         }
 
@@ -2502,29 +2649,57 @@
                 }
             });
 
-            // فلاتر القطاعات في صفحة المراكز وصفحة الخرائط: ثابتة دائماً على القطاعات (1 - 6) + المستقلة
-            ['centers-sector-filter', 'map-sector-filter'].forEach(filterId => {
-                const secFilter = document.getElementById(filterId);
-                if (!secFilter) return;
-                const prev = secFilter.value || 'all';
-                secFilter.innerHTML = '<option value="all">كل القطاعات والمستقلة</option>';
+            const hasIndependentCenters = state.centers.some(c => !isValidSector(c.sector));
+
+            // فلتر صفحة المراكز
+            const centersSecFilter = document.getElementById('centers-sector-filter');
+            if (centersSecFilter) {
+                const prev = centersSecFilter.value || 'all';
+                centersSecFilter.innerHTML = '<option value="all">كل القطاعات (1 - 6)</option>';
                 VALID_SECTORS.forEach(s => {
                     const opt = document.createElement('option');
                     opt.value = String(s);
                     opt.textContent = `قطاع ${s}`;
-                    secFilter.appendChild(opt);
+                    centersSecFilter.appendChild(opt);
                 });
-                const indOpt = document.createElement('option');
-                indOpt.value = 'none';
-                indOpt.textContent = 'مراكز مستقلة (بدون قطاع)';
-                secFilter.appendChild(indOpt);
-
-                if (Array.from(secFilter.options).some(o => o.value === prev)) {
-                    secFilter.value = prev;
-                } else {
-                    secFilter.value = 'all';
+                if (hasIndependentCenters) {
+                    const indOpt = document.createElement('option');
+                    indOpt.value = 'none';
+                    indOpt.textContent = 'مراكز مستقلة (بدون قطاع)';
+                    centersSecFilter.appendChild(indOpt);
                 }
-            });
+                centersSecFilter.value = Array.from(centersSecFilter.options).some(o => o.value === prev) ? prev : 'all';
+            }
+
+            // فلتر الخريطة المخصص للقطاعات الـ 6 مع عداد الظاهر وبانتظار الإحداثيات
+            const mapSecFilter = document.getElementById('map-sector-filter');
+            if (mapSecFilter) {
+                const prev = mapSecFilter.value || 'all';
+                const totalPlotted = state.centers.filter(c => isValidSector(c.sector) && hasCoordinates(c)).length;
+                const totalWaiting = state.centers.filter(c => isValidSector(c.sector) && !hasCoordinates(c)).length;
+                mapSecFilter.innerHTML = `<option value="all">كل القطاعات الـ 6 (ظاهر: ${totalPlotted} | انتظار: ${totalWaiting})</option>`;
+
+                VALID_SECTORS.forEach(s => {
+                    const secCenters = state.centers.filter(c => c.sector === s);
+                    const plotted = secCenters.filter(hasCoordinates).length;
+                    const waiting = secCenters.length - plotted;
+                    const opt = document.createElement('option');
+                    opt.value = String(s);
+                    opt.textContent = `قطاع ${s} — ${secCenters.length} مراكز (ظاهر: ${plotted} | انتظار: ${waiting})`;
+                    mapSecFilter.appendChild(opt);
+                });
+
+                if (hasIndependentCenters) {
+                    const indCenters = state.centers.filter(c => !isValidSector(c.sector));
+                    const indPlotted = indCenters.filter(hasCoordinates).length;
+                    const indOpt = document.createElement('option');
+                    indOpt.value = 'none';
+                    indOpt.textContent = `مراكز مستقلة (${indPlotted}/${indCenters.length})`;
+                    mapSecFilter.appendChild(indOpt);
+                }
+
+                mapSecFilter.value = Array.from(mapSecFilter.options).some(o => o.value === prev) ? prev : 'all';
+            }
         }
 
         /* 1. Dashboard Rendering */
@@ -2580,7 +2755,6 @@
             document.getElementById('dash-with-coords').textContent = withCoords;
             document.getElementById('dash-without-coords').textContent = withoutCoords;
 
-            // Contracts breakdown
             const contractsMap = { 'مُثبَّت': 0, 'عقد سنوي': 0, 'عقد': 0, 'عقد عرضي': 0 };
             state.employees.forEach(e => {
                 contractsMap[e.contract] = (contractsMap[e.contract] || 0) + 1;
@@ -2594,7 +2768,6 @@
                 contractsEl.appendChild(row);
             });
 
-            // Leaves stats
             let totalQuota = 0;
             let totalUsed = 0;
             let lowBalanceEmps = 0;
@@ -2612,7 +2785,6 @@
                 <div class="stat-row"><span>رصيد حرج (≤2)</span><strong style="color:var(--danger);">${lowBalanceEmps} موظف</strong></div>
             `;
 
-            // Sectors breakdown grid
             const secGrid = document.getElementById('dash-sectors-grid');
             secGrid.innerHTML = '';
             const sectorNumbers = [...VALID_SECTORS];
@@ -2655,7 +2827,7 @@
             renderCentersList();
         }
 
-        /* 2. Centers Management Rendering & Quick Flexibility */
+        /* 2. Centers Management Rendering */
         function renderCentersList() {
             const container = document.getElementById('centers-list-container');
             const query = normalizeArabicName(document.getElementById('centers-search').value);
@@ -2718,7 +2890,6 @@
                     </div>
                 `;
 
-                // Quick inline sector & structureType controls
                 const quickRow = document.createElement('div');
                 quickRow.className = 'center-quick-move';
 
@@ -3050,7 +3221,13 @@
             showToast('تم حذف المركز بنجاح', 'success');
         }
 
-        /* 3. Interactive Maps View */
+        /* 3. Interactive Maps View (Satellite + Hybrid Labels Default, Teardrop Pins, Clustering & Responsive) */
+        function getZoomPinTier(zoom) {
+            if (zoom <= 9) return 'compact';
+            if (zoom >= 12) return 'large';
+            return 'medium';
+        }
+
         function initLeafletMap() {
             if (mapInstance) return true;
             if (typeof window.L === 'undefined') {
@@ -3060,13 +3237,13 @@
             document.getElementById('map-offline-notice').classList.add('hidden');
 
             mapBaseLayers = {
-                osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
-                }),
                 satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19,
                     attribution: 'Tiles &copy; Esri'
+                }),
+                osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
                 }),
                 topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
                     maxZoom: 17,
@@ -3078,11 +3255,11 @@
                 })
             };
 
-            const esriBoundaries = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            const esriTransport = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
                 pane: 'overlayPane'
             });
-            const esriTransport = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+            const esriBoundaries = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
                 maxZoom: 19,
                 pane: 'overlayPane'
             });
@@ -3091,11 +3268,37 @@
             mapInstance = L.map('map-canvas', {
                 center: HOMS_CENTER_COORDS,
                 zoom: 10,
+                tap: true,
                 layers: [mapBaseLayers[currentBaseLayerKey]]
             });
 
+            if (hybridLabelsEnabled) {
+                mapLabelsOverlay.addTo(mapInstance);
+            }
+            applyHybridLabelsState();
+
             mapMarkersLayer = L.layerGroup().addTo(mapInstance);
             mapUserLayer = L.layerGroup().addTo(mapInstance);
+
+            mapInstance.on('zoomend', () => {
+                if (!mapInstance) return;
+                const zoom = mapInstance.getZoom();
+                const tier = getZoomPinTier(zoom);
+                if (mapClusterEnabled) {
+                    renderMapMarkers();
+                } else if (tier !== lastMarkerZoomTier) {
+                    lastMarkerZoomTier = tier;
+                    Object.keys(mapMarkerRefs).forEach(cid => {
+                        const center = state.centers.find(c => c.id === cid);
+                        const marker = mapMarkerRefs[cid];
+                        if (center && marker) {
+                            const wasOpen = marker.isPopupOpen();
+                            marker.setIcon(createSectorPinIcon(center.sector, zoom));
+                            if (wasOpen) marker.openPopup();
+                        }
+                    });
+                }
+            });
 
             mapInstance.on('click', (e) => {
                 if (!mapPickMode) return;
@@ -3112,7 +3315,7 @@
                 saveState();
 
                 cancelMapPickMode();
-                renderMapsView();
+                render();
                 showToast(`تم حفظ إحداثيات "${center.name}" بنجاح`, 'success');
 
                 const savedMarker = mapMarkerRefs[center.id];
@@ -3155,7 +3358,11 @@
 
         function applyHybridLabelsState() {
             const btn = document.getElementById('map-labels-toggle');
-            if (!mapInstance || !mapLabelsOverlay) return;
+            if (!btn) return;
+            if (!mapInstance || !mapLabelsOverlay) {
+                btn.classList.toggle('labels-active', hybridLabelsEnabled);
+                return;
+            }
 
             if (hybridLabelsEnabled) {
                 if (!mapInstance.hasLayer(mapLabelsOverlay)) {
@@ -3168,6 +3375,14 @@
                 }
                 btn.classList.remove('labels-active');
             }
+        }
+
+        function toggleMapClustering() {
+            mapClusterEnabled = !mapClusterEnabled;
+            const btn = document.getElementById('map-cluster-toggle');
+            if (btn) btn.classList.toggle('cluster-active', mapClusterEnabled);
+            renderMapMarkers();
+            showToast(mapClusterEnabled ? 'تم تفعيل تجميع الدبابيس المتقاربة' : 'تم عرض جميع الدبابيس الفردية');
         }
 
         function renderMapsView() {
@@ -3205,16 +3420,122 @@
             });
         }
 
-        function createSectorPinIcon(sector) {
+        function createSectorPinIcon(sector, zoomLevel = 10) {
             const color = getSectorColor(sector);
             const label = isValidSector(sector) ? String(sector) : '★';
+            let width = 28;
+            let height = 37;
+
+            if (zoomLevel <= 9) {
+                width = 22;
+                height = 29;
+            } else if (zoomLevel >= 12) {
+                width = 33;
+                height = 43;
+            }
+
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 32 42" style="display:block; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.48));">
+                    <path d="M16 2 C8.268 2 2 8.268 2 16 C2 25.5 16 40 16 40 C16 40 30 25.5 30 16 C30 8.268 23.732 2 16 2 Z" fill="${color}" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/>
+                    <text x="16" y="16.5" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800">${escapeHtml(label)}</text>
+                </svg>
+            `;
+
             return L.divIcon({
                 className: 'custom-sector-pin',
-                html: `<div class="pin-badge" style="background:${color};"><span>${escapeHtml(label)}</span></div>`,
-                iconSize: [28, 28],
-                iconAnchor: [14, 28],
-                popupAnchor: [0, -26]
+                html: svg,
+                iconSize: [width, height],
+                iconAnchor: [width / 2, height - 1],
+                popupAnchor: [0, -(height - 4)],
+                tooltipAnchor: [0, -(height - 8)]
             });
+        }
+
+        function createClusterIcon(groupCenters) {
+            const counts = {};
+            let topSector = 1;
+            let topCount = 0;
+            groupCenters.forEach(c => {
+                const s = isValidSector(c.sector) ? c.sector : 0;
+                counts[s] = (counts[s] || 0) + 1;
+                if (counts[s] > topCount) {
+                    topCount = counts[s];
+                    topSector = s;
+                }
+            });
+            const color = getSectorColor(topSector);
+            return L.divIcon({
+                className: 'custom-sector-pin',
+                html: `<div class="cluster-pin-badge" style="background:${color};">${groupCenters.length}</div>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 18],
+                popupAnchor: [0, -18],
+                tooltipAnchor: [0, -18]
+            });
+        }
+
+        function buildCenterPopupHtml(center) {
+            const empsCount = state.employees.filter(e => e.centerId === center.id).length;
+            const hc = state.headcount[center.id] || {};
+            const authCount = Object.values(hc).reduce((s, x) => s + Number(x.authorized || 0), 0);
+            const secColor = getSectorColor(center.sector);
+            const safeId = escapeHtml(center.id);
+            const secVal = isValidSector(center.sector) ? String(center.sector) : '';
+            const structVal = center.structureType || 'هيكلية مركزية';
+
+            return `
+                <div dir="rtl">
+                    <div class="map-popup-title">${escapeHtml(center.name)}</div>
+                    <div class="map-popup-meta">
+                        <span><span class="sector-dot" style="background:${secColor};"></span> ${escapeHtml(formatSectorLabel(center.sector))} • <strong>${escapeHtml(center.status || 'نشط')}</strong></span>
+                        <span>🏗️ ${escapeHtml(structVal)}</span>
+                        <span>👥 الموظفون: <strong>${empsCount}</strong> | 📋 الملاك: <strong>${authCount}</strong></span>
+                        <span style="font-size:0.71rem;">📍 ${Number(center.lat).toFixed(5)}, ${Number(center.lng).toFixed(5)}</span>
+                    </div>
+                    <div class="map-popup-quick">
+                        <select class="mini-select" onchange="quickChangeCenterSector('${safeId}', this.value, true)">
+                            <option value="" ${secVal === '' ? 'selected' : ''}>مركز مستقل (بدون قطاع)</option>
+                            <option value="1" ${secVal === '1' ? 'selected' : ''}>قطاع 1</option>
+                            <option value="2" ${secVal === '2' ? 'selected' : ''}>قطاع 2</option>
+                            <option value="3" ${secVal === '3' ? 'selected' : ''}>قطاع 3</option>
+                            <option value="4" ${secVal === '4' ? 'selected' : ''}>قطاع 4</option>
+                            <option value="5" ${secVal === '5' ? 'selected' : ''}>قطاع 5</option>
+                            <option value="6" ${secVal === '6' ? 'selected' : ''}>قطاع 6</option>
+                        </select>
+                        <select class="mini-select" onchange="quickChangeCenterStructureType('${safeId}', this.value, true)">
+                            <option value="هيكلية مركزية" ${structVal === 'هيكلية مركزية' ? 'selected' : ''}>هيكلية مركزية</option>
+                            <option value="هيكلية مستقلة" ${structVal === 'هيكلية مستقلة' ? 'selected' : ''}>هيكلية مستقلة</option>
+                            <option value="هيكلية مدمجة" ${structVal === 'هيكلية مدمجة' ? 'selected' : ''}>هيكلية مدمجة</option>
+                        </select>
+                    </div>
+                    <div class="map-popup-actions">
+                        <button class="btn-small focus" onclick="openCenterTreeFromMap('${safeId}')">🌳 الهيكل</button>
+                        <button class="btn-small edit" onclick="openCenterModal('${safeId}')">✏️ تعديل</button>
+                        <a class="btn-small info" style="text-decoration:none;" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${encodeURIComponent(center.lat)},${encodeURIComponent(center.lng)}">🗺️ Google Maps</a>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createSingleCenterMarker(center, zoom) {
+            const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+            const marker = L.marker([Number(center.lat), Number(center.lng)], {
+                icon: createSectorPinIcon(center.sector, zoom),
+                title: center.name,
+                riseOnHover: true
+            });
+
+            marker.bindTooltip(`${escapeHtml(center.name)} (${escapeHtml(formatSectorLabel(center.sector))})`, {
+                direction: 'top',
+                className: 'center-pin-tooltip',
+                sticky: !isTouch
+            });
+
+            marker.bindPopup(buildCenterPopupHtml(center), {
+                maxWidth: window.innerWidth < 480 ? 250 : 300
+            });
+
+            return marker;
         }
 
         function renderMapMarkers() {
@@ -3223,62 +3544,73 @@
             mapMarkersLayer.clearLayers();
             mapMarkerRefs = {};
 
+            const zoom = mapInstance.getZoom();
+            lastMarkerZoomTier = getZoomPinTier(zoom);
+
             const filtered = getFilteredMapCenters();
             const withCoords = filtered.filter(hasCoordinates);
             const withoutCoords = filtered.filter(c => !hasCoordinates(c));
 
             document.getElementById('map-stats-badge').textContent = `ظاهر: ${withCoords.length} | بانتظار الإحداثيات: ${withoutCoords.length}`;
-            document.getElementById('map-counter-text').textContent = `المطابق للفلتر: ${filtered.length} مركز (${withCoords.length} بإحداثيات)`;
+            document.getElementById('map-counter-text').textContent = `المطابق للفلتر: ${filtered.length} مركز (${withCoords.length} مرسوم، ${withoutCoords.length} بانتظار الإحداثيات)`;
 
-            withCoords.forEach(center => {
-                const empsCount = state.employees.filter(e => e.centerId === center.id).length;
-                const hc = state.headcount[center.id] || {};
-                const authCount = Object.values(hc).reduce((s, x) => s + Number(x.authorized || 0), 0);
-                const secColor = getSectorColor(center.sector);
-                const safeId = escapeHtml(center.id);
-                const secVal = isValidSector(center.sector) ? String(center.sector) : '';
-                const structVal = center.structureType || 'هيكلية مركزية';
+            if (!mapClusterEnabled || zoom >= 14) {
+                withCoords.forEach(center => {
+                    const marker = createSingleCenterMarker(center, zoom);
+                    marker.addTo(mapMarkersLayer);
+                    mapMarkerRefs[center.id] = marker;
+                });
+                return;
+            }
 
-                const popupHtml = `
-                    <div dir="rtl">
-                        <div class="map-popup-title">${escapeHtml(center.name)}</div>
-                        <div class="map-popup-meta">
-                            <span><span class="sector-dot" style="background:${secColor};"></span> ${escapeHtml(formatSectorLabel(center.sector))} • <strong>${escapeHtml(center.status || 'نشط')}</strong></span>
-                            <span>🏗️ ${escapeHtml(structVal)}</span>
-                            <span>👥 الموظفون: <strong>${empsCount}</strong> | 📋 الملاك: <strong>${authCount}</strong></span>
-                            <span style="font-size:0.71rem;">📍 ${Number(center.lat).toFixed(5)}, ${Number(center.lng).toFixed(5)}</span>
-                        </div>
-                        <div class="map-popup-quick">
-                            <select class="mini-select" onchange="quickChangeCenterSector('${safeId}', this.value, true)">
-                                <option value="" ${secVal === '' ? 'selected' : ''}>مركز مستقل (بدون قطاع)</option>
-                                <option value="1" ${secVal === '1' ? 'selected' : ''}>قطاع 1</option>
-                                <option value="2" ${secVal === '2' ? 'selected' : ''}>قطاع 2</option>
-                                <option value="3" ${secVal === '3' ? 'selected' : ''}>قطاع 3</option>
-                                <option value="4" ${secVal === '4' ? 'selected' : ''}>قطاع 4</option>
-                                <option value="5" ${secVal === '5' ? 'selected' : ''}>قطاع 5</option>
-                                <option value="6" ${secVal === '6' ? 'selected' : ''}>قطاع 6</option>
-                            </select>
-                            <select class="mini-select" onchange="quickChangeCenterStructureType('${safeId}', this.value, true)">
-                                <option value="هيكلية مركزية" ${structVal === 'هيكلية مركزية' ? 'selected' : ''}>هيكلية مركزية</option>
-                                <option value="هيكلية مستقلة" ${structVal === 'هيكلية مستقلة' ? 'selected' : ''}>هيكلية مستقلة</option>
-                                <option value="هيكلية مدمجة" ${structVal === 'هيكلية مدمجة' ? 'selected' : ''}>هيكلية مدمجة</option>
-                            </select>
-                        </div>
-                        <div class="map-popup-actions">
-                            <button class="btn-small focus" onclick="openCenterTreeFromMap('${safeId}')">🌳 الهيكل</button>
-                            <button class="btn-small edit" onclick="openCenterModal('${safeId}')">✏️ تعديل</button>
-                            <a class="btn-small info" style="text-decoration:none;" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${encodeURIComponent(center.lat)},${encodeURIComponent(center.lng)}">🗺️ Google Maps</a>
-                        </div>
-                    </div>
-                `;
+            // تجميع ذكي للدبابيس المتقاربة حسب المسافة البكسلية في مستوى التكبير الحالي
+            const thresholdPx = 34;
+            const visited = new Set();
+            const points = withCoords.map(c => ({
+                center: c,
+                pt: mapInstance.latLngToLayerPoint([Number(c.lat), Number(c.lng)])
+            }));
 
-                const marker = L.marker([Number(center.lat), Number(center.lng)], {
-                    icon: createSectorPinIcon(center.sector),
-                    title: center.name
-                }).bindPopup(popupHtml);
+            points.forEach((item, idx) => {
+                if (visited.has(idx)) return;
+                visited.add(idx);
+                const group = [item.center];
 
-                marker.addTo(mapMarkersLayer);
-                mapMarkerRefs[center.id] = marker;
+                for (let j = idx + 1; j < points.length; j++) {
+                    if (visited.has(j)) continue;
+                    const dist = item.pt.distanceTo(points[j].pt);
+                    if (dist <= thresholdPx) {
+                        visited.add(j);
+                        group.push(points[j].center);
+                    }
+                }
+
+                if (group.length === 1) {
+                    const marker = createSingleCenterMarker(group[0], zoom);
+                    marker.addTo(mapMarkersLayer);
+                    mapMarkerRefs[group[0].id] = marker;
+                } else {
+                    const avgLat = group.reduce((s, c) => s + Number(c.lat), 0) / group.length;
+                    const avgLng = group.reduce((s, c) => s + Number(c.lng), 0) / group.length;
+                    const namesPreview = group.slice(0, 4).map(c => c.name).join('، ') + (group.length > 4 ? ` (+${group.length - 4})` : '');
+
+                    const clusterMarker = L.marker([avgLat, avgLng], {
+                        icon: createClusterIcon(group),
+                        riseOnHover: true
+                    });
+
+                    clusterMarker.bindTooltip(`${group.length} مراكز متقاربة: ${escapeHtml(namesPreview)}`, {
+                        direction: 'top',
+                        className: 'center-pin-tooltip'
+                    });
+
+                    clusterMarker.on('click', () => {
+                        const bounds = L.latLngBounds(group.map(c => [Number(c.lat), Number(c.lng)]));
+                        mapInstance.fitBounds(bounds, { padding: [55, 55], maxZoom: Math.min(15, zoom + 3) });
+                    });
+
+                    clusterMarker.addTo(mapMarkersLayer);
+                }
             });
         }
 
@@ -3305,7 +3637,7 @@
                     if (sel) sel.value = center.id;
                     startMapPickMode();
                 }
-            }, 180);
+            }, 190);
         }
 
         function renderMapLegend() {
@@ -3317,6 +3649,8 @@
             VALID_SECTORS.forEach(secNum => {
                 const secCenters = state.centers.filter(c => c.sector === secNum);
                 const plottedCount = secCenters.filter(hasCoordinates).length;
+                const waitingCount = secCenters.length - plottedCount;
+
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'legend-chip' + (currentSec === String(secNum) ? ' active' : '');
@@ -3326,33 +3660,43 @@
                     onMapSectorFilterChange();
                 };
                 chip.innerHTML = `
-                    <span class="sector-dot" style="background:${getSectorColor(secNum)};"></span>
-                    <span>قطاع ${secNum} (${plottedCount}/${secCenters.length})</span>
+                    <div class="legend-chip-top">
+                        <span class="sector-dot" style="background:${getSectorColor(secNum)};"></span>
+                        <span>قطاع ${secNum} (${secCenters.length})</span>
+                    </div>
+                    <div class="legend-chip-sub">ظاهر: <strong>${plottedCount}</strong> • انتظار: <strong>${waitingCount}</strong></div>
                 `;
                 legendEl.appendChild(chip);
             });
 
-            // شريحة المراكز المستقلة (بدون قطاع) دائماً ظاهرة في دليل الألوان
+            // عرض المراكز المستقلة فقط في حال أضاف المستخدم مراكز بدون قطاع يدوياً
             const indCenters = state.centers.filter(c => !isValidSector(c.sector));
-            const indPlotted = indCenters.filter(hasCoordinates).length;
-            const indChip = document.createElement('button');
-            indChip.type = 'button';
-            indChip.className = 'legend-chip' + (currentSec === 'none' ? ' active' : '');
-            indChip.onclick = () => {
-                const sel = document.getElementById('map-sector-filter');
-                sel.value = (sel.value === 'none') ? 'all' : 'none';
-                onMapSectorFilterChange();
-            };
-            indChip.innerHTML = `
-                <span class="sector-dot" style="background:${getSectorColor(0)};"></span>
-                <span>مراكز مستقلة (${indPlotted}/${indCenters.length})</span>
-            `;
-            legendEl.appendChild(indChip);
+            if (indCenters.length > 0) {
+                const indPlotted = indCenters.filter(hasCoordinates).length;
+                const indWaiting = indCenters.length - indPlotted;
+                const indChip = document.createElement('button');
+                indChip.type = 'button';
+                indChip.className = 'legend-chip' + (currentSec === 'none' ? ' active' : '');
+                indChip.onclick = () => {
+                    const sel = document.getElementById('map-sector-filter');
+                    sel.value = (sel.value === 'none') ? 'all' : 'none';
+                    onMapSectorFilterChange();
+                };
+                indChip.innerHTML = `
+                    <div class="legend-chip-top">
+                        <span class="sector-dot" style="background:${getSectorColor(0)};"></span>
+                        <span>مستقلة (${indCenters.length})</span>
+                    </div>
+                    <div class="legend-chip-sub">ظاهر: <strong>${indPlotted}</strong> • انتظار: <strong>${indWaiting}</strong></div>
+                `;
+                legendEl.appendChild(indChip);
+            }
         }
 
         function onMapSectorFilterChange() {
             renderMapLegend();
             renderMapMarkers();
+            fitMapToVisible(true);
         }
 
         function resetMapFilters() {
@@ -3372,7 +3716,7 @@
                 return;
             }
             const bounds = L.latLngBounds(visibleWithCoords.map(c => [Number(c.lat), Number(c.lng)]));
-            mapInstance.fitBounds(bounds, { padding: [34, 34], maxZoom: 13 });
+            mapInstance.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
         }
 
         function locateUserOnMap() {
@@ -3486,7 +3830,7 @@
             if (banner) banner.classList.add('hidden');
             const btn = document.getElementById('map-pick-toggle-btn');
             if (btn) {
-                btn.textContent = '📍 تحديد الموقع من الخريطة';
+                btn.textContent = '📍 تحديد الموقع بالنقر على الخريطة';
                 btn.classList.add('focus');
                 btn.classList.remove('warn');
             }
@@ -3540,7 +3884,6 @@
                 return;
             }
 
-            // منطقة إفلات سريعة لجعل الموظف المسحوب في قمة الهرم
             const rootDropZone = document.createElement('div');
             rootDropZone.className = 'root-drop-zone hidden';
             rootDropZone.id = 'tree-root-drop-zone';
@@ -4180,7 +4523,7 @@
             });
         }
 
-        function handleLeaveSubmit(event) {
+       function handleLeaveSubmit(event) {
             event.preventDefault();
             const empId = document.getElementById('leave-emp-id').value;
             const editLeaveId = document.getElementById('leave-edit-id').value;
@@ -4643,6 +4986,7 @@
                             activeCenterId: imported.activeCenterId || (impCenters[0] ? impCenters[0].id : ''),
                             activeTab: state.activeTab || 'dashboard',
                             focusedEmployeeId: null,
+                            sheet3Synced: true,
                             centers: impCenters,
                             headcount: impHeadcount,
                             employees: impEmployees
@@ -4652,6 +4996,7 @@
                         const centerIdMap = new Map();
 
                         impCenters.forEach(ic => {
+                            if (REMOVED_LEGACY_IDS.has(ic.id)) return;
                             const normName = normalizeArabicName(ic.name);
                             const matchKey = normalizeCenterMatchKey(ic.name);
                             let existing = state.centers.find(c => normalizeArabicName(c.name) === normName);
@@ -4676,6 +5021,7 @@
 
                         Object.keys(impHeadcount).forEach(oldCid => {
                             const resolvedCid = centerIdMap.get(oldCid) || oldCid;
+                            if (!state.centers.some(c => c.id === resolvedCid)) return;
                             if (!state.headcount[resolvedCid]) state.headcount[resolvedCid] = {};
                             const srcHc = impHeadcount[oldCid] || {};
                             Object.keys(srcHc).forEach(pos => {
@@ -4688,6 +5034,7 @@
                         const existingEmpIds = new Set(state.employees.map(emp => emp.id));
                         impEmployees.forEach(ie => {
                             const resolvedCid = centerIdMap.get(ie.centerId) || ie.centerId;
+                            if (!state.centers.some(c => c.id === resolvedCid)) return;
                             if (!existingEmpIds.has(ie.id)) {
                                 ie.centerId = resolvedCid;
                                 state.employees.push(ie);
@@ -4720,21 +5067,21 @@
             if (addedCount > 0 || coordsFilledCount > 0) {
                 showToast(`تمت المزامنة: إضافة ${addedCount} مركز، وتعبئة إحداثيات ${coordsFilledCount} مركز مع حفظ تعديلاتك`, 'success');
             } else {
-                showToast('جميع المراكز والإحداثيات المعتمدة محدثة مع الحفاظ التام على تعديلاتك', 'success');
+                showToast('جميع المراكز والإحداثيات المعتمدة (62 مركزاً) محدثة مع الحفاظ التام على تعديلاتك', 'success');
             }
         }
 
         function confirmResetApprovedSectors() {
             openConfirmModal({
                 title: 'إعادة ضبط القطاعات الافتراضية',
-                message: 'هل تريد إعادة ضبط أرقام القطاعات (1 - 6) ونمط الهيكلية للمراكز المعتمدة إلى التوزيع الافتراضي؟ (لن يتم حذف أي موظفين أو ملاك أو إحداثيات).',
+                message: 'هل تريد إعادة ضبط أرقام القطاعات (1 - 6) ونمط الهيكلية للمراكز الـ 62 المعتمدة إلى التوزيع الافتراضي (ورقة3)؟ (لن يتم حذف أي موظفين أو ملاك أو إحداثيات).',
                 confirmText: 'نعم، إعادة الضبط',
                 danger: true,
                 onConfirm: () => {
-                    mergeApprovedHomsCenters(state, { resetSectors: true });
+                    mergeApprovedHomsCenters(state, { resetSectors: true, forceSheet3Sync: true });
                     saveState();
                     render();
-                    showToast('تمت إعادة ضبط قطاعات المراكز إلى التوزيع الافتراضي بنجاح', 'success');
+                    showToast('تمت إعادة ضبط قطاعات المراكز إلى توزيع ورقة3 بنجاح', 'success');
                 }
             });
         }
