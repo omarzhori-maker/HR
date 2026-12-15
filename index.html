@@ -7,6 +7,7 @@
   <title>نظام إدارة الموارد البشرية والهياكل - مراكز حمص وإدارة الفرع</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin=""></script>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -33,7 +34,28 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: var(--bg); color: var(--text-main); padding-bottom: 74px; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.45; }
-    header { position: sticky; top: 0; z-index: 900; background: var(--surface); border-bottom: 1px solid var(--border); transition: transform 0.25s ease; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 10px; box-shadow: var(--shadow-sm); }
+
+    /* Auth Overlay */
+    .auth-overlay { position: fixed; inset: 0; z-index: 5000; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .auth-card { background: var(--surface); width: 100%; max-width: 410px; border-radius: 18px; padding: 24px 20px; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.2); }
+    .auth-logo { width: 54px; height: 54px; border-radius: 14px; background: var(--primary-soft); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto 12px; border: 1px solid #bfdbfe; }
+    .auth-title { text-align: center; font-size: 1.12rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+    .auth-sub { text-align: center; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 18px; }
+    .auth-error { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; border-radius: 9px; padding: 9px 11px; font-size: 0.8rem; font-weight: 600; margin-bottom: 12px; }
+    .auth-loading-box { text-align: center; padding: 20px 10px; color: var(--text-muted); font-size: 0.88rem; font-weight: 700; }
+
+    /* Sync Badge in Header */
+    .header-actions-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .sync-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); white-space: nowrap; }
+    .sync-badge .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .sync-badge.synced { background: var(--accent-soft); color: var(--accent); border-color: #a7f3d0; }
+    .sync-badge.saving { background: var(--warning-soft); color: var(--warning); border-color: #fde68a; }
+    .sync-badge.offline { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+    @media (max-width: 440px) {
+      .sync-badge { padding: 4px 7px; font-size: 0.66rem; }
+    }
+
+    header { position: sticky; top: 0; z-index: 900; background: var(--surface); border-bottom: 1px solid var(--border); transition: transform 0.25s ease; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; box-shadow: var(--shadow-sm); }
     header.hide { transform: translateY(-100%); }
     .header-right { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
     .menu-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; font-size: 1.25rem; font-weight: 700; }
@@ -50,11 +72,13 @@
     .drawer-header { padding: 16px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: #ffffff; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .drawer-header h2 { font-size: 1rem; font-weight: 800; margin-bottom: 3px; }
     .drawer-header p { font-size: 0.76rem; opacity: 0.9; }
+    .drawer-user-pill { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); font-size: 0.71rem; font-weight: 600; max-width: 215px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .drawer-close { background: rgba(255, 255, 255, 0.2); border: none; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; }
     .drawer-nav { padding: 12px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
     .drawer-link { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text-main); font-size: 0.88rem; font-weight: 600; text-align: right; cursor: pointer; transition: background 0.15s ease; }
     .drawer-link:hover { background: var(--bg); }
     .drawer-link.active { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; font-weight: 700; }
+    .drawer-link.logout { margin-top: auto; color: var(--danger); background: var(--danger-soft); border-color: #fecaca; font-weight: 700; }
     .drawer-footer { padding: 12px 16px; border-top: 1px solid var(--border); background: var(--bg); font-size: 0.74rem; color: var(--text-muted); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     main { padding: 14px; max-width: 980px; margin: 0 auto; width: 100%; flex: 1; }
     main.wide-map { max-width: 100%; padding: 10px 12px; }
@@ -197,7 +221,7 @@
     .node-content.drag-over { border: 2px solid var(--accent); background: var(--accent-soft); }
     .drag-handle { cursor: grab; color: var(--text-muted); font-size: 0.9rem; padding-left: 4px; user-select: none; }
     .node-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .node-info h4 { font-size: 0.92rem; color: var(--text-main); font-weight: 800; display: flex; align-items: center; gap: 4px; }
+    .node-info h4 { font-size: 0.92rem; color: var(--text-main); font-weight: 800; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .node-info p { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
     .leave-summary { font-size: 0.75rem; font-weight: 600; color: var(--accent); margin-top: 3px; }
     .leave-summary.low { color: var(--danger); }
@@ -216,6 +240,7 @@
     .btn-small.danger { background: #fee2e2; color: var(--danger); }
     .btn-small.warn { background: #fef3c7; color: #92400e; }
     .btn-full { width: 100%; padding: 11px; border-radius: 9px; border: none; background: var(--primary); color: #ffffff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .btn-full:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-full.accent { background: var(--accent); }
     .btn-full.purple { background: var(--purple); }
     .btn-full.danger { background: var(--danger); }
@@ -245,13 +270,28 @@
     .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); display: flex; align-items: flex-end; justify-content: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
     .modal.active { opacity: 1; pointer-events: auto; }
     .modal-content { background: var(--surface); width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.25s ease; }
+    .modal-content.wide-modal { max-width: 960px; }
     .modal.active .modal-content { transform: translateY(0); }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; }
     .modal-header h3 { font-size: 0.98rem; font-weight: 800; }
-    .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; z-index: 3000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 90vw; text-align: center; box-shadow: var(--shadow-md); }
+    .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; z-index: 6000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 90vw; text-align: center; box-shadow: var(--shadow-md); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast.success { background: var(--accent); }
     .toast.error { background: var(--danger); }
+
+    /* Import & Directory Styles */
+    .import-drop-box { border: 2px dashed var(--primary-light); background: var(--primary-soft); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 12px; }
+    .import-alert-warn { background: var(--warning-soft); border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; margin-bottom: 12px; font-weight: 600; }
+    .import-summary-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; font-size: 0.78rem; }
+    .import-preview-scroll { max-height: 44vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; background: var(--surface); }
+    .import-preview-table { width: 100%; border-collapse: collapse; min-width: 780px; }
+    .import-preview-table th, .import-preview-table td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--border); font-size: 0.77rem; vertical-align: middle; }
+    .import-preview-table th { position: sticky; top: 0; background: var(--bg); z-index: 2; color: var(--text-muted); font-weight: 700; }
+    .import-preview-table tr.row-unmatched { background: #fffbeb; }
+    .emp-dir-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .emp-dir-card:hover { border-color: #cbd5e1; }
+    .ba-emps-section { background: var(--surface); border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px; margin-top: 12px; }
+
     @media (min-width: 640px) {
       body { padding-bottom: 80px; }
       .nav-item { font-size: 0.68rem; }
@@ -261,6 +301,32 @@
   </style>
 </head>
 <body>
+  <!-- Auth Gate Overlay (Local Simple Login) -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-logo">🏛️</div>
+      <h1 class="auth-title">نظام الموارد البشرية — فرع حمص</h1>
+      <p class="auth-sub">مزامنة سحابية فورية (Cloud Firestore) لمراكز الخدمات وإدارة الفرع</p>
+
+      <div id="auth-loading-box" class="auth-loading-box">
+        ⏳ جاري التحقق من جلسة الدخول...
+      </div>
+
+      <form id="auth-login-form" class="hidden" onsubmit="handleLocalLogin(event)">
+        <div id="auth-error-box" class="auth-error hidden"></div>
+        <div class="form-group">
+          <label for="auth-username">اسم المستخدم</label>
+          <input type="text" class="form-input" id="auth-username" required autocomplete="username" placeholder="admin" dir="ltr" style="text-align:left;">
+        </div>
+        <div class="form-group">
+          <label for="auth-password">كلمة المرور</label>
+          <input type="password" class="form-input" id="auth-password" required autocomplete="current-password" placeholder="••••••" dir="ltr" style="text-align:left;">
+        </div>
+        <button type="submit" class="btn-full" id="auth-submit-btn">تسجيل الدخول والمزامنة</button>
+      </form>
+    </div>
+  </div>
+
   <header id="main-header">
     <div class="header-right">
       <button class="menu-btn" id="btn-menu" onclick="openDrawer()" aria-label="فتح القائمة الجانبية" title="القائمة">☰</button>
@@ -269,9 +335,15 @@
         <div class="header-subtitle" id="header-view-subtitle">لوحة المؤشرات الشاملة لمراكز حمص وإدارة الفرع</div>
       </div>
     </div>
-    <button class="btn-icon" id="btn-header-action" onclick="handleHeaderBack()">
-      <span id="btn-header-action-text">المراكز</span>
-    </button>
+    <div class="header-actions-group">
+      <div id="sync-status-badge" class="sync-badge" title="حالة المزامنة مع السحابة">
+        <span class="sync-dot"></span>
+        <span id="sync-status-text">جاري الاتصال...</span>
+      </div>
+      <button class="btn-icon" id="btn-header-action" onclick="handleHeaderBack()">
+        <span id="btn-header-action-text">المراكز</span>
+      </button>
+    </div>
   </header>
 
   <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
@@ -280,6 +352,7 @@
       <div>
         <h2>نظام الموارد البشرية</h2>
         <p>مراكز حمص + إدارة فرع اتصالات حمص</p>
+        <div class="drawer-user-pill" id="drawer-user-email">غير مسجل</div>
       </div>
       <button class="drawer-close" onclick="closeDrawer()" aria-label="إغلاق القائمة">✕</button>
     </div>
@@ -291,6 +364,10 @@
       <button class="drawer-link" data-tab="headcount" onclick="navigateFromDrawer('headcount')"><span>📋</span><span>الملاك الوظيفي والشواغر</span></button>
       <button class="drawer-link" data-tab="branch-admin" onclick="navigateFromDrawer('branch-admin')"><span>🏛️</span><span>إدارة فرع اتصالات حمص</span></button>
       <button class="drawer-link" data-tab="merge" onclick="navigateFromDrawer('merge')"><span>🔄</span><span>النقل والدمج والنسخ الاحتياطي</span></button>
+      <hr style="border:none; border-top:1px solid var(--border); margin:4px 0;">
+      <button class="drawer-link" onclick="closeDrawer(); openEmployeesDirectoryModal();"><span>👥</span><span>دليل وبحث وتعديل الموظفين</span></button>
+      <button class="drawer-link" onclick="closeDrawer(); openImportEmployeesModal();"><span>📥</span><span>استيراد موظفين (Excel / CSV)</span></button>
+      <button class="drawer-link logout" onclick="handleLocalLogout()"><span>🚪</span><span>تسجيل الخروج</span></button>
     </div>
     <div class="drawer-footer">
       <span id="drawer-centers-count">62 مركزاً</span>
@@ -305,6 +382,8 @@
       <div class="section-header">
         <h2 class="section-title">لوحة المؤشرات العامة</h2>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-small focus" onclick="openImportEmployeesModal()">📥 استيراد موظفين</button>
+          <button class="btn-small edit" onclick="openEmployeesDirectoryModal()">👥 بحث الموظفين</button>
           <button class="btn-small purple" onclick="switchTab('branch-admin')">🏛️ إدارة الفرع</button>
           <button class="btn-small info" onclick="switchTab('maps')">🗺️ الخرائط</button>
           <button class="btn-small" onclick="switchTab('centers')">المراكز</button>
@@ -320,7 +399,7 @@
       <div id="dash-panel-centers">
         <div class="kpi-grid four">
           <div class="kpi-card"><div class="kpi-value" id="dash-total-centers">0</div><div class="kpi-label">إجمالي المراكز</div><div class="kpi-sub" id="dash-sectors-count">6 قطاعات</div></div>
-          <div class="kpi-card"><div class="kpi-value info" id="dash-total-emps">0</div><div class="kpi-label">الموظفون المسجلون</div><div class="kpi-sub" id="dash-active-centers-emp">ضمن المراكز</div></div>
+          <div class="kpi-card"><div class="kpi-value info" id="dash-total-emps">0</div><div class="kpi-label">موظفو المراكز المسجلون</div><div class="kpi-sub" id="dash-active-centers-emp">ضمن المراكز</div></div>
           <div class="kpi-card"><div class="kpi-value ok" id="dash-coverage-pct">0%</div><div class="kpi-label">تغطية ملاك المراكز</div><div class="kpi-sub" id="dash-hc-summary">0 / 0 مقرر</div></div>
           <div class="kpi-card"><div class="kpi-value warn" id="dash-total-missing">0</div><div class="kpi-label">نقص الملاك (شواغر)</div><div class="kpi-sub" id="dash-total-surplus">فائض: 0</div></div>
         </div>
@@ -372,7 +451,7 @@
           <div class="kpi-card"><div class="kpi-value purple" id="dash-ba-auth">0</div><div class="kpi-label">الملاك العددي (إدارة)</div><div class="kpi-sub" id="dash-ba-rows">0 مسمى وظيفي</div></div>
           <div class="kpi-card"><div class="kpi-value ok" id="dash-ba-occ">0</div><div class="kpi-label">المشغول الفعلي</div><div class="kpi-sub" id="dash-ba-occ-pct">نسبة الإشغال 0%</div></div>
           <div class="kpi-card"><div class="kpi-value warn" id="dash-ba-vacant">0</div><div class="kpi-label">الشاغر الصافي</div><div class="kpi-sub" id="dash-ba-surplus-note">فائض: 0</div></div>
-          <div class="kpi-card"><div class="kpi-value info" id="dash-ba-workloc">0</div><div class="kpi-label">تحديد مركز عمل</div><div class="kpi-sub">حسب معادلة الإدارة</div></div>
+          <div class="kpi-card"><div class="kpi-value info" id="dash-ba-named-emps">0</div><div class="kpi-label">المسجلون بالاسم (إدارة)</div><div class="kpi-sub" id="dash-ba-workloc-sub">تحديد مركز عمل: 0</div></div>
         </div>
         <div class="card">
           <div class="section-header" style="margin-bottom:8px;">
@@ -412,7 +491,10 @@
     <section id="view-centers" class="hidden">
       <div class="section-header">
         <h2 class="section-title">إدارة المراكز والقطاعات</h2>
-        <button class="btn-small focus" onclick="openCenterModal(null)">+ إضافة مركز</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-small edit" onclick="openEmployeesDirectoryModal()">👥 بحث الموظفين</button>
+          <button class="btn-small focus" onclick="openCenterModal(null)">+ إضافة مركز</button>
+        </div>
       </div>
       <div class="card" style="padding:12px;">
         <div class="filter-grid" style="margin-bottom:8px;">
@@ -514,6 +596,8 @@
         <div class="section-header">
           <h2 class="section-title">الهيكل التنظيمي (مركز خدمات زبائن)</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-small" onclick="openImportEmployeesModal()">📥 استيراد Excel/CSV</button>
+            <button class="btn-small edit" onclick="openEmployeesDirectoryModal()">👥 دليل الموظفين</button>
             <button class="btn-small info" onclick="applyDefaultHeadcountToActive()">🏗️ تطبيق الهيكل القياسي</button>
             <button class="btn-small secondary" onclick="switchTab('headcount')">📋 الملاك</button>
             <button class="btn-small focus" onclick="openEmpModal(null, null, '')">+ إضافة موظف</button>
@@ -533,6 +617,8 @@
         <div class="section-header">
           <h2 class="section-title">الهيكل الهرمي لإدارة فرع اتصالات حمص</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-small" onclick="openImportEmployeesModal()">📥 استيراد Excel/CSV</button>
+            <button class="btn-small info" onclick="openEmpModal(null, null, '', 'branch')">+ موظف بالإدارة</button>
             <button class="btn-small purple" onclick="switchTab('branch-admin')">🏛️ فتح القسم الكامل</button>
             <button class="btn-small focus" onclick="openBranchAdminModal(null)">+ إضافة وظيفة</button>
           </div>
@@ -544,6 +630,7 @@
           </div>
         </div>
         <div id="tree-branch-container"></div>
+        <div id="tree-ba-employees-section" class="ba-emps-section"></div>
       </div>
     </section>
 
@@ -606,6 +693,8 @@
       <div class="section-header">
         <h2 class="section-title">🏛️ إدارة فرع اتصالات حمص</h2>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-small" onclick="openImportEmployeesModal()">📥 استيراد Excel/CSV</button>
+          <button class="btn-small info" onclick="openEmpModal(null, null, '', 'branch')">+ موظف بالإدارة</button>
           <button class="btn-small secondary" onclick="confirmResetBranchAdmin()">↺ استعادة بيانات ورقة الإدارة</button>
           <button class="btn-small focus" onclick="openBranchAdminModal(null)">+ إضافة وظيفة</button>
         </div>
@@ -663,10 +752,26 @@
           <tbody id="ba-table-body"></tbody>
         </table>
       </div>
+
+      <div id="ba-employees-section" class="ba-emps-section"></div>
     </section>
 
     <!-- 7. Merge, Transfer & Backup -->
     <section id="view-merge" class="hidden">
+      <div class="card" style="border-color:#93c5fd; background:linear-gradient(180deg, #eff6ff 0%, #ffffff 45%);">
+        <div class="section-header" style="margin-bottom:6px;">
+          <h3 class="section-title" style="color:var(--primary);">📥 استيراد الموظفين من Excel / CSV وإدارتهم</h3>
+          <span class="pill pill-primary" id="merge-emps-count-pill">0 موظف</span>
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+          ارفع ملف <strong>.xlsx</strong> أو <strong>.xls</strong> أو <strong>.csv</strong> (بالأعمدة الـ 7: الرقم الذاتي، التعاقد، الاسم، الجهة، المركز/الدائرة، الفريق، الصفة الوظيفية) مع معاينة ومطابقة ذكية دون المساس بالقاعدة والمسميات الثابتة.
+        </p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <button class="btn-full" onclick="openImportEmployeesModal()">📥 استيراد موظفين (Excel / CSV)</button>
+          <button class="btn-full outline" onclick="openEmployeesDirectoryModal()">👥 بحث وتعديل الموظفين</button>
+        </div>
+      </div>
+
       <div class="card">
         <h3 class="section-title" style="margin-bottom:6px;">أ) ضم أو نقل مركز (أو عدة مراكز) إلى قطاع / استقلالية</h3>
         <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">غيّر قطاع مركز واحد أو مجموعة مراكز دفعة واحدة، أو حوّلها إلى مراكز مستقلة (بدون قطاع) مع التحكم الكامل في بقاء أو تهيئة هيكليتها.</p>
@@ -731,7 +836,7 @@
 
       <div class="card">
         <h3 class="section-title" style="margin-bottom:6px;">النسخ الاحتياطي والمزامنة (JSON)</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">صدّر كافة بياناتك (المراكز، الموظفين، الملاك، وإدارة فرع اتصالات حمص) في ملف واحد، أو استورد ملفاً سابقاً مع توافق كامل مع النسخ السابقة.</p>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">صدّر كافة بياناتك (المراكز، الموظفين، الملاك، وإدارة فرع اتصالات حمص) في ملف واحد، أو استورد ملفاً سابقاً مع المزامنة الفورية للسحابة.</p>
         <div class="form-group">
           <label>وضع الاستيراد عند اختيار ملف JSON:</label>
           <select class="form-select" id="import-mode">
@@ -770,6 +875,117 @@
   </nav>
 
   <!-- Modals -->
+  <!-- Import Employees (Excel / CSV) Modal -->
+  <div class="modal" id="import-employees-modal">
+    <div class="modal-content wide-modal">
+      <div class="modal-header">
+        <h3>📥 استيراد الموظفين من ملف Excel أو CSV</h3>
+        <button class="btn-icon" onclick="closeModal('import-employees-modal')">إغلاق</button>
+      </div>
+
+      <div class="import-drop-box">
+        <p style="font-size:0.84rem; font-weight:700; color:var(--primary); margin-bottom:8px;">
+          اختر ملف <code>.xlsx</code> أو <code>.xls</code> أو <code>.csv</code> (يدعم الترميز العربي UTF-8 و Windows-1256 تلقائياً)
+        </p>
+        <p style="font-size:0.74rem; color:var(--text-muted); margin-bottom:10px;">
+          الأعمدة المدعومة (7 أعمدة): 1) الرقم الذاتي • 2) نوع التعاقد • 3) الاسم الكامل • 4) الجهة/الإدارة • 5) المركز/الدائرة الفرعية • 6) الفريق/الشعبة • 7) الصفة الوظيفية
+        </p>
+        <input type="file" id="emp-import-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleEmployeeFileSelected(event)">
+        <button type="button" class="btn-small focus" style="padding:9px 16px; font-size:0.84rem;" onclick="document.getElementById('emp-import-file-input').click()">📂 اختيار ملف من الجهاز</button>
+        <div id="emp-import-filename" style="font-size:0.76rem; color:var(--text-muted); margin-top:6px;"></div>
+      </div>
+
+      <div class="form-row-2" style="margin-bottom:8px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>التعامل مع الرقم الذاتي المكرر (المسجل مسبقاً):</label>
+          <select class="form-select" id="imp-emp-dup-mode" onchange="recomputeImportStatuses()">
+            <option value="update">تحديث بيانات المسجلين وإضافة الجدد (موصى به)</option>
+            <option value="skip">تخطي المسجلين مسبقاً وإضافة الجدد فقط</option>
+            <option value="add_all">إضافة جميع الصفوف كسجلات جديدة</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>خيار صف الأول في الملف:</label>
+          <select class="form-select" id="imp-emp-has-header" onchange="reparseCurrentImportFile()">
+            <option value="auto">كشف تلقائي لعناوين الأعمدة</option>
+            <option value="yes">الصف الأول عناوين أعمدة (تجاهله)</option>
+            <option value="no">الصف الأول بيانات موظف (استورده)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="imp-emp-corrupt-warning" class="import-alert-warn hidden"></div>
+
+      <div id="imp-emp-preview-area" class="hidden">
+        <div class="import-summary-strip">
+          <div id="imp-emp-summary-badges" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <select class="mini-select" id="imp-emp-preview-filter" onchange="renderImportPreviewTable()">
+              <option value="all">عرض الكل</option>
+              <option value="unmatched">يحتاج تحديد مركز/جهة</option>
+              <option value="center">المراكز فقط</option>
+              <option value="branch">إدارة الفرع فقط</option>
+              <option value="update">تحديث موظف موجود</option>
+            </select>
+            <button type="button" class="btn-small secondary" onclick="toggleImportAllVisible(true)">تحديد الظاهر</button>
+            <button type="button" class="btn-small secondary" onclick="toggleImportAllVisible(false)">إلغاء الظاهر</button>
+          </div>
+        </div>
+
+        <div class="import-preview-scroll">
+          <table class="import-preview-table">
+            <thead>
+              <tr>
+                <th style="width:32px;">✓</th>
+                <th>الرقم الذاتي</th>
+                <th>الاسم الكامل</th>
+                <th>التعاقد</th>
+                <th>الجهة / المركز (من الملف)</th>
+                <th>الربط في النظام (مركز أو إدارة الفرع)</th>
+                <th>الصفة الوظيفية</th>
+                <th>الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="imp-emp-preview-tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <span style="font-size:0.75rem; color:var(--text-muted);">* لن يتم تعديل القوائم الثابتة (`STANDARD_POSITIONS` أو أرقام ملاك المراكز والإدارة الثابتة).</span>
+          <button type="button" class="btn-full accent" style="width:auto; min-width:220px;" id="imp-emp-confirm-btn" onclick="executeEmployeeImport()">حفظ واستيراد المحددين</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Employees Search & Directory Modal -->
+  <div class="modal" id="employees-directory-modal">
+    <div class="modal-content wide-modal">
+      <div class="modal-header">
+        <h3>👥 دليل وبحث وتعديل الموظفين</h3>
+        <button class="btn-icon" onclick="closeModal('employees-directory-modal')">إغلاق</button>
+      </div>
+      <div class="filter-grid four-cols" style="margin-bottom:10px;">
+        <input type="search" class="form-input" id="dir-emp-search" placeholder="ابحث بالاسم، الرقم الذاتي، الصفة، الإدارة..." oninput="renderEmployeesDirectoryModal()">
+        <select class="form-select" id="dir-emp-scope" onchange="renderEmployeesDirectoryModal()">
+          <option value="all">كل الجهات (مراكز + إدارة)</option>
+          <option value="center">موظفو المراكز فقط</option>
+          <option value="branch">موظفو إدارة الفرع فقط</option>
+        </select>
+        <select class="form-select" id="dir-emp-center" onchange="renderEmployeesDirectoryModal()"></select>
+        <select class="form-select" id="dir-emp-contract" onchange="renderEmployeesDirectoryModal()"></select>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <span id="dir-emp-count-text" style="font-size:0.8rem; font-weight:700; color:var(--text-muted);"></span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-small" onclick="closeModal('employees-directory-modal'); openImportEmployeesModal();">📥 استيراد Excel/CSV</button>
+          <button class="btn-small focus" onclick="closeModal('employees-directory-modal'); openEmpModal(null, null, '');">+ إضافة موظف</button>
+        </div>
+      </div>
+      <div id="dir-emp-list" style="max-height:58vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
   <div class="modal" id="branch-admin-modal">
     <div class="modal-content">
       <div class="modal-header"><h3 id="ba-modal-title">إضافة وظيفة - إدارة فرع اتصالات حمص</h3><button class="btn-icon" onclick="closeModal('branch-admin-modal')">إغلاق</button></div>
@@ -874,7 +1090,10 @@
       <div class="modal-header"><h3 id="emp-modal-title">إضافة موظف وتسلسل إداري</h3><button class="btn-icon" onclick="closeModal('emp-modal')">إغلاق</button></div>
       <form id="emp-form" onsubmit="handleEmpSubmit(event)">
         <input type="hidden" id="emp-edit-id">
-        <div class="form-group"><label>الاسم الكامل للموظف</label><input type="text" class="form-input" id="emp-name" required placeholder="مثال: محمود حسن"></div>
+        <div class="form-row-2">
+          <div class="form-group"><label>الاسم الكامل للموظف</label><input type="text" class="form-input" id="emp-name" required placeholder="مثال: محمود حسن"></div>
+          <div class="form-group"><label>الرقم الذاتي (اختياري)</label><input type="text" class="form-input" id="emp-code" placeholder="مثال: 38174" dir="ltr" style="text-align:right;"></div>
+        </div>
         <div class="form-group">
           <label>الصفة الوظيفية / المسمى</label>
           <input type="text" class="form-input" id="emp-position" required placeholder="مثال: عامل كوابل أو رئيس فريق الشبكات" list="positions-datalist" oninput="onEmpPositionInput()" onchange="onEmpPositionInput()">
@@ -890,12 +1109,38 @@
           </div>
           <div class="form-group"><label>رصيد الإجازات (أيام)</label><input type="number" min="0" class="form-input" id="emp-leave-quota" required value="30"></div>
         </div>
-        <div class="form-group"><label>المركز التابع له</label><select class="form-select" id="emp-center" onchange="onEmpCenterChange()"></select></div>
         <div class="form-group">
-          <label>الرئيس المباشر (مع منع الحلقات المغلقة)</label>
-          <select class="form-select" id="emp-manager" onchange="empManagerManuallyChanged = true"></select>
-          <div id="emp-move-note" class="hidden" style="font-size:0.74rem; color:var(--warning); margin-top:4px;">ملاحظة: عند نقل الموظف لمركز آخر، يتم ترحيل مرؤوسيه الحاليين في المركز السابق تلقائياً لمديره الأعلى.</div>
+          <label>الجهة / التبعية</label>
+          <select class="form-select" id="emp-scope" onchange="onEmpScopeChange()">
+            <option value="center">مركز خدمات زبائن (المراكز)</option>
+            <option value="branch">إدارة فرع اتصالات حمص</option>
+          </select>
         </div>
+
+        <div id="emp-center-fields">
+          <div class="form-group"><label>المركز التابع له</label><select class="form-select" id="emp-center" onchange="onEmpCenterChange()"></select></div>
+          <div class="form-group">
+            <label>الرئيس المباشر (مع منع الحلقات المغلقة)</label>
+            <select class="form-select" id="emp-manager" onchange="empManagerManuallyChanged = true"></select>
+            <div id="emp-move-note" class="hidden" style="font-size:0.74rem; color:var(--warning); margin-top:4px;">ملاحظة: عند نقل الموظف لمركز آخر، يتم ترحيل مرؤوسيه الحاليين في المركز السابق تلقائياً لمديره الأعلى.</div>
+          </div>
+        </div>
+
+        <div id="emp-branch-fields" class="hidden">
+          <div class="form-group">
+            <label>ربط بوحدة/وظيفة في هيكل إدارة الفرع (اختياري)</label>
+            <select class="form-select" id="emp-branch-admin-row" onchange="onEmpBranchAdminRowChange()"></select>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group"><label>الإدارة / المديرية</label><input type="text" class="form-input" id="emp-ba-directorate" placeholder="مثال: فنية، تجارية..."></div>
+            <div class="form-group"><label>الدائرة</label><input type="text" class="form-input" id="emp-ba-department" placeholder="مثال: التشغيل"></div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group"><label>الشعبة / المركز</label><input type="text" class="form-input" id="emp-ba-division" placeholder="مثال: إدارة الشبكة"></div>
+            <div class="form-group"><label>الفريق</label><input type="text" class="form-input" id="emp-ba-team" placeholder="مثال: إدارة الأعطال"></div>
+          </div>
+        </div>
+
         <button type="submit" class="btn-full" id="emp-submit-btn">حفظ الموظف في الهيكل</button>
       </form>
     </div>
@@ -984,6 +1229,7 @@
 
   <script>
     const STORAGE_KEY = 'hr_homs_system_v4';
+    const UI_PREFS_KEY = 'hr_homs_system_v4_ui';
     const PREV_STORAGE_KEY_V3 = 'hr_homs_system_v3';
     const LEGACY_STORAGE_KEY = 'hr_single_file_mobile_v2';
     const HOMS_CENTER_COORDS = [34.7324, 36.7137];
@@ -1164,7 +1410,7 @@
       { name:'فاحل', counts:[0,1,1,1,1,1,2,0,0,1,0,0], total:8 },
       { name:'قطينة', counts:[0,1,1,1,1,1,2,1,1,1,1,0], total:11 },
       { name:'كفرام', counts:[0,1,1,0,1,2,2,0,0,1,1,0], total:9 },
-      { name:'كفرنان', counts:[0,1,1,0,1,1,2,1,0,0,0,0], total:7 },
+      { id_unused:0, name:'كفرنان', counts:[0,1,1,0,1,1,2,1,0,0,0,0], total:7 },
       { name:'وادي الذهب', counts:[1,1,1,5,8,17,7,1,2,3,8,3], total:57 }
     ];
 
@@ -1318,22 +1564,30 @@
       return hc;
     };
 
-    let state = { activeCenterId:'homs_01', activeTab:'dashboard', focusedEmployeeId:null, sheet3Synced:false, v4Synced:false, centers:[], headcount:{}, employees:[], branchAdmin:[] };
+    let state = { activeCenterId:'homs_01', activeTab:'dashboard', focusedEmployeeId:null, sheet3Synced:false, v4Synced:false, seededAt:null, centers:[], headcount:{}, employees:[], branchAdmin:[] };
     let pendingConfirmCallback = null;
     let dashScope = 'centers', treeEntityMode = 'centers', hcEntityMode = 'centers', baDisplayMode = 'tree';
     let mapInstance = null, mapMarkersLayer = null, mapUserLayer = null, mapBaseLayers = {}, mapLabelsOverlay = null;
     let currentBaseLayerKey = 'satellite', hybridLabelsEnabled = true, mapClusterEnabled = false, mapPickMode = false;
     let mapMarkerRefs = {}, hasMapAutoFitted = false, lastMarkerZoomTier = null;
     let draggedEmpId = null, empManagerManuallyChanged = false;
+    let isApplyingRemoteSnapshot = false;
 
-    document.addEventListener('DOMContentLoaded', () => { loadState(); setupScrollHiding(); switchTab(state.activeTab || 'dashboard', false); render(); });
+    document.addEventListener('DOMContentLoaded', () => {
+      loadUiPrefs();
+      setupScrollHiding();
+      switchTab(state.activeTab || 'dashboard', false);
+      if (window.FirebaseBridge && typeof window.FirebaseBridge.init === 'function') {
+        window.FirebaseBridge.init();
+      }
+    });
 
     function isValidSector(sector) { return Number.isInteger(sector) && sector >= 1 && sector <= 6; }
-    function normalizeArabicName(name) { return String(name || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا'); }
+    function normalizeArabicName(name) { return String(name || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
     function normalizeCenterMatchKey(name) {
       let s = String(name || '').trim().replace(/\s+/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
       s = s.replace(/^(مركزاتصالات|مركزهاتف|مركز|مكز|محطه)/, '');
-      const aliases = { 'واديالدهب':'واديالذهب', 'الرقاما':'الرقامه', 'الدمينه':'الدمينهالشرقيه', 'اكرادالداسنيه':'اكرادداسنيه' };
+      const aliases = { 'واديالدهب':'واديالذهب', 'الرقاما':'الرقامه', 'الدمينه':'الدمينهالشرقيه', 'اكرادالداسنيه':'اكرادداسنيه', 'امحارتين':'امحارتين', 'حمصالجديده':'حمصالجديده' };
       return aliases[s] || s;
     }
     function parseCoord(val) { if (val === null || val === undefined || val === '') return null; const n = Number(val); return Number.isFinite(n) ? n : null; }
@@ -1358,10 +1612,27 @@
     }
 
     function normalizeEmployee(emp) {
-      const contract = emp.contract || 'مُثبَّت';
+      const contract = String(emp.contract || 'مُثبَّت').trim();
       const quota = typeof emp.leaveQuota === 'number' && Number.isFinite(emp.leaveQuota) ? emp.leaveQuota : (Number.isFinite(Number(emp.leaveQuota)) && emp.leaveQuota !== '' ? Number(emp.leaveQuota) : (CONTRACT_DEFAULT_QUOTA[contract] ?? 15));
       const leaves = Array.isArray(emp.leaves) ? emp.leaves.map(l => ({ id: String(l.id || ('l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))), type: String(l.type || 'إجازة سنوية'), days: Math.max(1, Number(l.days || 1)), note: String(l.note || '') })) : [];
-      return { id: String(emp.id || ('e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))), centerId: String(emp.centerId || ''), name: String(emp.name || '').trim(), position: String(emp.position || '').trim(), contract, managerId: emp.managerId ? String(emp.managerId) : null, leaveQuota: Math.max(0, quota), leaves };
+      const scope = emp.scope === 'branch' || (!emp.centerId && (emp.branchAdminId || emp.directorate || emp.department)) ? 'branch' : 'center';
+      return {
+        id: String(emp.id || ('e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
+        empCode: emp.empCode ? String(emp.empCode).trim() : '',
+        scope,
+        centerId: scope === 'branch' ? '' : String(emp.centerId || ''),
+        branchAdminId: emp.branchAdminId ? String(emp.branchAdminId) : '',
+        directorate: emp.directorate ? String(emp.directorate).trim() : '',
+        department: emp.department ? String(emp.department).trim() : '',
+        division: emp.division ? String(emp.division).trim() : '',
+        team: emp.team ? String(emp.team).trim() : '',
+        name: String(emp.name || '').trim(),
+        position: String(emp.position || '').trim(),
+        contract,
+        managerId: emp.managerId ? String(emp.managerId) : null,
+        leaveQuota: Math.max(0, quota),
+        leaves
+      };
     }
 
     function normalizeBranchAdminItem(item) {
@@ -1414,6 +1685,24 @@
         }
       });
       return updated;
+    }
+
+    function sortCentersList(centersArr) {
+      centersArr.sort((a, b) => {
+        const sa = a.sector || 999, sb = b.sector || 999;
+        return sa !== sb ? sa - sb : a.name.localeCompare(b.name, 'ar');
+      });
+    }
+
+    function sortBranchAdminList(rows) {
+      rows.sort((a, b) => {
+        const ma = /^ba_(\d+)$/.exec(a.id);
+        const mb = /^ba_(\d+)$/.exec(b.id);
+        if (ma && mb) return Number(ma[1]) - Number(mb[1]);
+        if (ma && !mb) return -1;
+        if (!ma && mb) return 1;
+        return String(a.id).localeCompare(String(b.id));
+      });
     }
 
     function mergeApprovedHomsCenters(targetState, options = { resetSectors: false, forceSheet3Sync: false }) {
@@ -1475,15 +1764,42 @@
         }
       });
 
-      targetState.centers.sort((a, b) => {
-        const sa = a.sector || 999, sb = b.sector || 999;
-        return sa !== sb ? sa - sb : a.name.localeCompare(b.name, 'ar');
-      });
+      sortCentersList(targetState.centers);
       targetState.sheet3Synced = true;
       return { addedCount, coordsFilledCount };
     }
 
-    function loadState() {
+    function loadUiPrefs() {
+      try {
+        const uiRaw = localStorage.getItem(UI_PREFS_KEY);
+        if (uiRaw) {
+          const prefs = JSON.parse(uiRaw);
+          if (prefs.activeTab) state.activeTab = prefs.activeTab;
+          if (prefs.activeCenterId) state.activeCenterId = prefs.activeCenterId;
+          if (prefs.focusedEmployeeId) state.focusedEmployeeId = prefs.focusedEmployeeId;
+          return;
+        }
+        const legacyRaw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREV_STORAGE_KEY_V3);
+        if (legacyRaw) {
+          const parsed = JSON.parse(legacyRaw);
+          if (parsed.activeTab) state.activeTab = parsed.activeTab;
+          if (parsed.activeCenterId) state.activeCenterId = parsed.activeCenterId;
+          if (parsed.focusedEmployeeId) state.focusedEmployeeId = parsed.focusedEmployeeId;
+        }
+      } catch (e) {}
+    }
+
+    function saveUiPrefs() {
+      try {
+        localStorage.setItem(UI_PREFS_KEY, JSON.stringify({
+          activeTab: state.activeTab,
+          activeCenterId: state.activeCenterId,
+          focusedEmployeeId: state.focusedEmployeeId
+        }));
+      } catch (e) {}
+    }
+
+    function buildInitialSeedStateFromLocalOrDefaults() {
       let loaded = null;
       try {
         const rawV4 = localStorage.getItem(STORAGE_KEY);
@@ -1498,48 +1814,70 @@
         }
       } catch (err) { console.error('تعذر قراءة التخزين المحلي:', err); }
 
-      if (loaded && Array.isArray(loaded.centers)) {
-        state = {
-          activeCenterId: loaded.activeCenterId || '',
-          activeTab: loaded.activeTab || 'dashboard',
-          focusedEmployeeId: loaded.focusedEmployeeId || null,
-          sheet3Synced: Boolean(loaded.sheet3Synced),
-          v4Synced: Boolean(loaded.v4Synced),
-          centers: loaded.centers.map(normalizeCenter),
-          headcount: loaded.headcount || {},
-          employees: Array.isArray(loaded.employees) ? loaded.employees.map(normalizeEmployee) : [],
-          branchAdmin: Array.isArray(loaded.branchAdmin) && loaded.branchAdmin.length > 0 ? loaded.branchAdmin.map(normalizeBranchAdminItem) : buildDefaultBranchAdminData()
-        };
-      } else {
-        state = { activeCenterId:'homs_01', activeTab:'dashboard', focusedEmployeeId:null, sheet3Synced:false, v4Synced:false, centers:[], headcount:{}, employees:[], branchAdmin:buildDefaultBranchAdminData() };
+      const seedState = (loaded && Array.isArray(loaded.centers) && loaded.centers.length > 0) ? {
+        activeCenterId: loaded.activeCenterId || state.activeCenterId || 'homs_01',
+        activeTab: state.activeTab || loaded.activeTab || 'dashboard',
+        focusedEmployeeId: state.focusedEmployeeId || loaded.focusedEmployeeId || null,
+        sheet3Synced: Boolean(loaded.sheet3Synced),
+        v4Synced: Boolean(loaded.v4Synced),
+        seededAt: loaded.seededAt || new Date().toISOString(),
+        centers: loaded.centers.map(normalizeCenter),
+        headcount: loaded.headcount || {},
+        employees: Array.isArray(loaded.employees) ? loaded.employees.map(normalizeEmployee) : [],
+        branchAdmin: Array.isArray(loaded.branchAdmin) && loaded.branchAdmin.length > 0 ? loaded.branchAdmin.map(normalizeBranchAdminItem) : buildDefaultBranchAdminData()
+      } : {
+        activeCenterId: state.activeCenterId || 'homs_01',
+        activeTab: state.activeTab || 'dashboard',
+        focusedEmployeeId: state.focusedEmployeeId || null,
+        sheet3Synced: false,
+        v4Synced: false,
+        seededAt: new Date().toISOString(),
+        centers: [],
+        headcount: {},
+        employees: [],
+        branchAdmin: buildDefaultBranchAdminData()
+      };
+
+      mergeApprovedHomsCenters(seedState, { resetSectors: false });
+      if (!seedState.v4Synced) {
+        if (!Array.isArray(seedState.branchAdmin) || seedState.branchAdmin.length === 0) {
+          seedState.branchAdmin = buildDefaultBranchAdminData();
+        }
+        applyExcelCapacityToMatchingCenters(seedState, true);
+        seedState.v4Synced = true;
       }
-
-      mergeApprovedHomsCenters(state, { resetSectors: false });
-
-      if (!state.v4Synced) {
-        if (!Array.isArray(state.branchAdmin) || state.branchAdmin.length === 0) state.branchAdmin = buildDefaultBranchAdminData();
-        applyExcelCapacityToMatchingCenters(state, true);
-        state.v4Synced = true;
+      if (!seedState.centers.some(c => c.id === seedState.activeCenterId)) {
+        seedState.activeCenterId = seedState.centers[0] ? seedState.centers[0].id : '';
       }
-
-      if (!state.centers.some(c => c.id === state.activeCenterId)) state.activeCenterId = state.centers[0] ? state.centers[0].id : '';
-      saveState();
+      return seedState;
     }
 
-    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (err) { console.error('تعذر حفظ البيانات محلياً:', err); } }
+    function saveLocalBackupOnly() {
+      saveUiPrefs();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+      catch (err) { console.error('تعذر حفظ النسخة الاحتياطية محلياً:', err); }
+    }
+
+    function saveState() {
+      saveLocalBackupOnly();
+      if (isApplyingRemoteSnapshot) return;
+      if (window.FirebaseBridge && typeof window.FirebaseBridge.syncChanges === 'function') {
+        window.FirebaseBridge.syncChanges();
+      }
+    }
 
     function openDrawer() { document.getElementById('app-drawer').classList.add('open'); document.getElementById('drawer-backdrop').classList.add('open'); }
     function closeDrawer() { document.getElementById('app-drawer').classList.remove('open'); document.getElementById('drawer-backdrop').classList.remove('open'); }
     function navigateFromDrawer(tabName) { closeDrawer(); switchTab(tabName); }
 
     const TAB_META = {
-      dashboard: { title:'الإحصائيات العامة', subtitle:'لوحة المؤشرات الشاملة للمراكز وإدارة الفرع', btn:'المراكز' },
+      dashboard: { title:'الإحصائيات العامة', subtitle:'لوحة المؤشرات الشاملة لمراكز حمص وإدارة الفرع', btn:'المراكز' },
       centers: { title:'إدارة المراكز والقطاعات', subtitle:'البحث، الفلترة، التعديل، والنقل المرن', btn:'الإحصائيات' },
       maps: { title:'خريطة مراكز حمص', subtitle:'توزع الـ 62 مركزاً وفق القطاعات الجغرافية الـ 6', btn:'الإحصائيات' },
       tree: { title:'الهيكل التنظيمي', subtitle:'مراكز الخدمات (62) ↔ إدارة فرع اتصالات حمص', btn:'الإحصائيات' },
       headcount: { title:'الملاك الوظيفي والشواغر', subtitle:'أعداد الملاك الحقيقية للمراكز وإدارة الفرع', btn:'الإحصائيات' },
       'branch-admin': { title:'إدارة فرع اتصالات حمص', subtitle:'الهيكل الإداري والملاك (129 وظيفة — قرار 63/2018)', btn:'الإحصائيات' },
-      merge: { title:'النقل والدمج والنسخ الاحتياطي', subtitle:'ضم المراكز، دمج الهياكل، ومزامنة JSON والإكسل', btn:'الإحصائيات' }
+      merge: { title:'النقل والدمج والنسخ الاحتياطي', subtitle:'استيراد Excel/CSV، ضم المراكز، ومزامنة JSON', btn:'الإحصائيات' }
     };
 
     function switchTab(tabName, shouldSave = true) {
@@ -1559,7 +1897,7 @@
       document.getElementById('btn-header-action-text').textContent = meta.btn;
       document.getElementById('main-header').classList.remove('hide');
       state.activeTab = targetTab;
-      if (shouldSave) saveState();
+      if (shouldSave) saveUiPrefs();
       render();
       if (targetTab === 'maps') {
         setTimeout(() => { if (mapInstance) { mapInstance.invalidateSize(); if (!hasMapAutoFitted) { hasMapAutoFitted = true; fitMapToVisible(true); } } }, 160);
@@ -1572,7 +1910,7 @@
       switchTab(state.activeTab === 'dashboard' ? 'centers' : 'dashboard');
     }
 
-    function changeActiveCenter(centerId) { state.activeCenterId = centerId; state.focusedEmployeeId = null; saveState(); render(); }
+    function changeActiveCenter(centerId) { state.activeCenterId = centerId; state.focusedEmployeeId = null; saveUiPrefs(); render(); }
 
     function render() {
       syncCenterSelectors();
@@ -1584,6 +1922,9 @@
       if (state.activeTab === 'headcount') renderHeadcountView();
       if (state.activeTab === 'branch-admin') renderBranchAdminView();
       if (state.activeTab === 'merge') setupMergeView();
+      if (document.getElementById('employees-directory-modal')?.classList.contains('active')) {
+        renderEmployeesDirectoryModal();
+      }
     }
 
     function updateDrawerFooter() {
@@ -1638,6 +1979,14 @@
       }
     }
 
+    function getCenterEmployees(centerId) {
+      return state.employees.filter(e => e.scope !== 'branch' && e.centerId === centerId);
+    }
+
+    function getBranchAdminEmployees() {
+      return state.employees.filter(e => e.scope === 'branch');
+    }
+
     function getPositionActualCount(pos, centerEmps, centerHc) {
       if (pos === 'خدمات') {
         return centerEmps.filter(e => e.position === 'خدمات' || (SERVICES_SHARED_ROLES.has(e.position) && Number(centerHc[e.position]?.authorized || 0) === 0)).length;
@@ -1647,7 +1996,7 @@
 
     function getCenterHeadcountStats(centerId) {
       const hc = state.headcount[centerId] || {};
-      const cEmps = state.employees.filter(e => e.centerId === centerId);
+      const cEmps = getCenterEmployees(centerId);
       let sheet1Auth = 0, coveredActual = 0, missing = 0, surplus = 0, hasBranchHeadRole = false;
 
       Object.keys(hc).forEach(pos => {
@@ -1694,7 +2043,9 @@
     }
 
     function renderDashboardCenters() {
-      const totalCenters = state.centers.length, totalEmps = state.employees.length;
+      const totalCenters = state.centers.length;
+      const centerEmps = state.employees.filter(e => e.scope !== 'branch' && e.centerId);
+      const branchEmpsCount = getBranchAdminEmployees().length;
       const sectorsSet = new Set(state.centers.map(c => c.sector).filter(isValidSector));
       const independentCount = state.centers.filter(c => !isValidSector(c.sector)).length;
       let withCoords = 0, withoutCoords = 0;
@@ -1713,8 +2064,8 @@
 
       document.getElementById('dash-total-centers').textContent = totalCenters;
       document.getElementById('dash-sectors-count').textContent = secLabel;
-      document.getElementById('dash-total-emps').textContent = totalEmps;
-      document.getElementById('dash-active-centers-emp').textContent = `في ${new Set(state.employees.map(e => e.centerId)).size} مركز`;
+      document.getElementById('dash-total-emps').textContent = centerEmps.length;
+      document.getElementById('dash-active-centers-emp').textContent = `في ${new Set(centerEmps.map(e => e.centerId)).size} مركز${branchEmpsCount > 0 ? ` (+${branchEmpsCount} بالإدارة)` : ''}`;
       document.getElementById('dash-coverage-pct').textContent = `${coveragePct}%`;
       document.getElementById('dash-hc-summary').textContent = `${totalCoveredActual} / ${totalAuth} مقرر`;
       document.getElementById('dash-total-missing').textContent = totalMissing;
@@ -1755,7 +2106,7 @@
       if (independentCount > 0) sectorNumbers.push(0);
       sectorNumbers.forEach(secNum => {
         const secCenters = state.centers.filter(c => (isValidSector(c.sector) ? c.sector : 0) === secNum);
-        const secEmpsCount = state.employees.filter(e => secCenters.some(c => c.id === e.centerId)).length;
+        const secEmpsCount = centerEmps.filter(e => secCenters.some(c => c.id === e.centerId)).length;
         const secAuth = secCenters.reduce((s, c) => s + getCenterHeadcountStats(c.id).sheet1Auth, 0);
         const secCoordsCount = secCenters.filter(hasCoordinates).length;
         const box = document.createElement('div');
@@ -1789,13 +2140,15 @@
     function renderDashboardBranch() {
       const totals = getBranchAdminTotals(state.branchAdmin);
       const occPct = totals.auth > 0 ? Math.round((totals.occ / totals.auth) * 100) : 0;
+      const baNamedEmps = getBranchAdminEmployees().length;
       document.getElementById('dash-ba-auth').textContent = totals.auth;
       document.getElementById('dash-ba-rows').textContent = `${state.branchAdmin.length} مسمى وظيفي`;
       document.getElementById('dash-ba-occ').textContent = totals.occ;
       document.getElementById('dash-ba-occ-pct').textContent = `نسبة الإشغال ${occPct}%`;
       document.getElementById('dash-ba-vacant').textContent = totals.netVacant;
       document.getElementById('dash-ba-surplus-note').textContent = `فائض: ${totals.surplusTotal} (شاغر إجمالي ${totals.grossVacant})`;
-      document.getElementById('dash-ba-workloc').textContent = totals.workLoc;
+      document.getElementById('dash-ba-named-emps').textContent = baNamedEmps;
+      document.getElementById('dash-ba-workloc-sub').textContent = `تحديد مركز عمل: ${totals.workLoc}`;
 
       const byDir = {};
       state.branchAdmin.forEach(r => { const k = r.directorate || 'أخرى'; if (!byDir[k]) byDir[k] = []; byDir[k].push(r); });
@@ -1837,7 +2190,8 @@
       const ba = getBranchAdminTotals(state.branchAdmin);
       let centersAuth = 0, centersMissing = 0, centersSurplus = 0;
       state.centers.forEach(c => { const st = getCenterHeadcountStats(c.id); centersAuth += st.sheet1Auth; centersMissing += st.missing; centersSurplus += st.surplus; });
-      const centersEmp = state.employees.length;
+      const centersEmp = state.employees.filter(e => e.scope !== 'branch' && e.centerId).length;
+      const baNamedEmp = getBranchAdminEmployees().length;
       const combAuth = ba.auth + centersAuth, combOcc = ba.occ + centersEmp, combVacant = ba.netVacant + (centersAuth - centersEmp);
 
       document.getElementById('dash-comb-auth').textContent = combAuth;
@@ -1851,7 +2205,7 @@
 
       document.getElementById('dash-comb-breakdown').innerHTML = `
         <div class="stat-row"><span>🏢 <strong>مراكز الخدمات (${state.centers.length} مركزاً)</strong></span><span>ملاك: <strong>${centersAuth}</strong> • مسجل: <strong>${centersEmp}</strong> • نقص: <strong style="color:var(--warning);">${centersMissing}</strong> • فائض: <strong style="color:var(--danger);">${centersSurplus}</strong></span></div>
-        <div class="stat-row"><span>🏛️ <strong>إدارة فرع اتصالات حمص (${state.branchAdmin.length} وظيفة)</strong></span><span>ملاك: <strong>${ba.auth}</strong> • مشغول: <strong style="color:var(--accent);">${ba.occ}</strong> • مركز عمل: <strong>${ba.workLoc}</strong> • شاغر صافي: <strong style="color:var(--warning);">${ba.netVacant}</strong></span></div>
+        <div class="stat-row"><span>🏛️ <strong>إدارة فرع اتصالات حمص (${state.branchAdmin.length} وظيفة)</strong></span><span>ملاك: <strong>${ba.auth}</strong> • مشغول: <strong style="color:var(--accent);">${ba.occ}</strong> • مسجل بالاسم: <strong>${baNamedEmp}</strong> • شاغر صافي: <strong style="color:var(--warning);">${ba.netVacant}</strong></span></div>
         <div class="stat-row" style="background:var(--bg); padding:8px; border-radius:8px; margin-top:4px;"><span>📈 <strong>المجموع الكلي الموحّد</strong></span><span>الملاك: <strong>${combAuth}</strong> • المشغول/المسجل: <strong style="color:var(--accent);">${combOcc}</strong> • الشاغر الصافي: <strong style="color:var(--primary);">${combVacant}</strong></span></div>
       `;
 
@@ -1932,9 +2286,9 @@
 
         const actions = document.createElement('div'); actions.className = 'center-actions';
         const b1 = document.createElement('button'); b1.className = 'btn-small focus'; b1.textContent = '🌳 فتح الهيكل';
-        b1.onclick = () => { state.activeCenterId = center.id; state.focusedEmployeeId = null; treeEntityMode = 'centers'; saveState(); switchTab('tree'); };
+        b1.onclick = () => { state.activeCenterId = center.id; state.focusedEmployeeId = null; treeEntityMode = 'centers'; saveUiPrefs(); switchTab('tree'); };
         const b2 = document.createElement('button'); b2.className = 'btn-small'; b2.textContent = '📋 الملاك';
-        b2.onclick = () => { state.activeCenterId = center.id; hcEntityMode = 'centers'; saveState(); switchTab('headcount'); };
+        b2.onclick = () => { state.activeCenterId = center.id; hcEntityMode = 'centers'; saveUiPrefs(); switchTab('headcount'); };
         const b3 = document.createElement('button'); b3.className = 'btn-small edit'; b3.textContent = '✏️ تعديل / إحداثيات';
         b3.onclick = () => openCenterModal(center.id);
         const b4 = document.createElement('button'); b4.className = 'btn-small info'; b4.textContent = coordsOk ? '🗺️ على الخريطة' : '📌 تحديد من الخريطة';
@@ -1963,6 +2317,7 @@
       center.sector = isValidSector(parsed) ? parsed : null;
       center.sectorCustomized = true;
       if (center.sector === null && center.structureType === 'هيكلية مركزية') center.structureType = 'هيكلية مستقلة';
+      sortCentersList(state.centers);
       saveState(); render();
       showToast(`تم نقل "${center.name}" إلى ${formatSectorLabel(center.sector)}`, 'success');
       if (reopenPopup && mapInstance && mapMarkerRefs[center.id]) mapMarkerRefs[center.id].openPopup();
@@ -2050,6 +2405,7 @@
         state.activeCenterId = newId; state.focusedEmployeeId = null;
         showToast('تمت إضافة المركز بنجاح', 'success');
       }
+      sortCentersList(state.centers);
       saveState(); closeModal('center-modal'); render();
     }
 
@@ -2057,7 +2413,7 @@
       if (state.centers.length <= 1) { showToast('لا يمكن حذف المركز الوحيد المتبقي في النظام', 'error'); return; }
       const center = state.centers.find(c => c.id === centerId);
       if (!center) return;
-      const centerEmps = state.employees.filter(e => e.centerId === centerId);
+      const centerEmps = getCenterEmployees(centerId);
       document.getElementById('del-center-id').value = centerId;
       document.getElementById('del-center-msg').innerHTML = `هل أنت متأكد من حذف المركز <strong>${escapeHtml(center.name)}</strong>؟`;
       const empOpts = document.getElementById('del-center-emp-options');
@@ -2084,13 +2440,13 @@
 
     function executeDeleteCenter() {
       const centerId = document.getElementById('del-center-id').value;
-      const centerEmps = state.employees.filter(e => e.centerId === centerId);
+      const centerEmps = getCenterEmployees(centerId);
       if (centerEmps.length > 0) {
         const action = document.querySelector('input[name="del-center-action"]:checked')?.value || 'transfer';
         if (action === 'transfer') {
           const targetId = document.getElementById('del-center-target').value;
           if (!targetId) { showToast('يرجى اختيار المركز البديل', 'error'); return; }
-          state.employees.forEach(e => { if (e.centerId === centerId) e.centerId = targetId; });
+          state.employees.forEach(e => { if (e.scope !== 'branch' && e.centerId === centerId) e.centerId = targetId; });
           const srcHc = state.headcount[centerId] || {};
           if (!state.headcount[targetId]) state.headcount[targetId] = {};
           Object.keys(srcHc).forEach(pos => {
@@ -2099,7 +2455,7 @@
             if (state.headcount[targetId][pos]) state.headcount[targetId][pos].authorized = Number(state.headcount[targetId][pos].authorized || 0) + addAuth;
             else state.headcount[targetId][pos] = { authorized: addAuth, parentPosition: srcHc[pos].parentPosition ?? null };
           });
-        } else state.employees = state.employees.filter(e => e.centerId !== centerId);
+        } else state.employees = state.employees.filter(e => !(e.scope !== 'branch' && e.centerId === centerId));
       }
       state.centers = state.centers.filter(c => c.id !== centerId);
       delete state.headcount[centerId];
@@ -2295,7 +2651,7 @@
       });
     }
 
-    function openCenterTreeFromMap(centerId) { state.activeCenterId = centerId; state.focusedEmployeeId = null; treeEntityMode = 'centers'; saveState(); switchTab('tree'); }
+    function openCenterTreeFromMap(centerId) { state.activeCenterId = centerId; state.focusedEmployeeId = null; treeEntityMode = 'centers'; saveUiPrefs(); switchTab('tree'); }
 
     function openCenterOnMap(centerId) {
       const center = state.centers.find(c => c.id === centerId);
@@ -2433,6 +2789,7 @@
       }
       const rows = getFilteredBranchAdminRows('tree-ba-search', 'tree-ba-dir-filter', null, null, null);
       renderBranchAdminHierarchy(document.getElementById('tree-branch-container'), rows, true);
+      renderBranchAdminEmployeesSection('tree-ba-employees-section', document.getElementById('tree-ba-search')?.value || '', document.getElementById('tree-ba-dir-filter')?.value || 'all');
     }
 
     function renderTreeCenterStrip() {
@@ -2480,7 +2837,7 @@
     function renderTree() {
       const container = document.getElementById('tree-container');
       container.innerHTML = ''; renderBreadcrumb();
-      const centerEmps = state.employees.filter(e => e.centerId === state.activeCenterId);
+      const centerEmps = getCenterEmployees(state.activeCenterId);
       const centerHc = state.headcount[state.activeCenterId] || {};
       const hasStandardRoles = STANDARD_POSITIONS.some(pos => Boolean(centerHc[pos]) || centerEmps.some(e => e.position === pos));
 
@@ -2620,7 +2977,9 @@
       const top = document.createElement('div'); top.className = 'node-top';
       const info = document.createElement('div'); info.className = 'node-info';
       const mgrObj = emp.managerId ? allEmps.find(m => m.id === emp.managerId) : null;
-      info.innerHTML = `<h4><span class="drag-handle" title="اسحب لتغيير المدير">⋮⋮</span>${escapeHtml(emp.name)}</h4><p>${escapeHtml(emp.position)} ${directChildren.length > 0 ? `• (${directChildren.length} مرؤوس)` : ''}${!isInsideRoleGroup && mgrObj ? ` • يتبع: ${escapeHtml(mgrObj.name)}` : ''}</p><div class="${leaveInfo.remaining <= 2 ? 'leave-summary low' : 'leave-summary'}">الإجازات المتبقية: ${leaveInfo.remaining} من ${leaveInfo.total} يوم</div>`;
+      const codeBadge = emp.empCode ? `<span class="pill pill-muted" style="font-size:0.68rem;">#${escapeHtml(emp.empCode)}</span>` : '';
+      const teamLine = [emp.department, emp.division, emp.team].filter(Boolean).join(' • ');
+      info.innerHTML = `<h4><span class="drag-handle" title="اسحب لتغيير المدير">⋮⋮</span>${escapeHtml(emp.name)} ${codeBadge}</h4><p>${escapeHtml(emp.position)} ${directChildren.length > 0 ? `• (${directChildren.length} مرؤوس)` : ''}${!isInsideRoleGroup && mgrObj ? ` • يتبع: ${escapeHtml(mgrObj.name)}` : ''}${teamLine ? ` • ${escapeHtml(teamLine)}` : ''}</p><div class="${leaveInfo.remaining <= 2 ? 'leave-summary low' : 'leave-summary'}">الإجازات المتبقية: ${leaveInfo.remaining} من ${leaveInfo.total} يوم</div>`;
       const pill = document.createElement('span'); pill.className = 'pill pill-primary'; pill.textContent = emp.contract;
       top.append(info, pill);
 
@@ -2669,7 +3028,7 @@
       if (!emp) return;
       if (newManagerId) {
         if (newManagerId === empId) return;
-        const centerEmps = state.employees.filter(e => e.centerId === emp.centerId);
+        const centerEmps = getCenterEmployees(emp.centerId);
         if (getDescendantIds(empId, centerEmps).has(newManagerId)) { showToast('لا يمكن ربط الموظف تحت أحد مرؤوسيه (حلقة مغلقة)', 'error'); return; }
       }
       emp.managerId = newManagerId || null; saveState(); renderTree();
@@ -2684,7 +3043,7 @@
       document.getElementById('reassign-make-center-head').checked = false;
       const sel = document.getElementById('reassign-manager-select');
       sel.innerHTML = '<option value="">قمة الهرم (لا يوجد مدير مباشر)</option>';
-      const centerEmps = state.employees.filter(e => e.centerId === emp.centerId);
+      const centerEmps = getCenterEmployees(emp.centerId);
       const blocked = getDescendantIds(emp.id, centerEmps); blocked.add(emp.id);
       centerEmps.forEach(e => {
         if (blocked.has(e.id)) return;
@@ -2703,13 +3062,13 @@
       const emp = state.employees.find(e => e.id === empId);
       if (!emp) return;
       if (newMgrId) {
-        const centerEmps = state.employees.filter(e => e.centerId === emp.centerId);
+        const centerEmps = getCenterEmployees(emp.centerId);
         if (newMgrId === empId || getDescendantIds(empId, centerEmps).has(newMgrId)) { showToast('لا يمكن جعل المرؤوس مديراً لمديره', 'error'); return; }
       }
       emp.managerId = newMgrId;
       if (makeHead) {
-        state.employees.filter(e => e.centerId === emp.centerId && e.id !== emp.id).forEach(other => {
-          const hasValidMgr = other.managerId && state.employees.some(m => m.centerId === emp.centerId && m.id === other.managerId);
+        getCenterEmployees(emp.centerId).filter(other => other.id !== emp.id).forEach(other => {
+          const hasValidMgr = other.managerId && state.employees.some(m => m.scope !== 'branch' && m.centerId === emp.centerId && m.id === other.managerId);
           if (!hasValidMgr) other.managerId = emp.id;
         });
         state.focusedEmployeeId = null;
@@ -2718,7 +3077,7 @@
       showToast(makeHead ? `تم تعيين "${emp.name}" رئيساً أعلى للمركز` : 'تم تحديث التسلسل الإداري بنجاح', 'success');
     }
 
-    function focusNode(empId) { state.focusedEmployeeId = empId; saveState(); renderTree(); }
+    function focusNode(empId) { state.focusedEmployeeId = empId; saveUiPrefs(); renderTree(); }
 
     function getDescendantIds(rootEmpId, employeesList) {
       const descendants = new Set(), queue = [rootEmpId];
@@ -2732,6 +3091,8 @@
     function updateRoleParentHint(position) {
       const hintEl = document.getElementById('emp-role-parent-hint');
       if (!hintEl) return;
+      const scope = document.getElementById('emp-scope')?.value || 'center';
+      if (scope === 'branch') { hintEl.textContent = 'يتبع لهيكل إدارة فرع اتصالات حمص'; return; }
       const parentPos = STANDARD_ROLE_PARENT_MAP[position];
       if (position === 'رئيس مركز') hintEl.textContent = 'المستوى 1 (قمة الهرم القيادي للمركز — ملاك رئيس مركز خدمات الزبائن)';
       else if (parentPos) hintEl.textContent = `التبعية القياسية: يتبع مباشرةً إلى "${parentPos}"`;
@@ -2741,9 +3102,10 @@
     function onEmpPositionInput() {
       const pos = document.getElementById('emp-position').value.trim();
       updateRoleParentHint(pos);
-      if (!document.getElementById('emp-edit-id').value && !empManagerManuallyChanged) {
+      const scope = document.getElementById('emp-scope')?.value || 'center';
+      if (scope === 'center' && !document.getElementById('emp-edit-id').value && !empManagerManuallyChanged) {
         const selectedCenterId = document.getElementById('emp-center').value;
-        const centerEmps = state.employees.filter(e => e.centerId === selectedCenterId);
+        const centerEmps = getCenterEmployees(selectedCenterId);
         const parentPos = STANDARD_ROLE_PARENT_MAP[pos];
         if (parentPos) {
           const matchedMgr = centerEmps.find(e => e.position === parentPos);
@@ -2752,9 +3114,54 @@
       }
     }
 
+    function onEmpScopeChange() {
+      const scope = document.getElementById('emp-scope').value;
+      document.getElementById('emp-center-fields').classList.toggle('hidden', scope !== 'center');
+      document.getElementById('emp-branch-fields').classList.toggle('hidden', scope !== 'branch');
+      updateRoleParentHint(document.getElementById('emp-position').value.trim());
+    }
+
+    function onEmpBranchAdminRowChange() {
+      const baId = document.getElementById('emp-branch-admin-row').value;
+      if (!baId) return;
+      const baItem = state.branchAdmin.find(r => r.id === baId);
+      if (!baItem) return;
+      document.getElementById('emp-ba-directorate').value = baItem.directorate || '';
+      document.getElementById('emp-ba-department').value = baItem.department || '';
+      document.getElementById('emp-ba-division').value = baItem.division || '';
+      document.getElementById('emp-ba-team').value = baItem.team || '';
+      if (!document.getElementById('emp-position').value.trim()) {
+        document.getElementById('emp-position').value = baItem.position || '';
+      }
+    }
+
     function onEmpCenterChange() { empManagerManuallyChanged = false; refreshEmpManagerSelect(); onEmpPositionInput(); }
 
-    function openEmpModal(editEmpId, defaultManagerId, presetPosition) {
+    function populateEmpContractOptions(selectedContract) {
+      const sel = document.getElementById('emp-contract');
+      const standardOpts = ['مُثبَّت', 'عقد سنوي', 'عقد', 'عقد عرضي'];
+      sel.innerHTML = '';
+      standardOpts.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
+      if (selectedContract && !standardOpts.includes(selectedContract)) {
+        const o = document.createElement('option'); o.value = selectedContract; o.textContent = `${selectedContract} (من الملف)`; sel.appendChild(o);
+      }
+      if (selectedContract) sel.value = selectedContract;
+    }
+
+    function populateEmpBranchAdminSelect(selectedBaId) {
+      const sel = document.getElementById('emp-branch-admin-row');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">— غير مرتبط بصف وظيفي محدد (إدارة عامة) —</option>';
+      state.branchAdmin.forEach(r => {
+        const path = [r.directorate, r.department, r.division, r.team].filter(Boolean).join(' / ');
+        const o = document.createElement('option'); o.value = r.id;
+        o.textContent = `${path ? path + ' — ' : ''}${r.position}`;
+        if (selectedBaId && r.id === selectedBaId) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+
+    function openEmpModal(editEmpId, defaultManagerId, presetPosition, presetScope = 'center', presetBranchAdminId = '') {
       document.getElementById('emp-form').reset();
       empManagerManuallyChanged = Boolean(defaultManagerId);
       document.getElementById('emp-edit-id').value = editEmpId || '';
@@ -2769,32 +3176,54 @@
 
       const datalist = document.getElementById('positions-datalist');
       datalist.innerHTML = '';
-      new Set([...STANDARD_POSITIONS, ...Object.keys(state.headcount[state.activeCenterId] || {}), ...state.employees.filter(e => e.centerId === state.activeCenterId).map(e => e.position)]).forEach(pos => {
+      new Set([...STANDARD_POSITIONS, ...Object.keys(state.headcount[state.activeCenterId] || {}), ...getCenterEmployees(state.activeCenterId).map(e => e.position)]).forEach(pos => {
         const opt = document.createElement('option'); opt.value = pos; datalist.appendChild(opt);
       });
 
       if (editEmpId) {
         const emp = state.employees.find(e => e.id === editEmpId);
         if (!emp) return;
+        const empScope = emp.scope === 'branch' ? 'branch' : 'center';
         document.getElementById('emp-modal-title').textContent = `تعديل بيانات: ${emp.name}`;
         document.getElementById('emp-submit-btn').textContent = 'حفظ التعديلات';
         document.getElementById('emp-name').value = emp.name;
+        document.getElementById('emp-code').value = emp.empCode || '';
         document.getElementById('emp-position').value = emp.position;
-        document.getElementById('emp-contract').value = emp.contract;
+        populateEmpContractOptions(emp.contract);
         document.getElementById('emp-leave-quota').value = emp.leaveQuota;
-        centerSelect.value = emp.centerId;
+        document.getElementById('emp-scope').value = empScope;
+        if (empScope === 'center') {
+          centerSelect.value = emp.centerId || state.activeCenterId;
+          refreshEmpManagerSelect(emp.managerId || '');
+        } else {
+          centerSelect.value = state.activeCenterId;
+          refreshEmpManagerSelect('');
+        }
+        populateEmpBranchAdminSelect(emp.branchAdminId || '');
+        document.getElementById('emp-ba-directorate').value = emp.directorate || '';
+        document.getElementById('emp-ba-department').value = emp.department || '';
+        document.getElementById('emp-ba-division').value = emp.division || '';
+        document.getElementById('emp-ba-team').value = emp.team || '';
+        onEmpScopeChange();
         updateRoleParentHint(emp.position);
-        refreshEmpManagerSelect(emp.managerId || '');
       } else {
         document.getElementById('emp-modal-title').textContent = presetPosition ? `إضافة موظف بصفة: ${presetPosition}` : 'إضافة موظف وتسلسل إداري';
         document.getElementById('emp-submit-btn').textContent = 'حفظ الموظف في الهيكل';
+        document.getElementById('emp-code').value = '';
+        populateEmpContractOptions('مُثبَّت');
+        document.getElementById('emp-scope').value = presetScope === 'branch' ? 'branch' : 'center';
         centerSelect.value = state.activeCenterId;
         document.getElementById('emp-position').value = presetPosition || '';
         onContractChange();
         let resolvedMgrId = defaultManagerId || '';
-        if (!resolvedMgrId && presetPosition) resolvedMgrId = resolveDefaultManagerForRole(presetPosition, state.employees.filter(e => e.centerId === state.activeCenterId)) || '';
-        updateRoleParentHint(presetPosition || '');
+        if (!resolvedMgrId && presetPosition && presetScope !== 'branch') {
+          resolvedMgrId = resolveDefaultManagerForRole(presetPosition, getCenterEmployees(state.activeCenterId)) || '';
+        }
         refreshEmpManagerSelect(resolvedMgrId);
+        populateEmpBranchAdminSelect(presetBranchAdminId || '');
+        if (presetBranchAdminId) onEmpBranchAdminRowChange();
+        onEmpScopeChange();
+        updateRoleParentHint(presetPosition || '');
       }
       openModal('emp-modal');
     }
@@ -2821,7 +3250,7 @@
       } else moveNote.classList.add('hidden');
 
       mgrSelect.innerHTML = '<option value="">لا يوجد رئيس مباشر (قمة الهرم / حسب التسلسل القياسي)</option>';
-      const centerEmps = state.employees.filter(e => e.centerId === selectedCenterId);
+      const centerEmps = getCenterEmployees(selectedCenterId);
       const blockedIds = editId ? getDescendantIds(editId, centerEmps) : new Set();
       if (editId) blockedIds.add(editId);
 
@@ -2837,43 +3266,42 @@
       event.preventDefault();
       const editId = document.getElementById('emp-edit-id').value;
       const name = document.getElementById('emp-name').value.trim();
+      const empCode = document.getElementById('emp-code').value.trim();
       const position = document.getElementById('emp-position').value.trim();
       const contract = document.getElementById('emp-contract').value;
-      const centerId = document.getElementById('emp-center').value;
-      const managerId = document.getElementById('emp-manager').value || null;
+      const scope = document.getElementById('emp-scope').value === 'branch' ? 'branch' : 'center';
+      const centerId = scope === 'center' ? document.getElementById('emp-center').value : '';
+      const managerId = scope === 'center' ? (document.getElementById('emp-manager').value || null) : null;
+      const branchAdminId = scope === 'branch' ? (document.getElementById('emp-branch-admin-row').value || '') : '';
+      const directorate = scope === 'branch' ? document.getElementById('emp-ba-directorate').value.trim() : '';
+      const department = scope === 'branch' ? document.getElementById('emp-ba-department').value.trim() : '';
+      const division = scope === 'branch' ? document.getElementById('emp-ba-division').value.trim() : '';
+      const team = scope === 'branch' ? document.getElementById('emp-ba-team').value.trim() : '';
       const quotaVal = Number(document.getElementById('emp-leave-quota').value);
       const leaveQuota = Number.isFinite(quotaVal) && quotaVal >= 0 ? quotaVal : (CONTRACT_DEFAULT_QUOTA[contract] ?? 15);
-      if (!name || !position || !centerId) return;
+      if (!name || !position || (scope === 'center' && !centerId)) return;
 
       if (editId) {
         const emp = state.employees.find(e => e.id === editId);
         if (!emp) return;
-        if (managerId) {
-          const targetCenterEmps = state.employees.filter(e => e.centerId === centerId);
+        if (scope === 'center' && managerId) {
+          const targetCenterEmps = getCenterEmployees(centerId);
           if (managerId === editId || getDescendantIds(editId, targetCenterEmps).has(managerId)) { showToast('لا يمكن جعل المرؤوس مديراً لمديره (حلقة مغلقة)', 'error'); return; }
         }
-        if (emp.centerId !== centerId) {
+        if (emp.scope !== 'branch' && (scope === 'branch' || emp.centerId !== centerId)) {
           const prevMgr = emp.managerId || null;
           state.employees.forEach(sub => { if (sub.managerId === emp.id && sub.centerId === emp.centerId) sub.managerId = prevMgr; });
         }
-        emp.name = name; emp.position = position; emp.contract = contract; emp.leaveQuota = leaveQuota; emp.centerId = centerId; emp.managerId = managerId;
-        if (!state.headcount[centerId]) state.headcount[centerId] = {};
-        if (!state.headcount[centerId][position]) {
-          state.headcount[centerId][position] = { authorized: SERVICES_SHARED_ROLES.has(position) ? 0 : 1, parentPosition: STANDARD_ROLE_PARENT_MAP[position] ?? null, isBranchAdminLinked: position === 'رئيس مركز' };
-        }
-        if (state.focusedEmployeeId === emp.id && emp.centerId !== state.activeCenterId) state.focusedEmployeeId = null;
+        Object.assign(emp, { name, empCode, position, contract, leaveQuota, scope, centerId, managerId, branchAdminId, directorate, department, division, team });
+        if (state.focusedEmployeeId === emp.id && (scope === 'branch' || emp.centerId !== state.activeCenterId)) state.focusedEmployeeId = null;
         showToast('تم تعديل بيانات الموظف بنجاح', 'success');
       } else {
-        const newEmp = { id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), centerId, name, position, contract, managerId, leaveQuota, leaves: [] };
+        const newEmp = { id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), empCode, scope, centerId, branchAdminId, directorate, department, division, team, name, position, contract, managerId, leaveQuota, leaves: [] };
         state.employees.push(newEmp);
-        if (STANDARD_POSITIONS.includes(position)) {
+        if (scope === 'center' && STANDARD_POSITIONS.includes(position)) {
           state.employees.forEach(other => {
-            if (other.id !== newEmp.id && other.centerId === centerId && !other.managerId && STANDARD_ROLE_PARENT_MAP[other.position] === position) other.managerId = newEmp.id;
+            if (other.id !== newEmp.id && other.scope !== 'branch' && other.centerId === centerId && !other.managerId && STANDARD_ROLE_PARENT_MAP[other.position] === position) other.managerId = newEmp.id;
           });
-        }
-        if (!state.headcount[centerId]) state.headcount[centerId] = {};
-        if (!state.headcount[centerId][position]) {
-          state.headcount[centerId][position] = { authorized: SERVICES_SHARED_ROLES.has(position) ? 0 : 1, parentPosition: STANDARD_ROLE_PARENT_MAP[position] ?? null, isBranchAdminLinked: position === 'رئيس مركز' };
         }
         showToast('تمت إضافة الموظف للهيكل بنجاح', 'success');
       }
@@ -2883,8 +3311,8 @@
     function openDeleteEmployeeModal(empId) {
       const emp = state.employees.find(e => e.id === empId);
       if (!emp) return;
-      const subordinates = state.employees.filter(e => e.managerId === empId && e.centerId === emp.centerId);
-      const otherEmps = state.employees.filter(e => e.centerId === emp.centerId && e.id !== empId);
+      const subordinates = emp.scope === 'branch' ? [] : state.employees.filter(e => e.managerId === empId && e.centerId === emp.centerId);
+      const otherEmps = emp.scope === 'branch' ? [] : getCenterEmployees(emp.centerId).filter(e => e.id !== empId);
       document.getElementById('del-emp-id').value = empId;
       document.getElementById('del-emp-msg').innerHTML = `هل تريد بالتأكيد حذف الموظف <strong>${escapeHtml(emp.name)}</strong> (${escapeHtml(emp.position)})؟`;
       const subBox = document.getElementById('del-emp-sub-options');
@@ -2913,7 +3341,7 @@
     function executeDeleteEmployee() {
       const empId = document.getElementById('del-emp-id').value, emp = state.employees.find(e => e.id === empId);
       if (!emp) return;
-      const subordinates = state.employees.filter(e => e.managerId === empId && e.centerId === emp.centerId);
+      const subordinates = emp.scope === 'branch' ? [] : state.employees.filter(e => e.managerId === empId && e.centerId === emp.centerId);
       if (subordinates.length > 0) {
         const action = document.querySelector('input[name="del-emp-action"]:checked')?.value || 'upper';
         if (action === 'replace') {
@@ -3038,7 +3466,7 @@
 
       const tbody = document.getElementById('headcount-body'); tbody.innerHTML = '';
       const centerHc = state.headcount[state.activeCenterId] || {};
-      const centerEmps = state.employees.filter(e => e.centerId === state.activeCenterId);
+      const centerEmps = getCenterEmployees(state.activeCenterId);
       const rawPositions = Object.keys(centerHc);
       const positions = [...STANDARD_POSITIONS.filter(p => rawPositions.includes(p)), ...rawPositions.filter(p => !STANDARD_POSITIONS.includes(p))];
       if (positions.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:18px;">لم يتم تحديد ملاك لهذا المركز بعد.</td></tr>'; return; }
@@ -3102,7 +3530,7 @@
           if (pos === 'رئيس مركز' && state.headcount[centerId][pos].isBranchAdminLinked === undefined) state.headcount[centerId][pos].isBranchAdminLinked = true;
         }
       });
-      const centerEmps = state.employees.filter(e => e.centerId === centerId);
+      const centerEmps = getCenterEmployees(centerId);
       centerEmps.forEach(emp => {
         if (!emp.managerId) {
           const expectedParent = STANDARD_ROLE_PARENT_MAP[emp.position];
@@ -3178,7 +3606,7 @@
         if (existingTarget) existingTarget.authorized = auth;
         else state.headcount[state.activeCenterId][pos] = { authorized: auth, parentPosition: defaultParent, isBranchAdminLinked: pos === 'رئيس مركز' };
         delete state.headcount[state.activeCenterId][oldPos];
-        if (document.getElementById('hc-sync-emps').checked) state.employees.forEach(e => { if (e.centerId === state.activeCenterId && e.position === oldPos) e.position = pos; });
+        if (document.getElementById('hc-sync-emps').checked) state.employees.forEach(e => { if (e.scope !== 'branch' && e.centerId === state.activeCenterId && e.position === oldPos) e.position = pos; });
         showToast('تم تعديل بند الملاك بنجاح', 'success');
       } else {
         const prevEntry = state.headcount[state.activeCenterId][pos];
@@ -3277,6 +3705,70 @@
       setBaDisplayMode(baDisplayMode);
       renderBranchAdminHierarchy(document.getElementById('ba-tree-container'), filtered, true);
       renderBranchAdminTable(document.getElementById('ba-table-body'), filtered);
+      renderBranchAdminEmployeesSection('ba-employees-section', document.getElementById('ba-search')?.value || '', document.getElementById('ba-dir-filter')?.value || 'all');
+    }
+
+    function renderBranchAdminEmployeesSection(containerId, searchText = '', dirFilter = 'all') {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const baEmps = getBranchAdminEmployees();
+      const q = normalizeArabicName(searchText);
+      const filtered = baEmps.filter(e => {
+        if (dirFilter && dirFilter !== 'all') {
+          const baItem = e.branchAdminId ? state.branchAdmin.find(r => r.id === e.branchAdminId) : null;
+          const empDir = e.directorate || baItem?.directorate || '';
+          if (empDir !== dirFilter) return false;
+        }
+        if (q) {
+          const text = normalizeArabicName(`${e.name} ${e.empCode} ${e.position} ${e.contract} ${e.directorate} ${e.department} ${e.division} ${e.team}`);
+          if (!text.includes(q)) return false;
+        }
+        return true;
+      });
+
+      container.innerHTML = `
+        <div class="section-header" style="margin-bottom:8px;">
+          <h3 class="section-title" style="font-size:0.94rem; color:var(--purple);">👥 الموظفون المسجلون بالاسم في إدارة الفرع (${filtered.length} / ${baEmps.length})</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-small edit" onclick="openEmployeesDirectoryModal('branch')">🔍 بحث موسع</button>
+            <button class="btn-small focus" onclick="openEmpModal(null, null, '', 'branch')">+ إضافة موظف للإدارة</button>
+          </div>
+        </div>
+      `;
+
+      if (filtered.length === 0) {
+        container.innerHTML += `<p style="font-size:0.8rem; color:var(--text-muted); text-align:center; padding:8px 0;">${baEmps.length === 0 ? 'لا يوجد موظفون مسجلون بالاسم تحت إدارة الفرع حالياً. يمكنك إضافتهم يدوياً أو استيرادهم من Excel/CSV دون المساس بأرقام الملاك المقررة الثابتة.' : 'لا توجد نتائج مطابقة للفلتر الحالي.'}</p>`;
+        return;
+      }
+
+      const listDiv = document.createElement('div');
+      filtered.slice(0, 60).forEach(emp => {
+        const baItem = emp.branchAdminId ? state.branchAdmin.find(r => r.id === emp.branchAdminId) : null;
+        const path = [emp.directorate || baItem?.directorate, emp.department || baItem?.department, emp.division || baItem?.division, emp.team || baItem?.team].filter(Boolean).join(' / ');
+        const leaveInfo = getLeaveSummary(emp);
+        const card = document.createElement('div');
+        card.className = 'emp-dir-card';
+        card.innerHTML = `
+          <div>
+            <div style="font-size:0.9rem; font-weight:800;">${escapeHtml(emp.name)} ${emp.empCode ? `<span class="pill pill-muted">#${escapeHtml(emp.empCode)}</span>` : ''} <span class="pill pill-primary">${escapeHtml(emp.contract)}</span></div>
+            <div style="font-size:0.77rem; color:var(--text-muted); margin-top:3px;"><strong>${escapeHtml(emp.position)}</strong>${path ? ` • ${escapeHtml(path)}` : ''}</div>
+            <div class="${leaveInfo.remaining <= 2 ? 'leave-summary low' : 'leave-summary'}">الإجازات المتبقية: ${leaveInfo.remaining} من ${leaveInfo.total} يوم</div>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn-small edit" onclick="openEmpModal('${escapeHtml(emp.id)}', null, '')">✏️ تعديل</button>
+            <button class="btn-small info" onclick="openLeavesModal('${escapeHtml(emp.id)}')">إجازات</button>
+            <button class="btn-small danger" onclick="openDeleteEmployeeModal('${escapeHtml(emp.id)}')">حذف</button>
+          </div>
+        `;
+        listDiv.appendChild(card);
+      });
+      if (filtered.length > 60) {
+        const moreNote = document.createElement('div');
+        moreNote.style.cssText = 'text-align:center; padding:8px; font-size:0.8rem; color:var(--text-muted);';
+        moreNote.innerHTML = `تم عرض أول 60 موظفاً. <button class="btn-small purple" onclick="openEmployeesDirectoryModal('branch')">عرض الكل (${filtered.length}) في الدليل</button>`;
+        listDiv.appendChild(moreNote);
+      }
+      container.appendChild(listDiv);
     }
 
     function renderBranchAdminHierarchy(container, rows, allowActions = true) {
@@ -3327,6 +3819,7 @@
     function createBaRoleRowElement(item, allowActions) {
       const vac = getBranchAdminVacant(item), isCenterHeadRow = item.position === 'رئيس مركز خدمات الزبائن';
       const linkedCenter = item.linkedCenterId ? state.centers.find(c => c.id === item.linkedCenterId) : null;
+      const namedCount = state.employees.filter(e => e.scope === 'branch' && e.branchAdminId === item.id).length;
       let vacPill = `<span class="pill pill-warning">شاغر ${vac}</span>`;
       if (vac === 0) vacPill = '<span class="pill pill-success">مكتمل (0)</span>';
       if (vac < 0) vacPill = `<span class="pill pill-danger">فائض ${Math.abs(vac)} (${vac})</span>`;
@@ -3338,6 +3831,7 @@
           <span>${escapeHtml(item.position)}</span>
           ${item.jobLevel !== null ? `<span class="pill pill-primary">مستوى ${item.jobLevel}</span>` : '<span class="pill pill-muted">مستوى غير محدد</span>'}
           ${vacPill}
+          ${namedCount > 0 ? `<span class="pill pill-info">👥 مسجلين بالاسم: ${namedCount}</span>` : ''}
           ${linkedCenter ? `<span class="pill pill-info">📍 ${escapeHtml(linkedCenter.name)}</span>` : ''}
         </div>
         <div class="ba-role-nums"><span>الملاك العددي: <strong>${item.authorized}</strong></span><span>المشغول: <strong style="color:var(--accent);">${item.occupied}</strong></span><span>مركز عمل: <strong>${item.workLocation}</strong></span><span>الشاغر: <strong>${vac}</strong></span></div>
@@ -3346,9 +3840,10 @@
       if (allowActions) {
         const actions = document.createElement('div'); actions.style.display = 'flex'; actions.style.gap = '5px'; actions.style.flexWrap = 'wrap';
         if (isCenterHeadRow) { const lb = document.createElement('button'); lb.className = 'btn-small purple'; lb.textContent = `🔗 الـ ${state.centers.length} مركزاً`; lb.onclick = () => openCenterHeadsLinkView(); actions.appendChild(lb); }
+        const ab = document.createElement('button'); ab.className = 'btn-small focus'; ab.textContent = '+ موظف'; ab.onclick = () => openEmpModal(null, null, item.position, 'branch', item.id);
         const eb = document.createElement('button'); eb.className = 'btn-small edit'; eb.textContent = '✏️ تعديل'; eb.onclick = () => openBranchAdminModal(item.id);
         const db = document.createElement('button'); db.className = 'btn-small danger'; db.textContent = 'حذف'; db.onclick = () => confirmDeleteBranchAdmin(item.id);
-        actions.append(eb, db); row.appendChild(actions);
+        actions.append(ab, eb, db); row.appendChild(actions);
       }
       return row;
     }
@@ -3429,6 +3924,7 @@
         showToast('تم تحديث بيانات الوظيفة بنجاح', 'success');
       } else {
         state.branchAdmin.push({ id: 'ba_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), branch, directorate, department, division, team, position, authorized, occupied, workLocation, jobLevel, linkedCenterId });
+        sortBranchAdminList(state.branchAdmin);
         showToast('تمت إضافة الوظيفة لإدارة الفرع بنجاح', 'success');
       }
       saveState(); closeModal('branch-admin-modal'); render();
@@ -3454,9 +3950,629 @@
       });
     }
 
+    /* =========================================================================
+       Excel / CSV Employee Import + Employees Directory Search/Edit
+       ========================================================================= */
+    let currentImportRawRows = [];
+    let currentImportPreviewRows = [];
+
+    function openImportEmployeesModal() {
+      const pill = document.getElementById('merge-emps-count-pill');
+      if (pill) pill.textContent = `${state.employees.length} موظف`;
+      openModal('import-employees-modal');
+    }
+
+    function mapContractType(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return 'مُثبَّت';
+      const norm = normalizeArabicName(s);
+      if (norm === 'مثبت' || norm.includes('مثبت') || norm === 'ملاك' || norm.includes('دائم')) return 'مُثبَّت';
+      if (norm.includes('عقد سنوي') || norm === 'سنوي') return 'عقد سنوي';
+      if (norm.includes('عقد عرضي') || norm.includes('عرضي') || norm.includes('مؤقت') || norm.includes('مياومة')) return 'عقد عرضي';
+      if (norm === 'عقد') return 'عقد';
+      return s; // الاحتفاظ بالنص الأصلي إذا اختلف
+    }
+
+    function decodeBufferSmartArabic(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      // UTF-8 BOM check
+      if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return new TextDecoder('utf-8').decode(bytes.subarray(3));
+      }
+      // UTF-16 LE/BE check
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+      }
+      if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+      }
+      try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch (e) {
+        try {
+          return new TextDecoder('windows-1256').decode(bytes);
+        } catch (e2) {
+          return new TextDecoder('utf-8').decode(bytes);
+        }
+      }
+    }
+
+    function detectCsvDelimiter(text) {
+      const sampleLines = text.split(/\r?\n/).slice(0, 10).filter(l => l.trim().length > 0);
+      const countChar = (ch) => sampleLines.reduce((sum, l) => sum + (l.split(ch).length - 1), 0);
+      const semi = countChar(';'), comma = countChar(','), tab = countChar('\t');
+      if (semi >= comma && semi >= tab && semi > 0) return ';';
+      if (tab >= comma && tab > 0) return '\t';
+      return ',';
+    }
+
+    function parseCsvTextToRows(text) {
+      const delimiter = detectCsvDelimiter(text);
+      const rows = [];
+      let currRow = [], currVal = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { currVal += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { currVal += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === delimiter) { currRow.push(currVal.trim()); currVal = ''; }
+          else if (ch === '\r' && next === '\n') { currRow.push(currVal.trim()); rows.push(currRow); currRow = []; currVal = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { currRow.push(currVal.trim()); rows.push(currRow); currRow = []; currVal = ''; }
+          else { currVal += ch; }
+        }
+      }
+      if (currVal.length > 0 || currRow.length > 0) {
+        currRow.push(currVal.trim());
+        rows.push(currRow);
+      }
+      return rows.filter(r => r.some(cell => String(cell || '').trim() !== ''));
+    }
+
+    async function handleEmployeeFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      document.getElementById('emp-import-filename').textContent = `الملف المختار: ${file.name}`;
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      try {
+        const buffer = await file.arrayBuffer();
+        let rows = [];
+        if (ext === 'csv' || ext === 'txt') {
+          const text = decodeBufferSmartArabic(buffer);
+          rows = parseCsvTextToRows(text);
+        } else if (ext === 'xlsx' || ext === 'xls') {
+          if (typeof XLSX === 'undefined') {
+            showToast('تعذر تحميل مكتبة قراءة Excel (SheetJS). يرجى التحقق من الإنترنت أو حفظ الملف بصيغة CSV.', 'error');
+            return;
+          }
+          const workbook = XLSX.read(buffer, { type: 'array', codepage: 1256 });
+          const firstSheetName = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[firstSheetName];
+          rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })
+            .map(r => r.map(cell => String(cell ?? '').trim()))
+            .filter(r => r.some(cell => cell !== ''));
+        } else {
+          showToast('صيغة الملف غير مدعومة. يرجى اختيار ملف .xlsx أو .xls أو .csv', 'error');
+          return;
+        }
+
+        if (rows.length === 0) {
+          showToast('الملف فارغ أو لا يحتوي على صفوف صالحة', 'error');
+          return;
+        }
+
+        currentImportRawRows = rows;
+        reparseCurrentImportFile();
+      } catch (err) {
+        console.error('Import parse error:', err);
+        showToast('حدث خطأ أثناء قراءة الملف. تأكد من سلامة الملف.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function detectColumnIndices(firstRow) {
+      const defaults = { code: 0, contract: 1, name: 2, entity: 3, centerOrDept: 4, team: 5, position: 6 };
+      if (!Array.isArray(firstRow)) return { map: defaults, looksLikeHeader: false };
+
+      const normCells = firstRow.map(c => normalizeArabicName(c));
+      const findCol = (keywords) => normCells.findIndex(cell => keywords.some(k => cell.includes(normalizeArabicName(k))));
+
+      const cCode = findCol(['ذاتي', 'الرقم', 'معرف', 'كود']);
+      const cContract = findCol(['تعاقد', 'عقد', 'تصنيف', 'صفة التعاقد']);
+      const cName = findCol(['الاسم', 'اسم']);
+      const cEntity = findCol(['الجهة', 'جهة', 'مديرية', 'ادارة']);
+      const cCenter = findCol(['المركز', 'مركز', 'دائرة']);
+      const cTeam = findCol(['فريق', 'شعبة']);
+      const cPos = findCol(['الصفة', 'وظيفة', 'المسمى']);
+
+      const headerMatches = [cCode, cContract, cName, cEntity, cCenter, cTeam, cPos].filter(i => i !== -1).length;
+      if (headerMatches >= 2) {
+        return {
+          looksLikeHeader: true,
+          map: {
+            code: cCode !== -1 ? cCode : 0,
+            contract: cContract !== -1 ? cContract : 1,
+            name: cName !== -1 ? cName : 2,
+            entity: cEntity !== -1 ? cEntity : 3,
+            centerOrDept: cCenter !== -1 ? cCenter : 4,
+            team: cTeam !== -1 ? cTeam : 5,
+            position: cPos !== -1 ? cPos : 6
+          }
+        };
+      }
+
+      // Check if row 0 looks like a corrupted header (e.g. non-numeric code while row 1 has numeric code)
+      const firstCode = String(firstRow[0] || '').trim();
+      const looksCorruptedHeader = /^[?\s]+$/.test(firstCode) || (!/^\d+$/.test(firstCode) && firstCode.length > 0 && !/[\u0600-\u06FF]/.test(firstCode));
+      return { map: defaults, looksLikeHeader: looksCorruptedHeader };
+    }
+
+    function matchCenterOrBranchFromRow(entityRaw, centerOrDeptRaw, teamRaw, positionRaw) {
+      const candidates = [centerOrDeptRaw, entityRaw, teamRaw].filter(Boolean);
+      // 1) Try matching one of the 62 centers
+      for (const cand of candidates) {
+        const key = normalizeCenterMatchKey(cand);
+        if (!key || key === 'حمص' || key === 'فرعحمص') continue;
+        const matchedCenter = state.centers.find(c =>
+          normalizeCenterMatchKey(c.name) === key ||
+          normalizeArabicName(c.name) === normalizeArabicName(cand)
+        );
+        if (matchedCenter) {
+          return { scope: 'center', centerId: matchedCenter.id, branchAdminId: '', matched: true };
+        }
+      }
+
+      // 2) Try matching Branch Admin units
+      const combinedNorm = normalizeArabicName(`${entityRaw} ${centerOrDeptRaw} ${teamRaw}`);
+      const isLikelyBranch = combinedNorm.includes('اداره') || combinedNorm.includes('مديريه') || combinedNorm.includes('دائره') ||
+        combinedNorm.includes('شعبه') || combinedNorm.includes('مكتب') || combinedNorm.includes('تدقيق') ||
+        combinedNorm.includes('تشغيل') || combinedNorm.includes('تنفيذ') || combinedNorm.includes('ماليه') ||
+        combinedNorm.includes('معلوماتيه') || combinedNorm.includes('موارد') || combinedNorm.includes('قانونيه') ||
+        combinedNorm.includes('تجاريه') || combinedNorm.includes('cc') || combinedNorm.includes('جاهزيه') ||
+        combinedNorm.includes('الفرع') || combinedNorm.includes('حمص');
+
+      let bestBa = null, bestScore = 0;
+      const entityN = normalizeArabicName(entityRaw);
+      const deptN = normalizeArabicName(centerOrDeptRaw);
+      const teamN = normalizeArabicName(teamRaw);
+      const posN = normalizeArabicName(positionRaw);
+
+      state.branchAdmin.forEach(ba => {
+        let score = 0;
+        const dirN = normalizeArabicName(ba.directorate);
+        const baDeptN = normalizeArabicName(ba.department);
+        const baDivN = normalizeArabicName(ba.division);
+        const baTeamN = normalizeArabicName(ba.team);
+        const baPosN = normalizeArabicName(ba.position);
+
+        if (dirN && (entityN.includes(dirN) || deptN.includes(dirN))) score += 3;
+        if (baDeptN && (entityN.includes(baDeptN) || deptN.includes(baDeptN))) score += 4;
+        if (baDivN && (deptN.includes(baDivN) || teamN.includes(baDivN) || entityN.includes(baDivN))) score += 4;
+        if (baTeamN && (teamN.includes(baTeamN) || deptN.includes(baTeamN))) score += 4;
+        if (baPosN && posN && (posN === baPosN || posN.includes(baPosN))) score += 2;
+        if (score > bestScore) { bestScore = score; bestBa = ba; }
+      });
+
+      if (bestScore >= 3 && bestBa) {
+        return { scope: 'branch', centerId: '', branchAdminId: bestBa.id, matched: true };
+      }
+      if (isLikelyBranch) {
+        return { scope: 'branch', centerId: '', branchAdminId: '', matched: true };
+      }
+      return { scope: 'unmatched', centerId: '', branchAdminId: '', matched: false };
+    }
+
+    function reparseCurrentImportFile() {
+      if (!currentImportRawRows || currentImportRawRows.length === 0) return;
+      const headerMode = document.getElementById('imp-emp-has-header').value;
+      const detected = detectColumnIndices(currentImportRawRows[0]);
+      const skipFirst = headerMode === 'yes' || (headerMode === 'auto' && detected.looksLikeHeader);
+      const dataRows = skipFirst ? currentImportRawRows.slice(1) : currentImportRawRows.slice();
+      const col = detected.map;
+
+      let questionMarkCells = 0, totalCells = 0;
+      const parsed = [];
+
+      dataRows.forEach((r, idx) => {
+        const empCode = String(r[col.code] ?? '').trim();
+        const rawContract = String(r[col.contract] ?? '').trim();
+        const name = String(r[col.name] ?? '').trim();
+        const entityRaw = String(r[col.entity] ?? '').trim();
+        const centerOrDeptRaw = String(r[col.centerOrDept] ?? '').trim();
+        const teamRaw = String(r[col.team] ?? '').trim();
+        const position = String(r[col.position] ?? '').trim();
+
+        if (!name && !empCode && !position) return;
+
+        [rawContract, name, entityRaw, centerOrDeptRaw, position].forEach(val => {
+          if (val) { totalCells++; if (val.includes('???')) questionMarkCells++; }
+        });
+
+        const match = matchCenterOrBranchFromRow(entityRaw, centerOrDeptRaw, teamRaw, position);
+        const contract = mapContractType(rawContract);
+
+        parsed.push({
+          rowIdx: idx + 1,
+          selected: true,
+          empCode,
+          name: name || (empCode ? `موظف #${empCode}` : `موظف ${idx + 1}`),
+          contract,
+          rawContract,
+          entityRaw,
+          centerOrDeptRaw,
+          teamRaw,
+          position: position || 'موظف',
+          scope: match.scope === 'unmatched' ? 'center' : match.scope,
+          centerId: match.centerId,
+          branchAdminId: match.branchAdminId,
+          unmatched: !match.matched,
+          dupStatus: 'new',
+          existingEmpId: ''
+        });
+      });
+
+      const warnEl = document.getElementById('imp-emp-corrupt-warning');
+      if (totalCells > 0 && (questionMarkCells / totalCells) >= 0.4) {
+        warnEl.innerHTML = '⚠️ <strong>تنبيه ترميز:</strong> يحتوي هذا الملف على علامات استفهام (<code>????</code>) ناتجة عن حفظه مسبقاً بترميز تالف قبل رفعه. يُرجى فتح الملف الأصلي في برنامج Excel وحفظه بصيغة <strong>Excel Workbook (.xlsx)</strong> أو <strong>CSV UTF-8</strong> ثم إعادة رفعه هنا.';
+        warnEl.classList.remove('hidden');
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      currentImportPreviewRows = parsed;
+      document.getElementById('imp-emp-preview-area').classList.remove('hidden');
+      recomputeImportStatuses();
+    }
+
+    function recomputeImportStatuses() {
+      const dupMode = document.getElementById('imp-emp-dup-mode')?.value || 'update';
+      const byCode = new Map();
+      state.employees.forEach(e => {
+        if (e.empCode) byCode.set(String(e.empCode).trim(), e);
+      });
+
+      currentImportPreviewRows.forEach(row => {
+        const existing = row.empCode ? byCode.get(row.empCode) : null;
+        if (existing) {
+          row.existingEmpId = existing.id;
+          row.dupStatus = dupMode === 'add_all' ? 'new' : (dupMode === 'skip' ? 'skip' : 'update');
+        } else {
+          row.existingEmpId = '';
+          row.dupStatus = 'new';
+        }
+      });
+      renderImportPreviewTable();
+    }
+
+    function buildImportTargetOptionsHtml(row) {
+      let html = `<option value="unmatched" ${row.unmatched ? 'selected' : ''}>-- اختر المركز أو الإدارة --</option>`;
+      html += `<option value="branch:" ${!row.unmatched && row.scope === 'branch' && !row.branchAdminId ? 'selected' : ''}>🏛️ إدارة فرع اتصالات حمص (عام)</option>`;
+      html += `<optgroup label="🏢 مراكز الخدمات (${state.centers.length})">`;
+      state.centers.forEach(c => {
+        const val = `center:${c.id}`;
+        const sel = (!row.unmatched && row.scope === 'center' && row.centerId === c.id) ? 'selected' : '';
+        html += `<option value="${escapeHtml(val)}" ${sel}>🏢 ${escapeHtml(c.name)}</option>`;
+      });
+      html += `</optgroup><optgroup label="🏛️ وحدات إدارة الفرع (${state.branchAdmin.length})">`;
+      state.branchAdmin.forEach(ba => {
+        const val = `branch:${ba.id}`;
+        const sel = (!row.unmatched && row.scope === 'branch' && row.branchAdminId === ba.id) ? 'selected' : '';
+        const path = [ba.directorate, ba.department, ba.division, ba.team, ba.position].filter(Boolean).join(' / ');
+        html += `<option value="${escapeHtml(val)}" ${sel}>🏛️ ${escapeHtml(path)}</option>`;
+      });
+      html += `</optgroup>`;
+      return html;
+    }
+
+    function renderImportPreviewTable() {
+      const filter = document.getElementById('imp-emp-preview-filter').value || 'all';
+      const tbody = document.getElementById('imp-emp-preview-tbody');
+      tbody.innerHTML = '';
+
+      let cntCenter = 0, cntBranch = 0, cntUnmatched = 0, cntUpdate = 0, cntSelected = 0;
+      currentImportPreviewRows.forEach(r => {
+        if (r.unmatched) cntUnmatched++;
+        else if (r.scope === 'branch') cntBranch++;
+        else cntCenter++;
+        if (r.dupStatus === 'update') cntUpdate++;
+        if (r.selected && r.dupStatus !== 'skip') cntSelected++;
+      });
+
+      document.getElementById('imp-emp-summary-badges').innerHTML = `
+        <span class="pill pill-primary">الإجمالي: ${currentImportPreviewRows.length}</span>
+        <span class="pill pill-success">المراكز: ${cntCenter}</span>
+        <span class="pill pill-purple">إدارة الفرع: ${cntBranch}</span>
+        <span class="pill ${cntUnmatched > 0 ? 'pill-warning' : 'pill-muted'}">يحتاج مطابقة: ${cntUnmatched}</span>
+        <span class="pill pill-info">تحديث مكرر: ${cntUpdate}</span>
+      `;
+      document.getElementById('imp-emp-confirm-btn').textContent = `حفظ واستيراد المحددين (${cntSelected})`;
+
+      const stdPosOptions = STANDARD_POSITIONS.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+      let dl = document.getElementById('imp-std-positions-dl');
+      if (!dl) {
+        dl = document.createElement('datalist'); dl.id = 'imp-std-positions-dl';
+        dl.innerHTML = stdPosOptions;
+        document.body.appendChild(dl);
+      }
+
+      const filteredRows = currentImportPreviewRows.filter(r => {
+        if (filter === 'unmatched') return r.unmatched;
+        if (filter === 'center') return !r.unmatched && r.scope === 'center';
+        if (filter === 'branch') return !r.unmatched && r.scope === 'branch';
+        if (filter === 'update') return r.dupStatus === 'update';
+        return true;
+      });
+
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:var(--text-muted);">لا توجد صفوف ضمن الفلتر المحدد.</td></tr>';
+        return;
+      }
+
+      filteredRows.slice(0, 300).forEach(row => {
+        const tr = document.createElement('tr');
+        if (row.unmatched) tr.className = 'row-unmatched';
+        const statusBadge = row.dupStatus === 'skip'
+          ? '<span class="pill pill-muted">سيتم تخطيه</span>'
+          : (row.dupStatus === 'update'
+            ? '<span class="pill pill-info">تحديث</span>'
+            : (row.unmatched ? '<span class="pill pill-warning">حدد الجهة</span>' : '<span class="pill pill-success">جديد</span>'));
+
+        const fileLoc = [row.entityRaw, row.centerOrDeptRaw, row.teamRaw].filter(Boolean).join(' • ') || '-';
+
+        tr.innerHTML = `
+          <td><input type="checkbox" ${row.selected ? 'checked' : ''} onchange="toggleImportRowSelected(${row.rowIdx}, this.checked)"></td>
+          <td dir="ltr" style="text-align:right;"><strong>${escapeHtml(row.empCode || '-')}</strong></td>
+          <td><input type="text" class="mini-select" style="width:130px;" value="${escapeHtml(row.name)}" onchange="updateImportRowField(${row.rowIdx}, 'name', this.value)"></td>
+          <td><input type="text" class="mini-select" style="width:105px;" value="${escapeHtml(row.contract)}" onchange="updateImportRowField(${row.rowIdx}, 'contract', this.value)"></td>
+          <td style="max-width:170px; font-size:0.72rem; color:var(--text-muted);">${escapeHtml(fileLoc)}</td>
+          <td><select class="mini-select" style="max-width:210px;" onchange="updateImportRowTarget(${row.rowIdx}, this.value)">${buildImportTargetOptionsHtml(row)}</select></td>
+          <td><input type="text" class="mini-select" style="width:130px;" list="imp-std-positions-dl" value="${escapeHtml(row.position)}" onchange="updateImportRowField(${row.rowIdx}, 'position', this.value)"></td>
+          <td>${statusBadge}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (filteredRows.length > 300) {
+        const trMore = document.createElement('tr');
+        trMore.innerHTML = `<td colspan="8" style="text-align:center; padding:10px; color:var(--text-muted); font-weight:700;">تم عرض أول 300 صف في المعاينة. سيتم استيراد جميع الصفوف المحددة (${cntSelected}) عند الضغط على زر الحفظ.</td>`;
+        tbody.appendChild(trMore);
+      }
+    }
+
+    function toggleImportRowSelected(rowIdx, checked) {
+      const r = currentImportPreviewRows.find(x => x.rowIdx === rowIdx);
+      if (r) { r.selected = checked; renderImportPreviewTable(); }
+    }
+
+    function toggleImportAllVisible(selectAll) {
+      const filter = document.getElementById('imp-emp-preview-filter').value || 'all';
+      currentImportPreviewRows.forEach(r => {
+        const matches = filter === 'all'
+          || (filter === 'unmatched' && r.unmatched)
+          || (filter === 'center' && !r.unmatched && r.scope === 'center')
+          || (filter === 'branch' && !r.unmatched && r.scope === 'branch')
+          || (filter === 'update' && r.dupStatus === 'update');
+        if (matches) r.selected = selectAll;
+      });
+      renderImportPreviewTable();
+    }
+
+    function updateImportRowField(rowIdx, field, val) {
+      const r = currentImportPreviewRows.find(x => x.rowIdx === rowIdx);
+      if (r) r[field] = String(val || '').trim();
+    }
+
+    function updateImportRowTarget(rowIdx, targetVal) {
+      const r = currentImportPreviewRows.find(x => x.rowIdx === rowIdx);
+      if (!r) return;
+      if (targetVal === 'unmatched') {
+        r.unmatched = true; r.centerId = ''; r.branchAdminId = '';
+      } else if (targetVal.startsWith('center:')) {
+        r.unmatched = false; r.scope = 'center'; r.centerId = targetVal.slice(7); r.branchAdminId = '';
+      } else if (targetVal.startsWith('branch:')) {
+        r.unmatched = false; r.scope = 'branch'; r.centerId = ''; r.branchAdminId = targetVal.slice(7);
+      }
+      renderImportPreviewTable();
+    }
+
+    function executeEmployeeImport() {
+      const toProcess = currentImportPreviewRows.filter(r => r.selected && r.dupStatus !== 'skip');
+      if (toProcess.length === 0) {
+        showToast('لا توجد صفوف محددة للاستيراد', 'error');
+        return;
+      }
+
+      const stillUnmatched = toProcess.filter(r => r.unmatched || (r.scope === 'center' && !r.centerId));
+      if (stillUnmatched.length > 0) {
+        showToast(`يوجد ${stillUnmatched.length} صفاً محدداً لم يتم اختيار المركز أو الإدارة له بعد.`, 'error');
+        document.getElementById('imp-emp-preview-filter').value = 'unmatched';
+        renderImportPreviewTable();
+        return;
+      }
+
+      let addedCount = 0, updatedCount = 0;
+      const dupMode = document.getElementById('imp-emp-dup-mode')?.value || 'update';
+      const byCode = new Map();
+      state.employees.forEach(e => { if (e.empCode) byCode.set(String(e.empCode).trim(), e); });
+
+      toProcess.forEach(row => {
+        const baItem = row.branchAdminId ? state.branchAdmin.find(b => b.id === row.branchAdminId) : null;
+        const directorate = row.scope === 'branch' ? (baItem?.directorate || row.entityRaw || '') : '';
+        const department = row.scope === 'branch' ? (baItem?.department || row.centerOrDeptRaw || '') : '';
+        const division = row.scope === 'branch' ? (baItem?.division || '') : '';
+        const team = row.scope === 'branch' ? (baItem?.team || row.teamRaw || '') : (row.teamRaw || '');
+
+        const existing = (dupMode === 'update' && row.empCode) ? byCode.get(row.empCode) : null;
+
+        if (existing) {
+          existing.name = row.name;
+          existing.contract = row.contract;
+          existing.position = row.position;
+          existing.scope = row.scope;
+          existing.centerId = row.scope === 'center' ? row.centerId : '';
+          existing.branchAdminId = row.scope === 'branch' ? row.branchAdminId : '';
+          existing.directorate = directorate;
+          existing.department = department;
+          existing.division = division;
+          existing.team = team;
+          if (row.scope === 'branch') existing.managerId = null;
+          updatedCount++;
+        } else {
+          const baseQuota = CONTRACT_DEFAULT_QUOTA[row.contract] ?? 15;
+          const uniqueId = row.empCode && !state.employees.some(e => e.id === `emp_${row.empCode}`)
+            ? `emp_${row.empCode}`
+            : ('e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+
+          const newEmp = normalizeEmployee({
+            id: uniqueId,
+            empCode: row.empCode,
+            scope: row.scope,
+            centerId: row.scope === 'center' ? row.centerId : '',
+            branchAdminId: row.scope === 'branch' ? row.branchAdminId : '',
+            directorate,
+            department,
+            division,
+            team,
+            name: row.name,
+            position: row.position,
+            contract: row.contract,
+            managerId: null,
+            leaveQuota: baseQuota,
+            leaves: []
+          });
+          state.employees.push(newEmp);
+          if (newEmp.empCode && !byCode.has(newEmp.empCode)) byCode.set(newEmp.empCode, newEmp);
+          addedCount++;
+        }
+      });
+
+      // Auto-link managerId for standard positions within each center without altering headcount or constants
+      const centerIdsTouched = new Set(toProcess.filter(r => r.scope === 'center').map(r => r.centerId));
+      centerIdsTouched.forEach(cid => {
+        const cEmps = getCenterEmployees(cid);
+        cEmps.forEach(emp => {
+          if (!emp.managerId && STANDARD_ROLE_PARENT_MAP[emp.position]) {
+            const mgr = cEmps.find(m => m.id !== emp.id && m.position === STANDARD_ROLE_PARENT_MAP[emp.position]);
+            if (mgr) emp.managerId = mgr.id;
+          }
+        });
+      });
+
+      saveState();
+      closeModal('import-employees-modal');
+      render();
+      showToast(`تم الاستيراد بنجاح: إضافة ${addedCount} موظفاً وتحديث ${updatedCount} موظفاً (مع مزامنة السحابة)`, 'success');
+    }
+
+    /* Employees Directory Modal */
+    function openEmployeesDirectoryModal(presetScope = 'all') {
+      const scopeSel = document.getElementById('dir-emp-scope');
+      if (scopeSel) scopeSel.value = presetScope;
+
+      const centerSel = document.getElementById('dir-emp-center');
+      if (centerSel) {
+        centerSel.innerHTML = '<option value="all">كل المراكز</option>';
+        state.centers.forEach(c => {
+          const o = document.createElement('option'); o.value = c.id; o.textContent = c.name;
+          centerSel.appendChild(o);
+        });
+      }
+
+      const contractSel = document.getElementById('dir-emp-contract');
+      if (contractSel) {
+        contractSel.innerHTML = '<option value="all">كل أنواع العقود</option>';
+        const contracts = Array.from(new Set(state.employees.map(e => e.contract).filter(Boolean)));
+        contracts.forEach(ct => { const o = document.createElement('option'); o.value = ct; o.textContent = ct; contractSel.appendChild(o); });
+      }
+
+      renderEmployeesDirectoryModal();
+      openModal('employees-directory-modal');
+    }
+
+    function renderEmployeesDirectoryModal() {
+      const q = normalizeArabicName(document.getElementById('dir-emp-search')?.value || '');
+      const scopeFilter = document.getElementById('dir-emp-scope')?.value || 'all';
+      const centerFilter = document.getElementById('dir-emp-center')?.value || 'all';
+      const contractFilter = document.getElementById('dir-emp-contract')?.value || 'all';
+
+      const filtered = state.employees.filter(e => {
+        const isBranch = e.scope === 'branch';
+        if (scopeFilter === 'center' && isBranch) return false;
+        if (scopeFilter === 'branch' && !isBranch) return false;
+        if (centerFilter !== 'all' && (isBranch || e.centerId !== centerFilter)) return false;
+        if (contractFilter !== 'all' && e.contract !== contractFilter) return false;
+        if (q) {
+          const centerName = !isBranch && e.centerId ? (state.centers.find(c => c.id === e.centerId)?.name || '') : '';
+          const txt = normalizeArabicName(`${e.name} ${e.empCode} ${e.position} ${e.contract} ${centerName} ${e.directorate} ${e.department} ${e.division} ${e.team}`);
+          if (!txt.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('dir-emp-count-text').textContent = `عرض ${filtered.length} من أصل ${state.employees.length} موظف`;
+      const listEl = document.getElementById('dir-emp-list');
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">لا يوجد موظفون مطابقون للبحث.</div>';
+        return;
+      }
+
+      filtered.slice(0, 150).forEach(emp => {
+        const isBranch = emp.scope === 'branch';
+        let placeLabel = '';
+        if (isBranch) {
+          const baItem = emp.branchAdminId ? state.branchAdmin.find(r => r.id === emp.branchAdminId) : null;
+          const path = [emp.directorate || baItem?.directorate, emp.department || baItem?.department, emp.division || baItem?.division, emp.team || baItem?.team].filter(Boolean).join(' / ');
+          placeLabel = `🏛️ إدارة الفرع${path ? ' • ' + path : ''}`;
+        } else {
+          const cObj = state.centers.find(c => c.id === emp.centerId);
+          placeLabel = `🏢 ${cObj ? cObj.name : 'مركز غير محدد'}`;
+        }
+        const leaveInfo = getLeaveSummary(emp);
+
+        const card = document.createElement('div');
+        card.className = 'emp-dir-card';
+        card.innerHTML = `
+          <div>
+            <div style="font-size:0.92rem; font-weight:800;">
+              ${escapeHtml(emp.name)}
+              ${emp.empCode ? `<span class="pill pill-muted">#${escapeHtml(emp.empCode)}</span>` : ''}
+              <span class="pill pill-primary">${escapeHtml(emp.contract)}</span>
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;">
+              <strong>${escapeHtml(emp.position)}</strong> • ${escapeHtml(placeLabel)}
+            </div>
+            <div class="${leaveInfo.remaining <= 2 ? 'leave-summary low' : 'leave-summary'}">الإجازات المتبقية: ${leaveInfo.remaining} من ${leaveInfo.total} يوم</div>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button class="btn-small edit" onclick="openEmpModal('${escapeHtml(emp.id)}', null, '')">✏️ تعديل</button>
+            <button class="btn-small info" onclick="openLeavesModal('${escapeHtml(emp.id)}')">إجازات</button>
+            <button class="btn-small danger" onclick="openDeleteEmployeeModal('${escapeHtml(emp.id)}')">حذف</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      if (filtered.length > 150) {
+        const more = document.createElement('div');
+        more.style.cssText = 'text-align:center; padding:8px; font-size:0.78rem; color:var(--text-muted); font-weight:700;';
+        more.textContent = `تم عرض أول 150 نتيجة من أصل ${filtered.length}. استخدم خانة البحث لتضييق النتائج.`;
+        listEl.appendChild(more);
+      }
+    }
+
     /* 7. Merge, Transfer & JSON Backup */
     let selectedTransferCenterIds = new Set();
-    function setupMergeView() { renderTransferCentersList(); setupMergeSelects(); }
+    function setupMergeView() {
+      const pill = document.getElementById('merge-emps-count-pill');
+      if (pill) pill.textContent = `${state.employees.length} موظف`;
+      renderTransferCentersList(); setupMergeSelects();
+    }
 
     function renderTransferCentersList() {
       const listEl = document.getElementById('transfer-centers-list');
@@ -3503,8 +4619,9 @@
             else if (newSector === null && c.structureType === 'هيكلية مركزية') c.structureType = 'هيكلية مستقلة';
             if (hierarchyAction === 'apply_default_hc') { if (!state.headcount[c.id] || Object.keys(state.headcount[c.id]).length === 0) state.headcount[c.id] = defaultPresetHeadcount(); }
             else if (hierarchyAction === 'merge_standard_hc') mergeStandardStructureIntoCenter(c.id);
-            else if (hierarchyAction === 'reset_roots') state.employees.forEach(emp => { if (emp.centerId === c.id) emp.managerId = null; });
+            else if (hierarchyAction === 'reset_roots') state.employees.forEach(emp => { if (emp.scope !== 'branch' && emp.centerId === c.id) emp.managerId = null; });
           });
+          sortCentersList(state.centers);
           selectedTransferCenterIds.clear(); saveState(); render();
           showToast(`تم نقل ${count} مركزاً إلى ${targetDesc} بنجاح`, 'success');
         }
@@ -3530,9 +4647,9 @@
       openConfirmModal({
         title: 'تأكيد دمج المركزين', message: `سيتم نقل جميع موظفي وملاك "${srcCenter.name}" إلى "${tgtCenter.name}" وإزالة المركز المصدر. هل تريد المتابعة؟`, confirmText: 'تنفيذ الدمج',
         onConfirm: () => {
-          const targetEmps = state.employees.filter(e => e.centerId === targetId);
+          const targetEmps = getCenterEmployees(targetId);
           const targetHead = targetEmps.find(e => !e.managerId || !targetEmps.some(m => m.id === e.managerId)) || targetEmps[0] || null;
-          const sourceEmps = state.employees.filter(e => e.centerId === sourceId), sourceEmpIds = new Set(sourceEmps.map(e => e.id));
+          const sourceEmps = getCenterEmployees(sourceId), sourceEmpIds = new Set(sourceEmps.map(e => e.id));
           sourceEmps.forEach(emp => {
             if (restructureMode === 'attach_all' && targetHead) emp.managerId = targetHead.id;
             else if (restructureMode === 'attach_roots' && targetHead && (!emp.managerId || !sourceEmpIds.has(emp.managerId))) emp.managerId = targetHead.id;
@@ -3580,7 +4697,8 @@
           if (mode === 'replace_keep_approved') {
             state = {
               activeCenterId: imported.activeCenterId || (impCenters[0] ? impCenters[0].id : ''), activeTab: state.activeTab || 'dashboard',
-              focusedEmployeeId: null, sheet3Synced: true, v4Synced: true, centers: impCenters, headcount: impHeadcount, employees: impEmployees,
+              focusedEmployeeId: null, sheet3Synced: true, v4Synced: true, seededAt: state.seededAt || new Date().toISOString(),
+              centers: impCenters, headcount: impHeadcount, employees: impEmployees,
               branchAdmin: impBranchAdmin || (state.branchAdmin.length > 0 ? state.branchAdmin : buildDefaultBranchAdminData())
             };
             mergeApprovedHomsCenters(state, { resetSectors: false });
@@ -3607,6 +4725,10 @@
             });
             const existingEmpIds = new Set(state.employees.map(emp => emp.id));
             impEmployees.forEach(ie => {
+              if (ie.scope === 'branch') {
+                if (!existingEmpIds.has(ie.id)) { state.employees.push(ie); existingEmpIds.add(ie.id); }
+                return;
+              }
               const resolvedCid = centerIdMap.get(ie.centerId) || ie.centerId;
               if (!state.centers.some(c => c.id === resolvedCid) || existingEmpIds.has(ie.id)) return;
               ie.centerId = resolvedCid; state.employees.push(ie); existingEmpIds.add(ie.id);
@@ -3620,8 +4742,9 @@
             }
             mergeApprovedHomsCenters(state, { resetSectors: false });
           }
+          sortBranchAdminList(state.branchAdmin);
           if (!state.centers.some(c => c.id === state.activeCenterId)) state.activeCenterId = state.centers[0] ? state.centers[0].id : '';
-          saveState(); render(); showToast('تم استيراد ودمج البيانات بنجاح مع التوافق العكسي الكامل', 'success');
+          saveState(); render(); showToast('تم استيراد ودمج البيانات بنجاح ومزامنتها سحابياً', 'success');
         } catch (err) { showToast('تعذر قراءة ملف JSON', 'error'); }
       };
       reader.readAsText(file); event.target.value = '';
@@ -3656,7 +4779,7 @@
     let toastTimer = null;
     function showToast(msg, type = '') {
       const el = document.getElementById('app-toast'); el.textContent = msg; el.className = `toast show ${type}`;
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
     }
 
     function setupScrollHiding() {
@@ -3675,14 +4798,649 @@
     });
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   </script>
+
+  <!-- Firebase Integration Module (Local Auth + Cloud Firestore + Offline Persistence + Real-time Diff Sync) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+    import {
+      initializeFirestore,
+      getFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      collection,
+      doc,
+      getDocFromServer,
+      getDocsFromServer,
+      query,
+      limit,
+      onSnapshot,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD6U-7LRxfmbJ9L4LTqACdC1gKbAH7_KUc",
+      authDomain: "homs-hr.firebaseapp.com",
+      projectId: "homs-hr",
+      storageBucket: "homs-hr.firebasestorage.app",
+      messagingSenderId: "312149758575",
+      appId: "1:312149758575:web:912308bcecbbb71257739a",
+      measurementId: "G-PNF3WKZYMV"
+    };
+
+    const LOCAL_AUTH_KEY = 'hr_homs_local_auth';
+    const VALID_USERNAME = 'admin';
+    const VALID_PASSWORD = '123456';
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (e) { /* Analytics اختياري ولا يعطل التشغيل */ }
+
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch (err) {
+      console.warn("تعذر تفعيل التخزين المؤقت متعدد التبويبات، جاري استخدام الإعداد الافتراضي:", err);
+      db = getFirestore(app);
+    }
+
+    let isLoggedIn = false;
+    let initialCloudLoaded = false;
+    let unsubscribers = [];
+    let writeQueue = Promise.resolve();
+    let pendingWritesCount = 0;
+
+    const lastSynced = {
+      centers: new Map(),
+      headcount: new Map(),
+      employees: new Map(),
+      branchAdmin: new Map(),
+      meta: null
+    };
+
+    function resetLastSynced() {
+      lastSynced.centers.clear();
+      lastSynced.headcount.clear();
+      lastSynced.employees.clear();
+      lastSynced.branchAdmin.clear();
+      lastSynced.meta = null;
+    }
+
+    function setSyncBadge(mode, text) {
+      const badge = document.getElementById('sync-status-badge');
+      const label = document.getElementById('sync-status-text');
+      if (!badge || !label) return;
+      badge.className = `sync-badge ${mode}`;
+      label.textContent = text;
+    }
+
+    function refreshNetworkSyncBadge() {
+      if (!isLoggedIn) {
+        setSyncBadge('offline', 'غير مسجل');
+        return;
+      }
+      if (!navigator.onLine) {
+        setSyncBadge('offline', pendingWritesCount > 0 ? '🔴 دون اتصال (بانتظار الرفع)' : '🔴 وضع عدم الاتصال');
+      } else if (pendingWritesCount > 0) {
+        setSyncBadge('saving', '🟡 جاري الحفظ...');
+      } else if (initialCloudLoaded) {
+        setSyncBadge('synced', '🟢 متصل ومزامن');
+      } else {
+        setSyncBadge('saving', '🟡 جاري التحميل...');
+      }
+    }
+
+    window.addEventListener('online', refreshNetworkSyncBadge);
+    window.addEventListener('offline', refreshNetworkSyncBadge);
+
+    // Canonical serializers to prevent false diffs / save loops
+    function serializeCenterDoc(c) {
+      return {
+        id: String(c.id),
+        name: String(c.name || ''),
+        sector: c.sector !== null && c.sector !== undefined && c.sector !== '' ? Number(c.sector) : null,
+        structureType: String(c.structureType || 'هيكلية مركزية'),
+        sectorCustomized: Boolean(c.sectorCustomized),
+        lat: parseCoord(c.lat),
+        lng: parseCoord(c.lng),
+        status: String(c.status || 'نشط'),
+        approved: Boolean(c.approved)
+      };
+    }
+
+    function serializeHeadcountDoc(centerId, rolesObj) {
+      const cleanRoles = {};
+      Object.keys(rolesObj || {}).sort().forEach(pos => {
+        const r = rolesObj[pos] || {};
+        cleanRoles[pos] = {
+          authorized: Math.max(0, Number(r.authorized || 0)),
+          parentPosition: r.parentPosition ?? null,
+          isBranchAdminLinked: Boolean(r.isBranchAdminLinked)
+        };
+      });
+      return { centerId: String(centerId), roles: cleanRoles };
+    }
+
+    function serializeEmployeeDoc(e) {
+      const scope = e.scope === 'branch' || (!e.centerId && (e.branchAdminId || e.directorate || e.department)) ? 'branch' : 'center';
+      return {
+        id: String(e.id),
+        empCode: e.empCode ? String(e.empCode).trim() : '',
+        scope,
+        centerId: scope === 'branch' ? '' : String(e.centerId || ''),
+        branchAdminId: e.branchAdminId ? String(e.branchAdminId) : '',
+        directorate: e.directorate ? String(e.directorate).trim() : '',
+        department: e.department ? String(e.department).trim() : '',
+        division: e.division ? String(e.division).trim() : '',
+        team: e.team ? String(e.team).trim() : '',
+        name: String(e.name || ''),
+        position: String(e.position || ''),
+        contract: String(e.contract || 'مُثبَّت'),
+        managerId: e.managerId ? String(e.managerId) : null,
+        leaveQuota: Math.max(0, Number(e.leaveQuota ?? 15)),
+        leaves: Array.isArray(e.leaves) ? e.leaves.map(l => ({
+          id: String(l.id),
+          type: String(l.type || 'إجازة سنوية'),
+          days: Math.max(1, Number(l.days || 1)),
+          note: String(l.note || '')
+        })) : []
+      };
+    }
+
+    function serializeBranchAdminDoc(r) {
+      return {
+        id: String(r.id),
+        branch: String(r.branch || 'حمص'),
+        directorate: String(r.directorate || ''),
+        department: String(r.department || ''),
+        division: String(r.division || ''),
+        team: String(r.team || ''),
+        position: String(r.position || ''),
+        authorized: Math.max(0, Number(r.authorized || 0)),
+        occupied: Math.max(0, Number(r.occupied || 0)),
+        workLocation: Math.max(0, Number(r.workLocation || 0)),
+        jobLevel: (r.jobLevel !== null && r.jobLevel !== undefined && r.jobLevel !== '') ? Number(r.jobLevel) : null,
+        linkedCenterId: r.linkedCenterId ? String(r.linkedCenterId) : ''
+      };
+    }
+
+    function serializeMetaDoc(s) {
+      return {
+        sheet3Synced: Boolean(s.sheet3Synced),
+        v4Synced: Boolean(s.v4Synced),
+        seededAt: s.seededAt || new Date().toISOString(),
+        schemaVersion: 4
+      };
+    }
+
+    async function commitOperationsInBatches(ops) {
+      if (!ops || ops.length === 0) return;
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+        const chunk = ops.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach(op => {
+          if (op.type === 'set') batch.set(op.ref, op.data);
+          else if (op.type === 'delete') batch.delete(op.ref);
+        });
+        await batch.commit();
+      }
+    }
+
+    function buildFullSeedOperations(seedState) {
+      const ops = [];
+      resetLastSynced();
+
+      seedState.centers.forEach(c => {
+        const data = serializeCenterDoc(c);
+        lastSynced.centers.set(data.id, JSON.stringify(data));
+        ops.push({ type: 'set', ref: doc(db, 'centers', data.id), data });
+      });
+
+      Object.keys(seedState.headcount || {}).forEach(cid => {
+        const data = serializeHeadcountDoc(cid, seedState.headcount[cid]);
+        lastSynced.headcount.set(cid, JSON.stringify(data));
+        ops.push({ type: 'set', ref: doc(db, 'headcount', cid), data });
+      });
+
+      seedState.employees.forEach(e => {
+        const data = serializeEmployeeDoc(e);
+        lastSynced.employees.set(data.id, JSON.stringify(data));
+        ops.push({ type: 'set', ref: doc(db, 'employees', data.id), data });
+      });
+
+      seedState.branchAdmin.forEach(r => {
+        const data = serializeBranchAdminDoc(r);
+        lastSynced.branchAdmin.set(data.id, JSON.stringify(data));
+        ops.push({ type: 'set', ref: doc(db, 'branchAdmin', data.id), data });
+      });
+
+      const metaData = serializeMetaDoc(seedState);
+      lastSynced.meta = JSON.stringify(metaData);
+      ops.push({ type: 'set', ref: doc(db, 'meta', 'config'), data: metaData });
+
+      return ops;
+    }
+
+    function computeDiffOperations() {
+      const ops = [];
+
+      // 1. centers
+      const currCenterIds = new Set();
+      state.centers.forEach(c => {
+        const data = serializeCenterDoc(c);
+        const json = JSON.stringify(data);
+        currCenterIds.add(data.id);
+        if (lastSynced.centers.get(data.id) !== json) {
+          lastSynced.centers.set(data.id, json);
+          ops.push({ type: 'set', ref: doc(db, 'centers', data.id), data });
+        }
+      });
+      Array.from(lastSynced.centers.keys()).forEach(id => {
+        if (!currCenterIds.has(id)) {
+          lastSynced.centers.delete(id);
+          ops.push({ type: 'delete', ref: doc(db, 'centers', id) });
+        }
+      });
+
+      // 2. headcount
+      const currHcIds = new Set();
+      Object.keys(state.headcount || {}).forEach(cid => {
+        const data = serializeHeadcountDoc(cid, state.headcount[cid]);
+        const json = JSON.stringify(data);
+        currHcIds.add(cid);
+        if (lastSynced.headcount.get(cid) !== json) {
+          lastSynced.headcount.set(cid, json);
+          ops.push({ type: 'set', ref: doc(db, 'headcount', cid), data });
+        }
+      });
+      Array.from(lastSynced.headcount.keys()).forEach(cid => {
+        if (!currHcIds.has(cid)) {
+          lastSynced.headcount.delete(cid);
+          ops.push({ type: 'delete', ref: doc(db, 'headcount', cid) });
+        }
+      });
+
+      // 3. employees
+      const currEmpIds = new Set();
+      state.employees.forEach(e => {
+        const data = serializeEmployeeDoc(e);
+        const json = JSON.stringify(data);
+        currEmpIds.add(data.id);
+        if (lastSynced.employees.get(data.id) !== json) {
+          lastSynced.employees.set(data.id, json);
+          ops.push({ type: 'set', ref: doc(db, 'employees', data.id), data });
+        }
+      });
+      Array.from(lastSynced.employees.keys()).forEach(id => {
+        if (!currEmpIds.has(id)) {
+          lastSynced.employees.delete(id);
+          ops.push({ type: 'delete', ref: doc(db, 'employees', id) });
+        }
+      });
+
+      // 4. branchAdmin
+      const currBaIds = new Set();
+      state.branchAdmin.forEach(r => {
+        const data = serializeBranchAdminDoc(r);
+        const json = JSON.stringify(data);
+        currBaIds.add(data.id);
+        if (lastSynced.branchAdmin.get(data.id) !== json) {
+          lastSynced.branchAdmin.set(data.id, json);
+          ops.push({ type: 'set', ref: doc(db, 'branchAdmin', data.id), data });
+        }
+      });
+      Array.from(lastSynced.branchAdmin.keys()).forEach(id => {
+        if (!currBaIds.has(id)) {
+          lastSynced.branchAdmin.delete(id);
+          ops.push({ type: 'delete', ref: doc(db, 'branchAdmin', id) });
+        }
+      });
+
+      // 5. meta/config
+      const metaData = serializeMetaDoc(state);
+      const metaJson = JSON.stringify(metaData);
+      if (lastSynced.meta !== metaJson) {
+        lastSynced.meta = metaJson;
+        ops.push({ type: 'set', ref: doc(db, 'meta', 'config'), data: metaData });
+      }
+
+      return ops;
+    }
+
+    function enqueueBatchOps(ops) {
+      if (!ops || ops.length === 0) return Promise.resolve();
+      pendingWritesCount++;
+      refreshNetworkSyncBadge();
+      writeQueue = writeQueue.then(async () => {
+        try {
+          await commitOperationsInBatches(ops);
+        } catch (err) {
+          console.error('خطأ أثناء الحفظ في Firestore:', err);
+          if (navigator.onLine) {
+            showToast('تعذر حفظ بعض التغييرات في السحابة، تحقق من قواعد الأمان أو الاتصال', 'error');
+          }
+        } finally {
+          pendingWritesCount = Math.max(0, pendingWritesCount - 1);
+          refreshNetworkSyncBadge();
+        }
+      });
+      return writeQueue;
+    }
+
+    function detachFirestoreListeners() {
+      unsubscribers.forEach(unsub => { try { unsub(); } catch (e) {} });
+      unsubscribers = [];
+      initialCloudLoaded = false;
+      resetLastSynced();
+    }
+
+    function attachFirestoreListeners() {
+      detachFirestoreListeners();
+      const ready = { centers: false, headcount: false, employees: false, branchAdmin: false, meta: false };
+      let anySnapshotPending = false;
+
+      const checkReadyAndRender = (hasChanged) => {
+        const allReady = ready.centers && ready.headcount && ready.employees && ready.branchAdmin && ready.meta;
+        if (!allReady) return;
+        const firstLoad = !initialCloudLoaded;
+        initialCloudLoaded = true;
+        if (!state.centers.some(c => c.id === state.activeCenterId)) {
+          state.activeCenterId = state.centers[0] ? state.centers[0].id : '';
+        }
+        saveLocalBackupOnly();
+        if (firstLoad || hasChanged) {
+          render();
+        }
+        if (navigator.onLine) {
+          setSyncBadge(anySnapshotPending || pendingWritesCount > 0 ? 'saving' : 'synced', (anySnapshotPending || pendingWritesCount > 0) ? '🟡 جاري المزامنة...' : '🟢 متصل ومزامن');
+        } else {
+          refreshNetworkSyncBadge();
+        }
+      };
+
+      // Centers listener
+      unsubscribers.push(onSnapshot(collection(db, 'centers'), { includeMetadataChanges: true }, (snap) => {
+        anySnapshotPending = snap.metadata.hasPendingWrites;
+        const nextMap = new Map();
+        const nextList = [];
+        let changed = false;
+        snap.docs.forEach(d => {
+          const item = serializeCenterDoc({ id: d.id, ...d.data() });
+          const json = JSON.stringify(item);
+          nextMap.set(item.id, json);
+          if (lastSynced.centers.get(item.id) !== json) changed = true;
+          nextList.push(normalizeCenter(item));
+        });
+        if (nextMap.size !== lastSynced.centers.size) changed = true;
+        sortCentersList(nextList);
+
+        isApplyingRemoteSnapshot = true;
+        try {
+          lastSynced.centers = nextMap;
+          state.centers = nextList;
+          ready.centers = true;
+          checkReadyAndRender(changed);
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }, err => console.error('Firestore centers error:', err)));
+
+      // Headcount listener
+      unsubscribers.push(onSnapshot(collection(db, 'headcount'), { includeMetadataChanges: true }, (snap) => {
+        anySnapshotPending = snap.metadata.hasPendingWrites;
+        const nextMap = new Map();
+        const nextHc = {};
+        let changed = false;
+        snap.docs.forEach(d => {
+          const raw = d.data() || {};
+          const rolesObj = raw.roles && typeof raw.roles === 'object' ? raw.roles : raw;
+          const serialized = serializeHeadcountDoc(d.id, rolesObj);
+          const json = JSON.stringify(serialized);
+          nextMap.set(d.id, json);
+          if (lastSynced.headcount.get(d.id) !== json) changed = true;
+          nextHc[d.id] = serialized.roles;
+        });
+        if (nextMap.size !== lastSynced.headcount.size) changed = true;
+
+        isApplyingRemoteSnapshot = true;
+        try {
+          lastSynced.headcount = nextMap;
+          state.headcount = nextHc;
+          ready.headcount = true;
+          checkReadyAndRender(changed);
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }, err => console.error('Firestore headcount error:', err)));
+
+      // Employees listener
+      unsubscribers.push(onSnapshot(collection(db, 'employees'), { includeMetadataChanges: true }, (snap) => {
+        anySnapshotPending = snap.metadata.hasPendingWrites;
+        const nextMap = new Map();
+        const nextList = [];
+        let changed = false;
+        snap.docs.forEach(d => {
+          const item = serializeEmployeeDoc({ id: d.id, ...d.data() });
+          const json = JSON.stringify(item);
+          nextMap.set(item.id, json);
+          if (lastSynced.employees.get(item.id) !== json) changed = true;
+          nextList.push(normalizeEmployee(item));
+        });
+        if (nextMap.size !== lastSynced.employees.size) changed = true;
+
+        isApplyingRemoteSnapshot = true;
+        try {
+          lastSynced.employees = nextMap;
+          state.employees = nextList;
+          ready.employees = true;
+          checkReadyAndRender(changed);
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }, err => console.error('Firestore employees error:', err)));
+
+      // BranchAdmin listener
+      unsubscribers.push(onSnapshot(collection(db, 'branchAdmin'), { includeMetadataChanges: true }, (snap) => {
+        anySnapshotPending = snap.metadata.hasPendingWrites;
+        const nextMap = new Map();
+        const nextList = [];
+        let changed = false;
+        snap.docs.forEach(d => {
+          const item = serializeBranchAdminDoc({ id: d.id, ...d.data() });
+          const json = JSON.stringify(item);
+          nextMap.set(item.id, json);
+          if (lastSynced.branchAdmin.get(item.id) !== json) changed = true;
+          nextList.push(normalizeBranchAdminItem(item));
+        });
+        if (nextMap.size !== lastSynced.branchAdmin.size) changed = true;
+        sortBranchAdminList(nextList);
+
+        isApplyingRemoteSnapshot = true;
+        try {
+          lastSynced.branchAdmin = nextMap;
+          state.branchAdmin = nextList;
+          ready.branchAdmin = true;
+          checkReadyAndRender(changed);
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }, err => console.error('Firestore branchAdmin error:', err)));
+
+      // Meta config listener
+      unsubscribers.push(onSnapshot(doc(db, 'meta', 'config'), { includeMetadataChanges: true }, (snap) => {
+        anySnapshotPending = snap.metadata.hasPendingWrites;
+        let changed = false;
+        isApplyingRemoteSnapshot = true;
+        try {
+          if (snap.exists()) {
+            const meta = serializeMetaDoc(snap.data());
+            const json = JSON.stringify(meta);
+            if (lastSynced.meta !== json) changed = true;
+            lastSynced.meta = json;
+            state.sheet3Synced = meta.sheet3Synced;
+            state.v4Synced = meta.v4Synced;
+            state.seededAt = meta.seededAt;
+          }
+          ready.meta = true;
+          checkReadyAndRender(changed);
+        } finally {
+          isApplyingRemoteSnapshot = false;
+        }
+      }, err => console.error('Firestore meta error:', err)));
+    }
+
+    async function bootstrapCloudData() {
+      setSyncBadge('saving', '🟡 جاري فحص السحابة...');
+      let cloudEmpty = false;
+
+      try {
+        const [metaSnap, centersCheck] = await Promise.all([
+          getDocFromServer(doc(db, 'meta', 'config')),
+          getDocsFromServer(query(collection(db, 'centers'), limit(1)))
+        ]);
+        cloudEmpty = !metaSnap.exists() && centersCheck.empty;
+      } catch (serverErr) {
+        // المستخدم غالباً دون إنترنت: نعتمد على الكاش المحلي لـ Firestore دون تهيئة فوقية
+        console.warn('تعذر الوصول للسيرفر عند بدء التشغيل، سيتم استخدام التخزين المحلي لـ Firestore:', serverErr);
+        cloudEmpty = false;
+      }
+
+      if (cloudEmpty) {
+        setSyncBadge('saving', '🟡 جاري التهيئة الأولية...');
+        const seedState = buildInitialSeedStateFromLocalOrDefaults();
+        state.centers = seedState.centers;
+        state.headcount = seedState.headcount;
+        state.employees = seedState.employees;
+        state.branchAdmin = seedState.branchAdmin;
+        state.sheet3Synced = seedState.sheet3Synced;
+        state.v4Synced = seedState.v4Synced;
+        state.seededAt = seedState.seededAt;
+        saveLocalBackupOnly();
+
+        const seedOps = buildFullSeedOperations(seedState);
+        await enqueueBatchOps(seedOps);
+        showToast('تم ترحيل وتهيئة قاعدة البيانات السحابية بنجاح', 'success');
+      }
+
+      attachFirestoreListeners();
+    }
+
+    async function activateAuthenticatedSession(username) {
+      const overlay = document.getElementById('auth-overlay');
+      const loadingBox = document.getElementById('auth-loading-box');
+      const loginForm = document.getElementById('auth-login-form');
+      const errBox = document.getElementById('auth-error-box');
+      const userPill = document.getElementById('drawer-user-email');
+
+      isLoggedIn = true;
+      if (loadingBox) loadingBox.classList.add('hidden');
+      if (errBox) errBox.classList.add('hidden');
+      if (loginForm) loginForm.classList.add('hidden');
+      if (overlay) overlay.classList.add('hidden');
+      if (userPill) userPill.textContent = `${username} (مدير النظام)`;
+
+      await bootstrapCloudData();
+    }
+
+    function showLoginScreen() {
+      const overlay = document.getElementById('auth-overlay');
+      const loadingBox = document.getElementById('auth-loading-box');
+      const loginForm = document.getElementById('auth-login-form');
+      const errBox = document.getElementById('auth-error-box');
+      const userPill = document.getElementById('drawer-user-email');
+
+      isLoggedIn = false;
+      detachFirestoreListeners();
+      setSyncBadge('offline', 'غير مسجل');
+      if (loadingBox) loadingBox.classList.add('hidden');
+      if (errBox) errBox.classList.add('hidden');
+      if (userPill) userPill.textContent = 'غير مسجل';
+      if (loginForm) loginForm.classList.remove('hidden');
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    window.handleLocalLogin = async function(event) {
+      event.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errBox = document.getElementById('auth-error-box');
+      const submitBtn = document.getElementById('auth-submit-btn');
+
+      errBox.classList.add('hidden');
+
+      if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري الدخول والمزامنة...';
+        try {
+          localStorage.setItem(LOCAL_AUTH_KEY, VALID_USERNAME);
+        } catch (e) {}
+        document.getElementById('auth-password').value = '';
+        try {
+          await activateAuthenticatedSession(VALID_USERNAME);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'تسجيل الدخول والمزامنة';
+        }
+      } else {
+        errBox.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+        errBox.classList.remove('hidden');
+      }
+    };
+
+    window.handleLocalLogout = function() {
+      closeDrawer();
+      openConfirmModal({
+        title: 'تأكيد تسجيل الخروج',
+        message: 'هل تريد تسجيل الخروج من حسابك وإيقاف المزامنة السحابية على هذا الجهاز؟',
+        confirmText: 'تسجيل الخروج',
+        danger: true,
+        onConfirm: () => {
+          try {
+            localStorage.removeItem(LOCAL_AUTH_KEY);
+          } catch (e) {}
+          document.getElementById('auth-username').value = '';
+          document.getElementById('auth-password').value = '';
+          showLoginScreen();
+          showToast('تم تسجيل الخروج بنجاح');
+        }
+      });
+    };
+
+    let authInitialized = false;
+    function startLocalSessionCheck() {
+      if (authInitialized) return;
+      authInitialized = true;
+
+      let savedUser = null;
+      try {
+        savedUser = localStorage.getItem(LOCAL_AUTH_KEY);
+      } catch (e) {}
+
+      if (savedUser === VALID_USERNAME) {
+        activateAuthenticatedSession(VALID_USERNAME);
+      } else {
+        showLoginScreen();
+      }
+    }
+
+    window.FirebaseBridge = {
+      init() {
+        startLocalSessionCheck();
+      },
+      syncChanges() {
+        if (!isLoggedIn || !initialCloudLoaded || isApplyingRemoteSnapshot) return;
+        const ops = computeDiffOperations();
+        if (ops.length > 0) {
+          enqueueBatchOps(ops);
+        }
+      }
+    };
+
+    if (document.readyState === 'interactive' || document.readyState === 'complete') {
+      startLocalSessionCheck();
+    }
+  </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
