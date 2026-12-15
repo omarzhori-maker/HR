@@ -1990,6 +1990,7 @@
         const LEGACY_STORAGE_KEY = 'hr_single_file_mobile_v2';
 
         const HOMS_CENTER_COORDS = [34.7324, 36.7137];
+        const VALID_SECTORS = [1, 2, 3, 4, 5, 6];
 
         const SECTOR_COLORS = {
             1: '#2563eb', // أزرق
@@ -2127,6 +2128,10 @@
             render();
         });
 
+        function isValidSector(sector) {
+            return Number.isInteger(sector) && sector >= 1 && sector <= 6;
+        }
+
         function normalizeArabicName(name) {
             return String(name || '')
                 .trim()
@@ -2171,26 +2176,39 @@
         }
 
         function getSectorColor(sector) {
-            const key = (sector === null || sector === undefined || sector === '') ? 0 : Number(sector);
+            const parsed = (sector === null || sector === undefined || sector === '') ? 0 : Number(sector);
+            const key = isValidSector(parsed) ? parsed : 0;
             return SECTOR_COLORS[key] || SECTOR_COLORS[0];
         }
 
         function formatSectorLabel(sector) {
-            return (sector !== null && sector !== undefined && sector !== '') ? `قطاع ${sector}` : 'مركز مستقل (بدون قطاع)';
+            const parsed = (sector !== null && sector !== undefined && sector !== '') ? Number(sector) : null;
+            return (parsed !== null && isValidSector(parsed)) ? `قطاع ${parsed}` : 'مركز مستقل (بدون قطاع)';
         }
 
         function normalizeCenter(c) {
-            const parsedSector = (c.sector !== null && c.sector !== undefined && c.sector !== '') ? Number(c.sector) : null;
+            const hasRawSector = c.sector !== null && c.sector !== undefined && c.sector !== '';
+            const parsedSector = hasRawSector ? Number(c.sector) : null;
+            const valid = hasRawSector && isValidSector(parsedSector);
+            const hadInvalidSector = hasRawSector && !valid;
+
+            const cleanSector = valid ? parsedSector : null;
+            let structureType = c.structureType || (cleanSector === null ? 'هيكلية مستقلة' : 'هيكلية مركزية');
+            if (hadInvalidSector && cleanSector === null && structureType === 'هيكلية مركزية') {
+                structureType = 'هيكلية مستقلة';
+            }
+
             return {
                 id: String(c.id || ('c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))),
                 name: String(c.name || 'مركز غير مسمى').trim(),
-                sector: Number.isFinite(parsedSector) ? parsedSector : null,
-                structureType: c.structureType || (parsedSector === null ? 'هيكلية مستقلة' : 'هيكلية مركزية'),
-                sectorCustomized: Boolean(c.sectorCustomized),
+                sector: cleanSector,
+                structureType,
+                sectorCustomized: hadInvalidSector ? false : Boolean(c.sectorCustomized),
                 lat: parseCoord(c.lat),
                 lng: parseCoord(c.lng),
                 status: c.status || 'نشط',
-                approved: Boolean(c.approved)
+                approved: Boolean(c.approved),
+                _hadInvalidSector: hadInvalidSector
             };
         }
 
@@ -2221,7 +2239,8 @@
 
         /**
          * دمج المراكز المعتمدة وملء الإحداثيات الفارغة تلقائياً
-         * مع منع الكتابة فوق تعديلات المستخدم للقطاع أو الاستقلالية أو الإحداثيات اليدوية.
+         * مع تنظيف أي قطاع خارج النطاق (1 - 6) وإعادته لقطاعه المعتمد أو تحويل غير المعتمد لمستقل،
+         * دون المساس بتعديلات المستخدم الصالحة للقطاع أو الاستقلالية أو الإحداثيات اليدوية.
          */
         function mergeApprovedHomsCenters(targetState, options = { resetSectors: false }) {
             if (!Array.isArray(targetState.centers)) targetState.centers = [];
@@ -2253,16 +2272,20 @@
                         coordsFilledCount++;
                     }
 
-                    // عدم الكتابة فوق قطاع المركز إلا عند طلب إعادة الضبط صراحةً
-                    if (options && options.resetSectors) {
+                    // إعادة القطاع المعتمد عند طلب إعادة الضبط أو إذا كان المخزن يحمل قطاعاً خارج النطاق (1-6)
+                    if ((options && options.resetSectors) || existing._hadInvalidSector) {
                         existing.sector = approved.sector;
                         existing.sectorCustomized = false;
                         existing.structureType = approved.structureType || 'هيكلية مركزية';
                     } else {
+                        if (!isValidSector(existing.sector)) {
+                            existing.sector = null;
+                        }
                         if (!existing.structureType) {
                             existing.structureType = approved.structureType || (existing.sector === null ? 'هيكلية مستقلة' : 'هيكلية مركزية');
                         }
                     }
+                    delete existing._hadInvalidSector;
                 } else {
                     targetState.centers.push({
                         id: approved.id,
@@ -2283,6 +2306,17 @@
                         coordsFilledCount++;
                     }
                 }
+            });
+
+            // تنظيف بقية المراكز (بما فيها المراكز المضافة يدوياً) من أي قطاع خارج (1 - 6)
+            targetState.centers.forEach(c => {
+                if (!isValidSector(c.sector)) {
+                    c.sector = null;
+                    if (c.structureType === 'هيكلية مركزية') {
+                        c.structureType = 'هيكلية مستقلة';
+                    }
+                }
+                delete c._hadInvalidSector;
             });
 
             targetState.centers.sort((a, b) => {
@@ -2460,7 +2494,7 @@
                 state.centers.forEach(c => {
                     const opt = document.createElement('option');
                     opt.value = c.id;
-                    opt.textContent = c.sector ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
+                    opt.textContent = isValidSector(c.sector) ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
                     sel.appendChild(opt);
                 });
                 if (state.centers.some(c => c.id === state.activeCenterId)) {
@@ -2468,14 +2502,13 @@
                 }
             });
 
-            // Sector filters in Centers & Maps tabs
+            // فلاتر القطاعات في صفحة المراكز وصفحة الخرائط: ثابتة دائماً على القطاعات (1 - 6) + المستقلة
             ['centers-sector-filter', 'map-sector-filter'].forEach(filterId => {
                 const secFilter = document.getElementById(filterId);
                 if (!secFilter) return;
                 const prev = secFilter.value || 'all';
-                const sectors = Array.from(new Set(state.centers.map(c => c.sector).filter(s => s !== null && s !== undefined))).sort((a, b) => a - b);
                 secFilter.innerHTML = '<option value="all">كل القطاعات والمستقلة</option>';
-                sectors.forEach(s => {
+                VALID_SECTORS.forEach(s => {
                     const opt = document.createElement('option');
                     opt.value = String(s);
                     opt.textContent = `قطاع ${s}`;
@@ -2488,6 +2521,8 @@
 
                 if (Array.from(secFilter.options).some(o => o.value === prev)) {
                     secFilter.value = prev;
+                } else {
+                    secFilter.value = 'all';
                 }
             });
         }
@@ -2496,8 +2531,8 @@
         function renderDashboard() {
             const totalCenters = state.centers.length;
             const totalEmps = state.employees.length;
-            const sectorsSet = new Set(state.centers.map(c => c.sector).filter(Boolean));
-            const independentCount = state.centers.filter(c => c.sector === null || c.sector === undefined).length;
+            const sectorsSet = new Set(state.centers.map(c => c.sector).filter(isValidSector));
+            const independentCount = state.centers.filter(c => !isValidSector(c.sector)).length;
 
             let withCoords = 0;
             let withoutCoords = 0;
@@ -2580,11 +2615,11 @@
             // Sectors breakdown grid
             const secGrid = document.getElementById('dash-sectors-grid');
             secGrid.innerHTML = '';
-            const sectorNumbers = [1, 2, 3, 4, 5, 6];
+            const sectorNumbers = [...VALID_SECTORS];
             if (independentCount > 0) sectorNumbers.push(0);
 
             sectorNumbers.forEach(secNum => {
-                const secCenters = state.centers.filter(c => (c.sector || 0) === secNum);
+                const secCenters = state.centers.filter(c => (isValidSector(c.sector) ? c.sector : 0) === secNum);
                 const secEmpsCount = state.employees.filter(e => secCenters.some(c => c.id === e.centerId)).length;
                 const secCoordsCount = secCenters.filter(hasCoordinates).length;
                 const secColor = getSectorColor(secNum);
@@ -2631,7 +2666,7 @@
                 if (query && !normalizeArabicName(c.name).includes(query)) return false;
                 if (secFilter !== 'all') {
                     if (secFilter === 'none') {
-                        if (c.sector !== null && c.sector !== undefined) return false;
+                        if (isValidSector(c.sector)) return false;
                     } else if (String(c.sector) !== secFilter) {
                         return false;
                     }
@@ -2655,7 +2690,7 @@
                 const authCount = Object.values(hc).reduce((s, x) => s + Number(x.authorized || 0), 0);
                 const coordsOk = hasCoordinates(center);
                 const secColor = getSectorColor(center.sector);
-                const isIndependent = center.sector === null || center.sector === undefined;
+                const isIndependent = !isValidSector(center.sector);
 
                 const statusPillClass = center.status === 'نشط' ? 'pill-success' : (center.status === 'متوقف' ? 'pill-danger' : 'pill-warning');
                 const sectorPillClass = isIndependent ? 'pill-independent' : 'pill-primary';
@@ -2781,7 +2816,8 @@
         function quickChangeCenterSector(centerId, sectorVal, reopenPopup = false) {
             const center = state.centers.find(c => c.id === centerId);
             if (!center) return;
-            center.sector = (sectorVal === '' || sectorVal === 'none' || sectorVal === null) ? null : Number(sectorVal);
+            const parsed = (sectorVal === '' || sectorVal === 'none' || sectorVal === null) ? null : Number(sectorVal);
+            center.sector = isValidSector(parsed) ? parsed : null;
             center.sectorCustomized = true;
             if (center.sector === null && center.structureType === 'هيكلية مركزية') {
                 center.structureType = 'هيكلية مستقلة';
@@ -2820,7 +2856,7 @@
                 if (!c) return;
                 document.getElementById('center-modal-title').textContent = `تعديل: ${c.name}`;
                 document.getElementById('center-name').value = c.name;
-                document.getElementById('center-sector').value = (c.sector !== null && c.sector !== undefined) ? String(c.sector) : '';
+                document.getElementById('center-sector').value = isValidSector(c.sector) ? String(c.sector) : '';
                 document.getElementById('center-structure-type').value = c.structureType || 'هيكلية مركزية';
                 document.getElementById('center-status').value = c.status || 'نشط';
                 document.getElementById('center-lat').value = c.lat !== null && c.lat !== undefined ? c.lat : '';
@@ -2873,7 +2909,7 @@
 
             if (!name) return;
 
-            if (sector !== null && (!Number.isInteger(sector) || sector < 1 || sector > 6)) {
+            if (sector !== null && !isValidSector(sector)) {
                 showToast('رقم القطاع يجب أن يكون بين 1 و 6 أو مركزاً مستقلاً', 'error');
                 return;
             }
@@ -2953,7 +2989,7 @@
                 state.centers.filter(c => c.id !== centerId).forEach(c => {
                     const opt = document.createElement('option');
                     opt.value = c.id;
-                    opt.textContent = c.sector ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
+                    opt.textContent = isValidSector(c.sector) ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
                     targetSel.appendChild(opt);
                 });
                 document.querySelector('input[name="del-center-action"][value="transfer"]').checked = true;
@@ -3160,7 +3196,7 @@
                 if (query && !normalizeArabicName(c.name).includes(query)) return false;
                 if (secFilter !== 'all') {
                     if (secFilter === 'none') {
-                        if (c.sector !== null && c.sector !== undefined) return false;
+                        if (isValidSector(c.sector)) return false;
                     } else if (String(c.sector) !== secFilter) {
                         return false;
                     }
@@ -3171,7 +3207,7 @@
 
         function createSectorPinIcon(sector) {
             const color = getSectorColor(sector);
-            const label = (sector !== null && sector !== undefined && sector !== '') ? String(sector) : '★';
+            const label = isValidSector(sector) ? String(sector) : '★';
             return L.divIcon({
                 className: 'custom-sector-pin',
                 html: `<div class="pin-badge" style="background:${color};"><span>${escapeHtml(label)}</span></div>`,
@@ -3200,7 +3236,7 @@
                 const authCount = Object.values(hc).reduce((s, x) => s + Number(x.authorized || 0), 0);
                 const secColor = getSectorColor(center.sector);
                 const safeId = escapeHtml(center.id);
-                const secVal = (center.sector !== null && center.sector !== undefined) ? String(center.sector) : '';
+                const secVal = isValidSector(center.sector) ? String(center.sector) : '';
                 const structVal = center.structureType || 'هيكلية مركزية';
 
                 const popupHtml = `
@@ -3278,7 +3314,7 @@
             const currentSec = document.getElementById('map-sector-filter')?.value || 'all';
             legendEl.innerHTML = '';
 
-            [1, 2, 3, 4, 5, 6].forEach(secNum => {
+            VALID_SECTORS.forEach(secNum => {
                 const secCenters = state.centers.filter(c => c.sector === secNum);
                 const plottedCount = secCenters.filter(hasCoordinates).length;
                 const chip = document.createElement('button');
@@ -3297,7 +3333,7 @@
             });
 
             // شريحة المراكز المستقلة (بدون قطاع) دائماً ظاهرة في دليل الألوان
-            const indCenters = state.centers.filter(c => c.sector === null || c.sector === undefined);
+            const indCenters = state.centers.filter(c => !isValidSector(c.sector));
             const indPlotted = indCenters.filter(hasCoordinates).length;
             const indChip = document.createElement('button');
             indChip.type = 'button';
@@ -3385,7 +3421,7 @@
                 waiting.forEach(c => {
                     const opt = document.createElement('option');
                     opt.value = c.id;
-                    opt.textContent = `${c.sector ? `قطاع ${c.sector} — ` : 'مستقل — '}${c.name}`;
+                    opt.textContent = `${isValidSector(c.sector) ? `قطاع ${c.sector} — ` : 'مستقل — '}${c.name}`;
                     grpWait.appendChild(opt);
                 });
                 sel.appendChild(grpWait);
@@ -3397,7 +3433,7 @@
                 plotted.forEach(c => {
                     const opt = document.createElement('option');
                     opt.value = c.id;
-                    opt.textContent = `✓ ${c.sector ? `قطاع ${c.sector} — ` : 'مستقل — '}${c.name}`;
+                    opt.textContent = `✓ ${isValidSector(c.sector) ? `قطاع ${c.sector} — ` : 'مستقل — '}${c.name}`;
                     grpPlot.appendChild(opt);
                 });
                 sel.appendChild(grpPlot);
@@ -3461,7 +3497,7 @@
             const strip = document.getElementById('tree-center-info-strip');
             const center = state.centers.find(c => c.id === state.activeCenterId);
             if (!strip || !center) return;
-            const isInd = center.sector === null || center.sector === undefined;
+            const isInd = !isValidSector(center.sector);
             strip.innerHTML = `
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                     <strong>${escapeHtml(center.name)}</strong>
@@ -3810,7 +3846,7 @@
             state.centers.forEach(c => {
                 const opt = document.createElement('option');
                 opt.value = c.id;
-                opt.textContent = c.sector ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
+                opt.textContent = isValidSector(c.sector) ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
                 centerSelect.appendChild(opt);
             });
 
@@ -4407,7 +4443,7 @@
                 lbl.appendChild(txt);
 
                 const badge = document.createElement('span');
-                badge.className = c.sector ? 'pill pill-primary' : 'pill pill-independent';
+                badge.className = isValidSector(c.sector) ? 'pill pill-primary' : 'pill pill-independent';
                 badge.textContent = formatSectorLabel(c.sector);
 
                 row.appendChild(lbl);
@@ -4435,7 +4471,8 @@
                 return;
             }
             const targetVal = document.getElementById('transfer-target-sector').value;
-            const newSector = targetVal === 'none' ? null : Number(targetVal);
+            const parsedTarget = targetVal === 'none' ? null : Number(targetVal);
+            const newSector = isValidSector(parsedTarget) ? parsedTarget : null;
             const structAction = document.getElementById('transfer-structure-type').value;
             const hierarchyAction = document.getElementById('transfer-hierarchy-action').value;
 
@@ -4486,7 +4523,7 @@
             tgt.innerHTML = '';
 
             state.centers.forEach((c, idx) => {
-                const label = c.sector ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
+                const label = isValidSector(c.sector) ? `قطاع ${c.sector} — ${c.name}` : `مستقل — ${c.name}`;
                 const o1 = document.createElement('option');
                 o1.value = c.id;
                 o1.textContent = label;
@@ -4627,7 +4664,7 @@
                                     existing.lat = ic.lat;
                                     existing.lng = ic.lng;
                                 }
-                                if (!existing.sectorCustomized && ic.sectorCustomized) {
+                                if (!existing.sectorCustomized && ic.sectorCustomized && (isValidSector(ic.sector) || ic.sector === null)) {
                                     existing.sector = ic.sector;
                                     existing.sectorCustomized = true;
                                 }
