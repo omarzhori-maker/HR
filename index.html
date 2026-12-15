@@ -3,7 +3,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>نظام إدارة الموارد البشرية والهياكل - مراكز حمص وإدارة الفرع</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -33,7 +33,17 @@
       --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { background-color: var(--bg); color: var(--text-main); padding-bottom: 74px; min-height: 100vh; display: flex; flex-direction: column; line-height: 1.45; }
+    html, body { max-width: 100%; overflow-x: clip; }
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.45;
+    }
 
     /* Auth Overlay */
     .auth-overlay { position: fixed; inset: 0; z-index: 5000; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -51,9 +61,6 @@
     .sync-badge.synced { background: var(--accent-soft); color: var(--accent); border-color: #a7f3d0; }
     .sync-badge.saving { background: var(--warning-soft); color: var(--warning); border-color: #fde68a; }
     .sync-badge.offline { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
-    @media (max-width: 440px) {
-      .sync-badge { padding: 4px 7px; font-size: 0.66rem; }
-    }
 
     header { position: sticky; top: 0; z-index: 900; background: var(--surface); border-bottom: 1px solid var(--border); transition: transform 0.25s ease; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; box-shadow: var(--shadow-sm); }
     header.hide { transform: translateY(-100%); }
@@ -63,19 +70,20 @@
     .header-title-wrap { min-width: 0; flex: 1; }
     .header-title { font-size: 0.95rem; font-weight: 800; color: var(--primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-subtitle { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .btn-icon { background: var(--bg); border: 1px solid var(--border); padding: 7px 10px; cursor: pointer; color: var(--text-main); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+    .btn-icon { background: var(--bg); border: 1px solid var(--border); padding: 7px 10px; min-height: 36px; cursor: pointer; color: var(--text-main); border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .btn-icon.back-btn { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary); }
     .btn-icon:active { background-color: var(--border); }
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1500; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-    aside.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(84vw, 315px); background: var(--surface); z-index: 1600; transform: translateX(105%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); display: flex; flex-direction: column; box-shadow: -4px 0 24px rgba(15, 23, 42, 0.16); }
+    aside.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(84vw, 315px); background: var(--surface); z-index: 1600; transform: translateX(105%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); display: flex; flex-direction: column; box-shadow: -4px 0 24px rgba(15, 23, 42, 0.16); padding-bottom: env(safe-area-inset-bottom, 0px); }
     aside.drawer.open { transform: translateX(0); }
     .drawer-header { padding: 16px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: #ffffff; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .drawer-header h2 { font-size: 1rem; font-weight: 800; margin-bottom: 3px; }
     .drawer-header p { font-size: 0.76rem; opacity: 0.9; }
     .drawer-user-pill { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); font-size: 0.71rem; font-weight: 600; max-width: 215px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .drawer-close { background: rgba(255, 255, 255, 0.2); border: none; color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; }
+    .drawer-close { background: rgba(255, 255, 255, 0.2); border: none; color: #ffffff; width: 36px; height: 36px; border-radius: 8px; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; }
     .drawer-nav { padding: 12px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-    .drawer-link { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text-main); font-size: 0.88rem; font-weight: 600; text-align: right; cursor: pointer; transition: background 0.15s ease; }
+    .drawer-link { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; min-height: 44px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text-main); font-size: 0.88rem; font-weight: 600; text-align: right; cursor: pointer; transition: background 0.15s ease; }
     .drawer-link:hover { background: var(--bg); }
     .drawer-link.active { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; font-weight: 700; }
     .drawer-link.logout { margin-top: auto; color: var(--danger); background: var(--danger-soft); border-color: #fecaca; font-weight: 700; }
@@ -85,8 +93,9 @@
     .hidden { display: none !important; }
     .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
     .section-title { font-size: 1.02rem; font-weight: 800; color: var(--text-main); }
-    .scope-switcher { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 12px; box-shadow: var(--shadow-sm); overflow-x: auto; }
-    .scope-btn { flex: 1; min-width: 110px; padding: 8px 10px; border-radius: 9px; border: none; background: transparent; color: var(--text-muted); font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s ease; }
+    .scope-switcher { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 12px; box-shadow: var(--shadow-sm); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .scope-switcher::-webkit-scrollbar { display: none; }
+    .scope-btn { flex: 1; min-width: 115px; min-height: 38px; padding: 8px 10px; border-radius: 9px; border: none; background: transparent; color: var(--text-muted); font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s ease; }
     .scope-btn.active { background: var(--primary); color: #ffffff; box-shadow: var(--shadow-sm); }
     .scope-btn.active.purple { background: var(--purple); }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
@@ -133,9 +142,9 @@
     .center-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; color: var(--text-muted); }
     .center-quick-move { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--bg); padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border); }
     .center-quick-move label { font-size: 0.73rem; font-weight: 700; color: var(--text-muted); }
-    .mini-select { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; font-size: 0.76rem; font-weight: 600; color: var(--text-main); outline: none; }
+    .mini-select { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; font-size: 0.76rem; font-weight: 600; color: var(--text-main); outline: none; }
     .center-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
-    .sector-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; }
+    .sector-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
     .sector-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
     .sector-box:hover { border-color: var(--primary-light); transform: translateY(-1px); }
     .sector-box h4 { font-size: 0.85rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
@@ -163,13 +172,14 @@
     .maps-sidebar { display: flex; flex-direction: column; gap: 10px; order: 2; }
     .maps-sidebar .card, .maps-main .card { margin-bottom: 0; }
     .maps-main { display: flex; flex-direction: column; order: 1; }
-    .map-layer-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 10px; padding-bottom: 4px; align-items: center; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-    .layer-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0; }
+    .map-layer-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 10px; padding-bottom: 4px; align-items: center; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .map-layer-bar::-webkit-scrollbar { display: none; }
+    .layer-btn { padding: 7px 11px; min-height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0; }
     .layer-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
     .layer-btn.labels-active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
     .layer-btn.cluster-active { background: #7c3aed; color: #ffffff; border-color: #7c3aed; }
     .map-wrapper { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #1e293b; }
-    #map-canvas { width: 100%; height: clamp(330px, 55vh, 490px); min-height: 310px; z-index: 1; touch-action: none; }
+    #map-canvas { width: 100%; height: clamp(290px, 48dvh, 480px); min-height: 275px; z-index: 1; touch-action: none; }
     #map-canvas.pick-mode { cursor: crosshair !important; }
     @media (min-width: 992px) {
       main.wide-map { max-width: 100%; padding: 14px 24px; }
@@ -180,7 +190,7 @@
       #map-canvas { height: clamp(540px, 75vh, 840px); min-height: 520px; }
     }
     .map-pick-banner { background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.81rem; font-weight: 700; }
-    .map-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+    .map-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; }
     .legend-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); font-size: 0.76rem; font-weight: 700; cursor: pointer; color: var(--text-main); text-align: right; transition: all 0.15s ease; }
     .legend-chip:hover { border-color: var(--primary-light); }
     .legend-chip.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-light); }
@@ -190,12 +200,12 @@
     .cluster-pin-badge { width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid #ffffff; color: #ffffff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(15, 23, 42, 0.45); }
     .leaflet-tooltip.center-pin-tooltip { background: rgba(15, 23, 42, 0.92); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 7px; padding: 4px 8px; font-size: 0.76rem; font-weight: 700; direction: rtl; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
     .leaflet-popup-content-wrapper { border-radius: 12px; }
-    .leaflet-popup-content { direction: rtl; text-align: right; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 10px 12px; min-width: 195px; max-width: min(76vw, 290px); }
+    .leaflet-popup-content { direction: rtl; text-align: right; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 10px 12px; min-width: 185px; max-width: min(76vw, 290px); }
     .map-popup-title { font-size: 0.92rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
     .map-popup-meta { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 8px; display: flex; flex-direction: column; gap: 3px; }
     .map-popup-quick { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 5px; }
     .map-popup-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.83rem; gap: 8px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.83rem; gap: 8px; flex-wrap: wrap; }
     .stat-row:last-child { border-bottom: none; }
     .breadcrumb { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; overflow-x: auto; white-space: nowrap; padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
     .breadcrumb span.crumb { color: var(--primary-light); cursor: pointer; font-weight: 700; }
@@ -231,15 +241,15 @@
     .multi-center-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 0.81rem; }
     .multi-center-item:hover { background: var(--surface); }
     .multi-center-item label { display: flex; align-items: center; gap: 7px; cursor: pointer; flex: 1; margin: 0; color: var(--text-main); font-weight: 600; }
-    .btn-small { font-size: 0.74rem; font-weight: 700; padding: 6px 10px; border-radius: 7px; border: none; background: var(--primary); color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .btn-small { font-size: 0.75rem; font-weight: 700; padding: 7px 11px; min-height: 34px; border-radius: 8px; border: none; background: var(--primary); color: #ffffff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
     .btn-small.focus { background: var(--accent); }
     .btn-small.info { background: var(--info); }
     .btn-small.purple { background: var(--purple); }
     .btn-small.edit { background: #475569; }
     .btn-small.secondary { background: #e2e8f0; color: var(--text-main); }
     .btn-small.danger { background: #fee2e2; color: var(--danger); }
-    .btn-small.warn { background: #fef3c7; color: #92400e; }
-    .btn-full { width: 100%; padding: 11px; border-radius: 9px; border: none; background: var(--primary); color: #ffffff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .btn-small.warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .btn-full { width: 100%; padding: 12px; min-height: 44px; border-radius: 9px; border: none; background: var(--primary); color: #ffffff; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
     .btn-full:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-full.accent { background: var(--accent); }
     .btn-full.purple { background: var(--purple); }
@@ -262,19 +272,19 @@
     .leave-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; text-align: center; }
     .leave-stat strong { display: block; font-size: 1.15rem; color: var(--primary); }
     .leave-stat span { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; }
-    .leave-log-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 0.8rem; background: var(--bg); }
-    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 62px; background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 900; box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04); }
-    .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-muted); font-size: 0.61rem; font-weight: 600; background: none; border: none; cursor: pointer; padding: 4px 2px; flex: 1; min-width: 0; }
-    .nav-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .leave-log-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 0.8rem; background: var(--bg); flex-wrap: wrap; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: calc(62px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--surface); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 900; box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.04); }
+    .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-muted); font-size: 0.65rem; font-weight: 600; background: none; border: none; cursor: pointer; padding: 6px 4px; flex: 1; min-width: 0; }
+    .nav-item span { white-space: nowrap; }
     .nav-item.active { color: var(--primary); font-weight: 800; }
     .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); display: flex; align-items: flex-end; justify-content: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
     .modal.active { opacity: 1; pointer-events: auto; }
-    .modal-content { background: var(--surface); width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px; max-height: 90vh; overflow-y: auto; transform: translateY(100%); transition: transform 0.25s ease; }
+    .modal-content { background: var(--surface); width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); max-height: 90vh; max-height: 92dvh; overflow-y: auto; transform: translateY(100%); transition: transform 0.25s ease; }
     .modal-content.wide-modal { max-width: 960px; }
     .modal.active .modal-content { transform: translateY(0); }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); gap: 8px; }
     .modal-header h3 { font-size: 0.98rem; font-weight: 800; }
-    .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; z-index: 6000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 90vw; text-align: center; box-shadow: var(--shadow-md); }
+    .toast { position: fixed; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 10px; font-size: 0.82rem; font-weight: 600; z-index: 6000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 90vw; text-align: center; box-shadow: var(--shadow-md); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast.success { background: var(--accent); }
     .toast.error { background: var(--danger); }
@@ -283,7 +293,7 @@
     .import-drop-box { border: 2px dashed var(--primary-light); background: var(--primary-soft); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 12px; }
     .import-alert-warn { background: var(--warning-soft); border: 1px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; margin-bottom: 12px; font-weight: 600; }
     .import-summary-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; font-size: 0.78rem; }
-    .import-preview-scroll { max-height: 44vh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; background: var(--surface); }
+    .import-preview-scroll { max-height: 44vh; max-height: 46dvh; overflow: auto; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; background: var(--surface); }
     .import-preview-table { width: 100%; border-collapse: collapse; min-width: 780px; }
     .import-preview-table th, .import-preview-table td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--border); font-size: 0.77rem; vertical-align: middle; }
     .import-preview-table th { position: sticky; top: 0; background: var(--bg); z-index: 2; color: var(--text-muted); font-weight: 700; }
@@ -291,12 +301,179 @@
     .emp-dir-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
     .emp-dir-card:hover { border-color: #cbd5e1; }
     .ba-emps-section { background: var(--surface); border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px; margin-top: 12px; }
+    .dual-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
     @media (min-width: 640px) {
       body { padding-bottom: 80px; }
       .nav-item { font-size: 0.68rem; }
       .modal { align-items: center; padding: 16px; }
-      .modal-content { border-radius: 16px; max-height: 90vh; }
+      .modal-content { border-radius: 16px; max-height: 90vh; padding-bottom: 18px; }
+    }
+
+    /* Mobile-First Enhancements (<= 640px) */
+    @media (max-width: 640px) {
+      main { padding: 10px; }
+      main.wide-map { padding: 8px 10px; }
+
+      /* Prevent iOS Safari auto-zoom on form fields */
+      input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+      select,
+      textarea,
+      .form-input,
+      .form-select,
+      .center-select,
+      .mini-select {
+        font-size: 16px !important;
+      }
+      .mini-select { min-height: 36px; padding: 5px 8px; }
+      .btn-small { min-height: 36px; padding: 7px 11px; font-size: 0.78rem; }
+
+      /* Smooth horizontal scroll for bottom nav without clipping text */
+      nav.bottom-nav {
+        justify-content: flex-start;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+      nav.bottom-nav::-webkit-scrollbar { display: none; }
+      .nav-item {
+        flex: 1 0 auto;
+        min-width: 56px;
+        padding: 6px 6px;
+        font-size: 0.66rem;
+      }
+
+      /* Tree mobile indentation & touch controls */
+      .tree-container { padding: 8px; }
+      .tree-node { padding-right: 8px; margin-right: 2px; }
+      .children-container { padding-right: 4px; }
+      .role-group-box { padding: 7px; }
+      .node-content { padding: 9px 10px; }
+      .node-actions .btn-small { flex: 1 1 auto; }
+
+      /* Tables to Mobile Cards Layout */
+      .table-wrap { border: none; background: transparent; overflow-x: visible; }
+      .import-preview-scroll { border: none; background: transparent; overflow-x: hidden; max-height: 50dvh; }
+      .data-table,
+      .import-preview-table {
+        min-width: 0;
+        width: 100%;
+        display: block;
+      }
+      .data-table thead,
+      .import-preview-table thead {
+        display: none;
+      }
+      .data-table tbody,
+      .import-preview-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .data-table tr,
+      .import-preview-table tr {
+        display: block;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        box-shadow: var(--shadow-sm);
+      }
+      .import-preview-table tr.row-unmatched {
+        background: #fffbeb;
+        border-color: #fcd34d;
+      }
+      .data-table td,
+      .import-preview-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 0;
+        border-bottom: 1px dashed var(--border);
+        font-size: 0.82rem;
+        text-align: left;
+        max-width: none !important;
+        flex-wrap: wrap;
+      }
+      .data-table td::before,
+      .import-preview-table td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        text-align: right;
+        flex-shrink: 0;
+      }
+      .data-table td:last-child,
+      .import-preview-table td:last-child {
+        border-bottom: none;
+        padding-bottom: 2px;
+      }
+      .data-table td[colspan],
+      .import-preview-table td[colspan] {
+        display: block;
+        text-align: center !important;
+        border-bottom: none;
+      }
+      .data-table td[colspan]::before,
+      .import-preview-table td[colspan]::before {
+        display: none;
+      }
+      .import-preview-table td .mini-select {
+        flex: 1 1 160px;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .data-table td[data-label="الإجراءات"] {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding-top: 8px;
+      }
+      .data-table td[data-label="الإجراءات"] > div {
+        width: 100%;
+      }
+      .data-table td[data-label="الإجراءات"] .btn-small {
+        flex: 1;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .drag-handle { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      header { padding: 0 8px; gap: 6px; height: 54px; }
+      .header-right { gap: 6px; }
+      .menu-btn { width: 36px; height: 36px; font-size: 1.15rem; }
+      .header-title { font-size: 0.85rem; }
+      .header-subtitle { font-size: 0.65rem; }
+      .sync-badge { padding: 4px 6px; font-size: 0.64rem; gap: 4px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+      .btn-icon { padding: 6px 9px; font-size: 0.74rem; min-height: 36px; }
+      .map-legend { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+      .center-quick-move { flex-direction: column; align-items: stretch; }
+      .center-quick-move .mini-select { width: 100%; }
+    }
+
+    @media (max-width: 420px) {
+      .form-row-2,
+      .form-row-3,
+      .dual-btn-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid.three {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .kpi-grid.three .kpi-card:last-child {
+        grid-column: span 2;
+      }
+      .sector-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
   </style>
 </head>
@@ -340,8 +517,8 @@
         <span class="sync-dot"></span>
         <span id="sync-status-text">جاري الاتصال...</span>
       </div>
-      <button class="btn-icon" id="btn-header-action" onclick="handleHeaderBack()">
-        <span id="btn-header-action-text">المراكز</span>
+      <button class="btn-icon back-btn hidden" id="btn-header-action" onclick="handleHeaderBack()" title="الرجوع للشاشة السابقة">
+        <span id="btn-header-action-text">← رجوع</span>
       </button>
     </div>
   </header>
@@ -402,17 +579,6 @@
           <div class="kpi-card"><div class="kpi-value info" id="dash-total-emps">0</div><div class="kpi-label">موظفو المراكز المسجلون</div><div class="kpi-sub" id="dash-active-centers-emp">ضمن المراكز</div></div>
           <div class="kpi-card"><div class="kpi-value ok" id="dash-coverage-pct">0%</div><div class="kpi-label">تغطية ملاك المراكز</div><div class="kpi-sub" id="dash-hc-summary">0 / 0 مقرر</div></div>
           <div class="kpi-card"><div class="kpi-value warn" id="dash-total-missing">0</div><div class="kpi-label">نقص الملاك (شواغر)</div><div class="kpi-sub" id="dash-total-surplus">فائض: 0</div></div>
-        </div>
-
-        <div class="card" style="background: var(--primary-soft); border-color: #bfdbfe;">
-          <div class="section-header" style="margin-bottom:6px;">
-            <h3 class="section-title" style="font-size:0.9rem; color:var(--primary);">📊 مطابقة ورقة "الملاك بعد توسيع القدرة(شركة)"</h3>
-            <span class="pill pill-primary" id="dash-excel-ref-pill">مرجع الورقة: 807 (60 مركزاً)</span>
-          </div>
-          <div style="font-size:0.78rem; color:var(--text-main); display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between;">
-            <span>مجموع الملاك الحالي بالمراكز (بدون دور رئيس مركز): <strong id="dash-centers-sheet1-auth">0</strong></span>
-            <span>دور <strong>رئيس مركز</strong> (ملاك إدارة الفرع / خدمات زبائن): <strong style="color:var(--purple);" id="dash-branch-heads-ref">62 (52 مشغول / 10 شاغر)</strong></span>
-          </div>
         </div>
 
         <div class="card">
@@ -506,7 +672,7 @@
             <option value="without">بانتظار الإحداثيات</option>
           </select>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--text-muted);">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--text-muted); flex-wrap:wrap; gap:6px;">
           <span id="centers-filter-summary">عرض 0 مركز</span>
           <button class="btn-small secondary" onclick="resetCentersFilter()">إعادة ضبط الفلترة</button>
         </div>
@@ -766,7 +932,7 @@
         <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
           ارفع ملف <strong>.xlsx</strong> أو <strong>.xls</strong> أو <strong>.csv</strong> (بالأعمدة الـ 7: الرقم الذاتي، التعاقد، الاسم، الجهة، المركز/الدائرة، الفريق، الصفة الوظيفية) مع معاينة ومطابقة ذكية دون المساس بالقاعدة والمسميات الثابتة.
         </p>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="dual-btn-grid">
           <button class="btn-full" onclick="openImportEmployeesModal()">📥 استيراد موظفين (Excel / CSV)</button>
           <button class="btn-full outline" onclick="openEmployeesDirectoryModal()">👥 بحث وتعديل الموظفين</button>
         </div>
@@ -844,7 +1010,7 @@
             <option value="replace_keep_approved">استبدال ببيانات الملف (مع إبقاء المراكز المعتمدة)</option>
           </select>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="dual-btn-grid">
           <button class="btn-full accent" onclick="exportData()">تصدير JSON</button>
           <button class="btn-full outline" onclick="document.getElementById('import-file').click()">استيراد JSON</button>
           <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importData(event)">
@@ -977,12 +1143,12 @@
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <span id="dir-emp-count-text" style="font-size:0.8rem; font-weight:700; color:var(--text-muted);"></span>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="btn-small" onclick="closeModal('employees-directory-modal'); openImportEmployeesModal();">📥 استيراد Excel/CSV</button>
           <button class="btn-small focus" onclick="closeModal('employees-directory-modal'); openEmpModal(null, null, '');">+ إضافة موظف</button>
         </div>
       </div>
-      <div id="dir-emp-list" style="max-height:58vh; overflow-y:auto;"></div>
+      <div id="dir-emp-list" style="max-height:58dvh; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -1078,7 +1244,7 @@
         <div class="form-group" id="del-center-target-wrap"><label>اختر المركز البديل لنقل الموظفين إليه:</label><select class="form-select" id="del-center-target"></select></div>
         <label class="radio-card"><input type="radio" name="del-center-action" value="delete_all" onchange="toggleDeleteCenterTarget()"><div><strong style="color:var(--danger);">حذف المركز مع جميع موظفيه نهائياً</strong><div style="font-size:0.76rem; color:var(--text-muted);">سيتم مسح الموظفين والملاك المرتبطين بهذا المركز</div></div></label>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+      <div class="dual-btn-grid" style="margin-top:14px;">
         <button class="btn-full outline" onclick="closeModal('delete-center-modal')">إلغاء</button>
         <button class="btn-full danger" onclick="executeDeleteCenter()">تأكيد الحذف</button>
       </div>
@@ -1168,7 +1334,7 @@
         <label class="radio-card" id="del-emp-replace-card"><input type="radio" name="del-emp-action" value="replace" onchange="toggleDeleteEmpReplacement()"><div><strong>اختيار مدير بديل من نفس المركز</strong><div style="font-size:0.76rem; color:var(--text-muted);">توجيه المرؤوسين المباشرين إلى موظف آخر</div></div></label>
         <div class="form-group hidden" id="del-emp-replacement-wrap"><label>اختر المدير البديل:</label><select class="form-select" id="del-emp-replacement"></select></div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;">
+      <div class="dual-btn-grid" style="margin-top:14px;">
         <button class="btn-full outline" onclick="closeModal('delete-emp-modal')">إلغاء</button>
         <button class="btn-full danger" onclick="executeDeleteEmployee()">تأكيد الحذف</button>
       </div>
@@ -1218,7 +1384,7 @@
     <div class="modal-content">
       <div class="modal-header"><h3 id="confirm-title">تأكيد الإجراء</h3><button class="btn-icon" onclick="closeModal('confirm-modal')">إغلاق</button></div>
       <p id="confirm-message" style="font-size:0.88rem; color:var(--text-main); margin-bottom:16px;"></p>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="dual-btn-grid">
         <button class="btn-full outline" onclick="closeModal('confirm-modal')">إلغاء</button>
         <button class="btn-full danger" id="confirm-ok-btn">تأكيد</button>
       </div>
@@ -1573,10 +1739,158 @@
     let draggedEmpId = null, empManagerManuallyChanged = false;
     let isApplyingRemoteSnapshot = false;
 
+    /* Real Navigation History Stack & Mobile Back Button Support */
+    let navHistoryStack = [];
+    let lastCommittedSnapshot = null;
+    let modalOrderStack = [];
+    let suppressPopstateCount = 0;
+
+    function captureNavSnapshot() {
+      return {
+        activeTab: state.activeTab || 'dashboard',
+        activeCenterId: state.activeCenterId || '',
+        focusedEmployeeId: state.focusedEmployeeId || null,
+        treeEntityMode,
+        hcEntityMode,
+        dashScope
+      };
+    }
+
+    function isSameNavSnapshot(a, b) {
+      if (!a || !b) return false;
+      return a.activeTab === b.activeTab &&
+        a.activeCenterId === b.activeCenterId &&
+        a.focusedEmployeeId === b.focusedEmployeeId &&
+        a.treeEntityMode === b.treeEntityMode &&
+        a.hcEntityMode === b.hcEntityMode &&
+        a.dashScope === b.dashScope;
+    }
+
+    function pushNavHistoryIfChanged() {
+      const current = captureNavSnapshot();
+      if (!lastCommittedSnapshot) {
+        lastCommittedSnapshot = current;
+        updateHeaderBackButton();
+        return;
+      }
+      if (isSameNavSnapshot(lastCommittedSnapshot, current)) {
+        updateHeaderBackButton();
+        return;
+      }
+      const top = navHistoryStack[navHistoryStack.length - 1];
+      if (!isSameNavSnapshot(top, lastCommittedSnapshot)) {
+        navHistoryStack.push(lastCommittedSnapshot);
+        if (navHistoryStack.length > 40) navHistoryStack.shift();
+        try {
+          history.pushState({ hrNav: 'view', depth: navHistoryStack.length }, '');
+        } catch (e) {}
+      }
+      lastCommittedSnapshot = current;
+      updateHeaderBackButton();
+    }
+
+    function applyNavSnapshot(snap) {
+      if (!snap) return;
+      state.activeCenterId = snap.activeCenterId || state.activeCenterId;
+      state.focusedEmployeeId = snap.focusedEmployeeId || null;
+      if (snap.treeEntityMode) treeEntityMode = snap.treeEntityMode;
+      if (snap.hcEntityMode) hcEntityMode = snap.hcEntityMode;
+      if (snap.dashScope) {
+        dashScope = snap.dashScope;
+        document.querySelectorAll('#dash-scope-switcher .scope-btn').forEach(btn => {
+          const isActive = btn.getAttribute('data-scope') === dashScope;
+          btn.classList.toggle('active', isActive);
+          btn.classList.toggle('purple', isActive && dashScope === 'branch');
+        });
+        document.getElementById('dash-panel-centers').classList.toggle('hidden', dashScope !== 'centers');
+        document.getElementById('dash-panel-branch').classList.toggle('hidden', dashScope !== 'branch');
+        document.getElementById('dash-panel-combined').classList.toggle('hidden', dashScope !== 'combined');
+      }
+      lastCommittedSnapshot = { ...snap };
+      switchTab(snap.activeTab || 'dashboard', true, { skipHistory: true });
+    }
+
+    function updateHeaderBackButton() {
+      const btn = document.getElementById('btn-header-action');
+      const txt = document.getElementById('btn-header-action-text');
+      if (!btn || !txt) return;
+      const canGoBack = navHistoryStack.length > 0 || state.activeTab !== 'dashboard' || Boolean(state.focusedEmployeeId);
+      btn.classList.toggle('hidden', !canGoBack);
+      if (state.activeTab === 'tree' && state.focusedEmployeeId && navHistoryStack.length === 0) {
+        txt.textContent = '← رجوع للهيكل';
+      } else {
+        txt.textContent = '← رجوع';
+      }
+    }
+
+    function getOpenOverlaysCount() {
+      const drawerOpen = document.getElementById('app-drawer')?.classList.contains('open') ? 1 : 0;
+      const modalsCount = document.querySelectorAll('.modal.active').length;
+      return drawerOpen + modalsCount;
+    }
+
+    function syncOverlayHistoryAfterClose() {
+      setTimeout(() => {
+        const currentCount = getOpenOverlaysCount();
+        if (history.state && history.state.hrNav === 'overlay' && history.state.count > currentCount) {
+          suppressPopstateCount++;
+          try { history.back(); } catch (e) { suppressPopstateCount = Math.max(0, suppressPopstateCount - 1); }
+        }
+      }, 50);
+    }
+
+    function performBackAction(fromPopstate = false) {
+      if (document.getElementById('app-drawer')?.classList.contains('open')) {
+        closeDrawer(fromPopstate);
+        return true;
+      }
+      const activeModals = Array.from(document.querySelectorAll('.modal.active'));
+      if (activeModals.length > 0) {
+        const topId = modalOrderStack.slice().reverse().find(id => document.getElementById(id)?.classList.contains('active'))
+          || activeModals[activeModals.length - 1].id;
+        closeModal(topId, fromPopstate);
+        return true;
+      }
+      if (mapPickMode) {
+        cancelMapPickMode();
+        return true;
+      }
+      if (navHistoryStack.length > 0) {
+        const prevSnap = navHistoryStack.pop();
+        applyNavSnapshot(prevSnap);
+        return true;
+      }
+      if (state.activeTab === 'tree' && state.focusedEmployeeId) {
+        state.focusedEmployeeId = null;
+        lastCommittedSnapshot = captureNavSnapshot();
+        saveUiPrefs();
+        renderTree();
+        updateHeaderBackButton();
+        return true;
+      }
+      if (state.activeTab !== 'dashboard') {
+        switchTab('dashboard', true, { skipHistory: true });
+        lastCommittedSnapshot = captureNavSnapshot();
+        updateHeaderBackButton();
+        return true;
+      }
+      return false;
+    }
+
+    window.addEventListener('popstate', () => {
+      if (suppressPopstateCount > 0) {
+        suppressPopstateCount--;
+        return;
+      }
+      performBackAction(true);
+    });
+
     document.addEventListener('DOMContentLoaded', () => {
       loadUiPrefs();
       setupScrollHiding();
-      switchTab(state.activeTab || 'dashboard', false);
+      try { history.replaceState({ hrNav: 'root', depth: 0 }, ''); } catch (e) {}
+      lastCommittedSnapshot = captureNavSnapshot();
+      switchTab(state.activeTab || 'dashboard', false, { skipHistory: true });
       if (window.FirebaseBridge && typeof window.FirebaseBridge.init === 'function') {
         window.FirebaseBridge.init();
       }
@@ -1866,21 +2180,41 @@
       }
     }
 
-    function openDrawer() { document.getElementById('app-drawer').classList.add('open'); document.getElementById('drawer-backdrop').classList.add('open'); }
-    function closeDrawer() { document.getElementById('app-drawer').classList.remove('open'); document.getElementById('drawer-backdrop').classList.remove('open'); }
+    function openDrawer() {
+      const drawer = document.getElementById('app-drawer');
+      const wasOpen = drawer.classList.contains('open');
+      drawer.classList.add('open');
+      document.getElementById('drawer-backdrop').classList.add('open');
+      if (!wasOpen) {
+        try {
+          history.pushState({ hrNav: 'overlay', count: getOpenOverlaysCount() }, '');
+        } catch (e) {}
+      }
+    }
+
+    function closeDrawer(fromPopstate = false) {
+      const drawer = document.getElementById('app-drawer');
+      const wasOpen = drawer.classList.contains('open');
+      drawer.classList.remove('open');
+      document.getElementById('drawer-backdrop').classList.remove('open');
+      if (wasOpen && !fromPopstate) {
+        syncOverlayHistoryAfterClose();
+      }
+    }
+
     function navigateFromDrawer(tabName) { closeDrawer(); switchTab(tabName); }
 
     const TAB_META = {
-      dashboard: { title:'الإحصائيات العامة', subtitle:'لوحة المؤشرات الشاملة لمراكز حمص وإدارة الفرع', btn:'المراكز' },
-      centers: { title:'إدارة المراكز والقطاعات', subtitle:'البحث، الفلترة، التعديل، والنقل المرن', btn:'الإحصائيات' },
-      maps: { title:'خريطة مراكز حمص', subtitle:'توزع الـ 62 مركزاً وفق القطاعات الجغرافية الـ 6', btn:'الإحصائيات' },
-      tree: { title:'الهيكل التنظيمي', subtitle:'مراكز الخدمات (62) ↔ إدارة فرع اتصالات حمص', btn:'الإحصائيات' },
-      headcount: { title:'الملاك الوظيفي والشواغر', subtitle:'أعداد الملاك الحقيقية للمراكز وإدارة الفرع', btn:'الإحصائيات' },
-      'branch-admin': { title:'إدارة فرع اتصالات حمص', subtitle:'الهيكل الإداري والملاك (129 وظيفة — قرار 63/2018)', btn:'الإحصائيات' },
-      merge: { title:'النقل والدمج والنسخ الاحتياطي', subtitle:'استيراد Excel/CSV، ضم المراكز، ومزامنة JSON', btn:'الإحصائيات' }
+      dashboard: { title:'الإحصائيات العامة', subtitle:'لوحة المؤشرات الشاملة لمراكز حمص وإدارة الفرع' },
+      centers: { title:'إدارة المراكز والقطاعات', subtitle:'البحث، الفلترة، التعديل، والنقل المرن' },
+      maps: { title:'خريطة مراكز حمص', subtitle:'توزع الـ 62 مركزاً وفق القطاعات الجغرافية الـ 6' },
+      tree: { title:'الهيكل التنظيمي', subtitle:'مراكز الخدمات (62) ↔ إدارة فرع اتصالات حمص' },
+      headcount: { title:'الملاك الوظيفي والشواغر', subtitle:'أعداد الملاك الحقيقية للمراكز وإدارة الفرع' },
+      'branch-admin': { title:'إدارة فرع اتصالات حمص', subtitle:'الهيكل الإداري والملاك (129 وظيفة — قرار 63/2018)' },
+      merge: { title:'النقل والدمج والنسخ الاحتياطي', subtitle:'استيراد Excel/CSV، ضم المراكز، ومزامنة JSON' }
     };
 
-    function switchTab(tabName, shouldSave = true) {
+    function switchTab(tabName, shouldSave = true, opts = {}) {
       const validTabs = ['dashboard','centers','maps','tree','headcount','branch-admin','merge'];
       const targetTab = validTabs.includes(tabName) ? tabName : 'dashboard';
       document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
@@ -1889,15 +2223,23 @@
       if (mainEl) mainEl.classList.toggle('wide-map', targetTab === 'maps');
       document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => btn.classList.remove('active'));
       const activeNav = document.getElementById(`nav-${targetTab}`);
-      if (activeNav) activeNav.classList.add('active');
+      if (activeNav) {
+        activeNav.classList.add('active');
+        try { activeNav.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+      }
       document.querySelectorAll('.drawer-link').forEach(link => link.classList.toggle('active', link.getAttribute('data-tab') === targetTab));
       const meta = TAB_META[targetTab];
       document.getElementById('header-view-title').textContent = meta.title;
       document.getElementById('header-view-subtitle').textContent = meta.subtitle;
-      document.getElementById('btn-header-action-text').textContent = meta.btn;
       document.getElementById('main-header').classList.remove('hide');
       state.activeTab = targetTab;
       if (shouldSave) saveUiPrefs();
+      if (!opts || !opts.skipHistory) {
+        pushNavHistoryIfChanged();
+      } else {
+        lastCommittedSnapshot = captureNavSnapshot();
+        updateHeaderBackButton();
+      }
       render();
       if (targetTab === 'maps') {
         setTimeout(() => { if (mapInstance) { mapInstance.invalidateSize(); if (!hasMapAutoFitted) { hasMapAutoFitted = true; fitMapToVisible(true); } } }, 160);
@@ -1905,16 +2247,31 @@
     }
 
     function handleHeaderBack() {
-      const activeModal = document.querySelector('.modal.active');
-      if (activeModal) { activeModal.classList.remove('active'); return; }
-      switchTab(state.activeTab === 'dashboard' ? 'centers' : 'dashboard');
+      if (document.getElementById('app-drawer')?.classList.contains('open') ||
+          document.querySelector('.modal.active') ||
+          mapPickMode) {
+        performBackAction(false);
+        return;
+      }
+      if (navHistoryStack.length > 0 && history.state && history.state.hrNav === 'view') {
+        history.back();
+        return;
+      }
+      performBackAction(false);
     }
 
-    function changeActiveCenter(centerId) { state.activeCenterId = centerId; state.focusedEmployeeId = null; saveUiPrefs(); render(); }
+    function changeActiveCenter(centerId) {
+      state.activeCenterId = centerId;
+      state.focusedEmployeeId = null;
+      saveUiPrefs();
+      pushNavHistoryIfChanged();
+      render();
+    }
 
     function render() {
       syncCenterSelectors();
       updateDrawerFooter();
+      updateHeaderBackButton();
       if (state.activeTab === 'dashboard') renderDashboard();
       if (state.activeTab === 'centers') renderCentersList();
       if (state.activeTab === 'maps') renderMapsView();
@@ -2033,6 +2390,7 @@
       document.getElementById('dash-panel-centers').classList.toggle('hidden', scope !== 'centers');
       document.getElementById('dash-panel-branch').classList.toggle('hidden', scope !== 'branch');
       document.getElementById('dash-panel-combined').classList.toggle('hidden', scope !== 'combined');
+      pushNavHistoryIfChanged();
       renderDashboard();
     }
 
@@ -2070,10 +2428,6 @@
       document.getElementById('dash-hc-summary').textContent = `${totalCoveredActual} / ${totalAuth} مقرر`;
       document.getElementById('dash-total-missing').textContent = totalMissing;
       document.getElementById('dash-total-surplus').textContent = `فائض: ${totalSurplus}`;
-      document.getElementById('dash-centers-sheet1-auth').textContent = `${totalAuth}`;
-
-      const headRow = getCenterHeadsRowFromBranchAdmin();
-      if (headRow) document.getElementById('dash-branch-heads-ref').textContent = `${headRow.authorized} (${headRow.occupied} مشغول / ${getBranchAdminVacant(headRow)} شاغر)`;
 
       const coordPct = totalCenters > 0 ? Math.round((withCoords / totalCenters) * 100) : 0;
       document.getElementById('dash-coord-ratio').textContent = `${withCoords} / ${totalCenters} (${coordPct}%)`;
@@ -2764,7 +3118,11 @@
     }
 
     /* 4. Org Tree View */
-    function setTreeEntityMode(mode) { treeEntityMode = mode; renderTreeView(); }
+    function setTreeEntityMode(mode) {
+      treeEntityMode = mode;
+      pushNavHistoryIfChanged();
+      renderTreeView();
+    }
     function renderTreeView() {
       document.querySelectorAll('#tree-mode-switcher .scope-btn').forEach(btn => {
         const active = btn.getAttribute('data-mode') === treeEntityMode;
@@ -2815,7 +3173,7 @@
       document.getElementById('kpi-missing-emp').textContent = st.missing;
       document.getElementById('kpi-auth-emp').textContent = st.sheet1Auth;
       const subEl = document.getElementById('kpi-auth-sub');
-      if (subEl) subEl.textContent = st.hasBranchHeadRole ? '+1 رئيس مركز (ملاك إدارة الفرع)' : 'حسب الملاك المقرر';
+      if (subEl) subEl.textContent = st.hasBranchHeadRole ? '+1 رئيس مركز (ملاك الإدارة)' : 'حسب الملاك المقرر';
     }
 
     function resolveDefaultManagerForRole(roleName, centerEmps) {
@@ -2995,7 +3353,7 @@
       const editBtn = document.createElement('button'); editBtn.className = 'btn-small edit'; editBtn.textContent = 'تعديل'; editBtn.onclick = () => openEmpModal(emp.id, null, '');
       const leaveBtn = document.createElement('button'); leaveBtn.className = 'btn-small info'; leaveBtn.textContent = 'إجازات'; leaveBtn.onclick = () => openLeavesModal(emp.id);
       const delBtn = document.createElement('button'); delBtn.className = 'btn-small danger'; delBtn.textContent = 'حذف'; delBtn.onclick = () => openDeleteEmployeeModal(emp.id);
-      actions.append(addSubBtn, reassignBtn, editBtn, leaveBtn, delBtn);
+      actions.append(reassignBtn, addSubBtn, editBtn, leaveBtn, delBtn);
       card.append(top, actions);
       return card;
     }
@@ -3018,7 +3376,7 @@
 
     function renderBreadcrumb() {
       const bc = document.getElementById('breadcrumb-container'), center = state.centers.find(c => c.id === state.activeCenterId), centerName = center ? center.name : 'المركز';
-      if (!state.focusedEmployeeId) { bc.innerHTML = `<span class="current">${escapeHtml(centerName)} • الهيكل الكامل (اسحب البطاقات أو استخدم "+ تعيين موظف")</span>`; return; }
+      if (!state.focusedEmployeeId) { bc.innerHTML = `<span class="current">${escapeHtml(centerName)} • الهيكل الكامل (استخدم "⇄ تغيير المدير" أو "+ تعيين موظف")</span>`; return; }
       const focused = state.employees.find(e => e.id === state.focusedEmployeeId);
       bc.innerHTML = `<span class="crumb" onclick="focusNode(null)">${escapeHtml(centerName)}</span><span>/</span><span class="current">${focused ? escapeHtml(focused.name) : ''}</span>`;
     }
@@ -3077,7 +3435,12 @@
       showToast(makeHead ? `تم تعيين "${emp.name}" رئيساً أعلى للمركز` : 'تم تحديث التسلسل الإداري بنجاح', 'success');
     }
 
-    function focusNode(empId) { state.focusedEmployeeId = empId; saveUiPrefs(); renderTree(); }
+    function focusNode(empId) {
+      state.focusedEmployeeId = empId;
+      saveUiPrefs();
+      pushNavHistoryIfChanged();
+      renderTree();
+    }
 
     function getDescendantIds(rootEmpId, employeesList) {
       const descendants = new Set(), queue = [rootEmpId];
@@ -3444,7 +3807,11 @@
     }
 
     /* 5. Headcount View */
-    function setHcEntityMode(mode) { hcEntityMode = mode; renderHeadcountView(); }
+    function setHcEntityMode(mode) {
+      hcEntityMode = mode;
+      pushNavHistoryIfChanged();
+      renderHeadcountView();
+    }
 
     function renderHeadcountView() {
       document.querySelectorAll('#hc-mode-switcher .scope-btn').forEach(btn => {
@@ -3488,9 +3855,11 @@
         if (pos === 'خدمات') subLabel += '<div style="font-size:0.71rem; color:var(--info);">ملاك مشترك لـ (حارس / آذن / مراسل)</div>';
 
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td><strong>${escapeHtml(pos)}</strong>${subLabel}</td><td>${auth}${isBranchLinkedHead ? ' <span style="font-size:0.7rem; color:var(--purple);">(إدارة)</span>' : ''}</td><td>${actual}</td><td><span class="pill ${pillClass}">${statusText}</span></td>`;
-        const actionTd = document.createElement('td'), btnGroup = document.createElement('div');
-        btnGroup.style.display = 'flex'; btnGroup.style.gap = '4px'; btnGroup.style.flexWrap = 'wrap';
+        tr.innerHTML = `<td data-label="الصفة / القسم"><div><strong>${escapeHtml(pos)}</strong>${subLabel}</div></td><td data-label="المقرر"><span>${auth}${isBranchLinkedHead ? ' <span style="font-size:0.7rem; color:var(--purple);">(إدارة)</span>' : ''}</span></td><td data-label="المتوفر">${actual}</td><td data-label="الحالة"><span class="pill ${pillClass}">${statusText}</span></td>`;
+        const actionTd = document.createElement('td');
+        actionTd.setAttribute('data-label', 'الإجراءات');
+        const btnGroup = document.createElement('div');
+        btnGroup.style.display = 'flex'; btnGroup.style.gap = '6px'; btnGroup.style.flexWrap = 'wrap';
         const b1 = document.createElement('button'); b1.className = 'btn-small focus'; b1.textContent = '+ إضافة / تعيين'; b1.onclick = () => openEmpModal(null, resolveDefaultManagerForRole(pos, centerEmps), pos);
         const b2 = document.createElement('button'); b2.className = 'btn-small edit'; b2.textContent = 'تعديل'; b2.onclick = () => openHeadcountModal(pos);
         const b3 = document.createElement('button'); b3.className = 'btn-small danger'; b3.textContent = 'حذف'; b3.onclick = () => confirmDeleteHeadcount(pos);
@@ -3515,7 +3884,7 @@
         const vacPill = vac < 0 ? `<span class="pill pill-danger">فائض ${Math.abs(vac)} (${vac})</span>` : (vac === 0 ? '<span class="pill pill-success">مكتمل (0)</span>' : `<span class="pill pill-warning">شاغر ${vac}</span>`);
         const pathParts = [item.directorate, item.department, item.division, item.team].filter(Boolean).join(' / ');
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(pathParts || item.branch)}</td><td><strong>${escapeHtml(item.position)}</strong></td><td>${item.jobLevel !== null ? `<span class="pill pill-muted">م${item.jobLevel}</span>` : '-'}</td><td><strong>${item.authorized}</strong></td><td>${item.occupied}</td><td>${item.workLocation}</td><td>${vacPill}</td><td><div style="display:flex; gap:4px;"><button class="btn-small edit" onclick="openBranchAdminModal('${escapeHtml(item.id)}')">تعديل</button><button class="btn-small danger" onclick="confirmDeleteBranchAdmin('${escapeHtml(item.id)}')">حذف</button></div></td>`;
+        tr.innerHTML = `<td data-label="الهيكل الإداري" style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(pathParts || item.branch)}</td><td data-label="الوظيفة"><strong>${escapeHtml(item.position)}</strong></td><td data-label="المستوى">${item.jobLevel !== null ? `<span class="pill pill-muted">م${item.jobLevel}</span>` : '-'}</td><td data-label="الملاك"><strong>${item.authorized}</strong></td><td data-label="المشغول">${item.occupied}</td><td data-label="مركز عمل">${item.workLocation}</td><td data-label="الشاغر">${vacPill}</td><td data-label="الإجراءات"><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-small edit" onclick="openBranchAdminModal('${escapeHtml(item.id)}')">تعديل</button><button class="btn-small danger" onclick="confirmDeleteBranchAdmin('${escapeHtml(item.id)}')">حذف</button></div></td>`;
         tbody.appendChild(tr);
       });
     }
@@ -3838,7 +4207,7 @@
       `;
       row.appendChild(mainDiv);
       if (allowActions) {
-        const actions = document.createElement('div'); actions.style.display = 'flex'; actions.style.gap = '5px'; actions.style.flexWrap = 'wrap';
+        const actions = document.createElement('div'); actions.style.display = 'flex'; actions.style.gap = '6px'; actions.style.flexWrap = 'wrap';
         if (isCenterHeadRow) { const lb = document.createElement('button'); lb.className = 'btn-small purple'; lb.textContent = `🔗 الـ ${state.centers.length} مركزاً`; lb.onclick = () => openCenterHeadsLinkView(); actions.appendChild(lb); }
         const ab = document.createElement('button'); ab.className = 'btn-small focus'; ab.textContent = '+ موظف'; ab.onclick = () => openEmpModal(null, null, item.position, 'branch', item.id);
         const eb = document.createElement('button'); eb.className = 'btn-small edit'; eb.textContent = '✏️ تعديل'; eb.onclick = () => openBranchAdminModal(item.id);
@@ -3856,7 +4225,20 @@
         const vacPill = vac < 0 ? `<span class="pill pill-danger">فائض ${Math.abs(vac)} (${vac})</span>` : (vac === 0 ? '<span class="pill pill-success">مكتمل (0)</span>' : `<span class="pill pill-warning">${vac}</span>`);
         const linkedCenter = item.linkedCenterId ? state.centers.find(c => c.id === item.linkedCenterId) : null;
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${escapeHtml(item.branch)}</td><td><strong>${escapeHtml(item.directorate)}</strong></td><td>${escapeHtml(item.department || '-')}</td><td>${escapeHtml(item.division || '-')}</td><td>${escapeHtml(item.team || '-')}</td><td><strong>${escapeHtml(item.position)}</strong>${linkedCenter ? `<div style="font-size:0.7rem; color:var(--info);">📍 ${escapeHtml(linkedCenter.name)}</div>` : ''}</td><td>${item.jobLevel !== null ? item.jobLevel : '-'}</td><td><strong>${item.authorized}</strong></td><td>${item.occupied}</td><td>${item.workLocation}</td><td>${vacPill}</td><td><div style="display:flex; gap:4px;"><button class="btn-small edit" onclick="openBranchAdminModal('${escapeHtml(item.id)}')">تعديل</button><button class="btn-small danger" onclick="confirmDeleteBranchAdmin('${escapeHtml(item.id)}')">حذف</button></div></td>`;
+        tr.innerHTML = `
+          <td data-label="الفرع">${escapeHtml(item.branch)}</td>
+          <td data-label="الإدارة"><strong>${escapeHtml(item.directorate)}</strong></td>
+          <td data-label="الدائرة">${escapeHtml(item.department || '-')}</td>
+          <td data-label="الشعبة / المركز">${escapeHtml(item.division || '-')}</td>
+          <td data-label="الفريق">${escapeHtml(item.team || '-')}</td>
+          <td data-label="الوظيفة"><div><strong>${escapeHtml(item.position)}</strong>${linkedCenter ? `<div style="font-size:0.7rem; color:var(--info);">📍 ${escapeHtml(linkedCenter.name)}</div>` : ''}</div></td>
+          <td data-label="المستوى">${item.jobLevel !== null ? item.jobLevel : '-'}</td>
+          <td data-label="الملاك"><strong>${item.authorized}</strong></td>
+          <td data-label="المشغول">${item.occupied}</td>
+          <td data-label="مركز عمل">${item.workLocation}</td>
+          <td data-label="الشاغر">${vacPill}</td>
+          <td data-label="الإجراءات"><div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-small edit" onclick="openBranchAdminModal('${escapeHtml(item.id)}')">تعديل</button><button class="btn-small danger" onclick="confirmDeleteBranchAdmin('${escapeHtml(item.id)}')">حذف</button></div></td>
+        `;
         tbody.appendChild(tr);
       });
     }
@@ -3970,16 +4352,14 @@
       if (norm.includes('عقد سنوي') || norm === 'سنوي') return 'عقد سنوي';
       if (norm.includes('عقد عرضي') || norm.includes('عرضي') || norm.includes('مؤقت') || norm.includes('مياومة')) return 'عقد عرضي';
       if (norm === 'عقد') return 'عقد';
-      return s; // الاحتفاظ بالنص الأصلي إذا اختلف
+      return s;
     }
 
     function decodeBufferSmartArabic(arrayBuffer) {
       const bytes = new Uint8Array(arrayBuffer);
-      // UTF-8 BOM check
       if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
         return new TextDecoder('utf-8').decode(bytes.subarray(3));
       }
-      // UTF-16 LE/BE check
       if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
         return new TextDecoder('utf-16le').decode(bytes.subarray(2));
       }
@@ -4105,7 +4485,6 @@
         };
       }
 
-      // Check if row 0 looks like a corrupted header (e.g. non-numeric code while row 1 has numeric code)
       const firstCode = String(firstRow[0] || '').trim();
       const looksCorruptedHeader = /^[?\s]+$/.test(firstCode) || (!/^\d+$/.test(firstCode) && firstCode.length > 0 && !/[\u0600-\u06FF]/.test(firstCode));
       return { map: defaults, looksLikeHeader: looksCorruptedHeader };
@@ -4113,7 +4492,6 @@
 
     function matchCenterOrBranchFromRow(entityRaw, centerOrDeptRaw, teamRaw, positionRaw) {
       const candidates = [centerOrDeptRaw, entityRaw, teamRaw].filter(Boolean);
-      // 1) Try matching one of the 62 centers
       for (const cand of candidates) {
         const key = normalizeCenterMatchKey(cand);
         if (!key || key === 'حمص' || key === 'فرعحمص') continue;
@@ -4126,7 +4504,6 @@
         }
       }
 
-      // 2) Try matching Branch Admin units
       const combinedNorm = normalizeArabicName(`${entityRaw} ${centerOrDeptRaw} ${teamRaw}`);
       const isLikelyBranch = combinedNorm.includes('اداره') || combinedNorm.includes('مديريه') || combinedNorm.includes('دائره') ||
         combinedNorm.includes('شعبه') || combinedNorm.includes('مكتب') || combinedNorm.includes('تدقيق') ||
@@ -4324,14 +4701,14 @@
         const fileLoc = [row.entityRaw, row.centerOrDeptRaw, row.teamRaw].filter(Boolean).join(' • ') || '-';
 
         tr.innerHTML = `
-          <td><input type="checkbox" ${row.selected ? 'checked' : ''} onchange="toggleImportRowSelected(${row.rowIdx}, this.checked)"></td>
-          <td dir="ltr" style="text-align:right;"><strong>${escapeHtml(row.empCode || '-')}</strong></td>
-          <td><input type="text" class="mini-select" style="width:130px;" value="${escapeHtml(row.name)}" onchange="updateImportRowField(${row.rowIdx}, 'name', this.value)"></td>
-          <td><input type="text" class="mini-select" style="width:105px;" value="${escapeHtml(row.contract)}" onchange="updateImportRowField(${row.rowIdx}, 'contract', this.value)"></td>
-          <td style="max-width:170px; font-size:0.72rem; color:var(--text-muted);">${escapeHtml(fileLoc)}</td>
-          <td><select class="mini-select" style="max-width:210px;" onchange="updateImportRowTarget(${row.rowIdx}, this.value)">${buildImportTargetOptionsHtml(row)}</select></td>
-          <td><input type="text" class="mini-select" style="width:130px;" list="imp-std-positions-dl" value="${escapeHtml(row.position)}" onchange="updateImportRowField(${row.rowIdx}, 'position', this.value)"></td>
-          <td>${statusBadge}</td>
+          <td data-label="تحديد للاستيراد"><input type="checkbox" ${row.selected ? 'checked' : ''} onchange="toggleImportRowSelected(${row.rowIdx}, this.checked)"></td>
+          <td data-label="الرقم الذاتي" dir="ltr" style="text-align:right;"><strong>${escapeHtml(row.empCode || '-')}</strong></td>
+          <td data-label="الاسم الكامل"><input type="text" class="mini-select" style="width:130px;" value="${escapeHtml(row.name)}" onchange="updateImportRowField(${row.rowIdx}, 'name', this.value)"></td>
+          <td data-label="التعاقد"><input type="text" class="mini-select" style="width:105px;" value="${escapeHtml(row.contract)}" onchange="updateImportRowField(${row.rowIdx}, 'contract', this.value)"></td>
+          <td data-label="الجهة / المركز (الملف)" style="max-width:170px; font-size:0.74rem; color:var(--text-muted);">${escapeHtml(fileLoc)}</td>
+          <td data-label="الربط في النظام"><select class="mini-select" style="max-width:210px;" onchange="updateImportRowTarget(${row.rowIdx}, this.value)">${buildImportTargetOptionsHtml(row)}</select></td>
+          <td data-label="الصفة الوظيفية"><input type="text" class="mini-select" style="width:130px;" list="imp-std-positions-dl" value="${escapeHtml(row.position)}" onchange="updateImportRowField(${row.rowIdx}, 'position', this.value)"></td>
+          <td data-label="الحالة">${statusBadge}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -4450,7 +4827,6 @@
         }
       });
 
-      // Auto-link managerId for standard positions within each center without altering headcount or constants
       const centerIdsTouched = new Set(toProcess.filter(r => r.scope === 'center').map(r => r.centerId));
       centerIdsTouched.forEach(cid => {
         const cEmps = getCenterEmployees(cid);
@@ -4765,8 +5141,31 @@
       });
     }
 
-    function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('active'); }
-    function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('active'); }
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const wasActive = el.classList.contains('active');
+      el.classList.add('active');
+      if (!wasActive) {
+        modalOrderStack = modalOrderStack.filter(m => m !== id);
+        modalOrderStack.push(id);
+        try {
+          history.pushState({ hrNav: 'overlay', count: getOpenOverlaysCount() }, '');
+        } catch (e) {}
+      }
+    }
+
+    function closeModal(id, fromPopstate = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const wasActive = el.classList.contains('active');
+      el.classList.remove('active');
+      modalOrderStack = modalOrderStack.filter(m => m !== id);
+      if (wasActive && !fromPopstate) {
+        syncOverlayHistoryAfterClose();
+      }
+    }
+
     function openConfirmModal({ title, message, confirmText = 'تأكيد', danger = true, onConfirm }) {
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-message').textContent = message;
@@ -4794,7 +5193,11 @@
 
     window.addEventListener('resize', () => { if (state.activeTab === 'maps' && mapInstance) mapInstance.invalidateSize(); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closeDrawer(); cancelMapPickMode(); document.querySelectorAll('.modal.active').forEach(m => m.classList.remove('active')); }
+      if (e.key === 'Escape') {
+        cancelMapPickMode();
+        closeDrawer();
+        document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id));
+      }
     });
     function escapeHtml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   </script>
@@ -4894,7 +5297,6 @@
     window.addEventListener('online', refreshNetworkSyncBadge);
     window.addEventListener('offline', refreshNetworkSyncBadge);
 
-    // Canonical serializers to prevent false diffs / save loops
     function serializeCenterDoc(c) {
       return {
         id: String(c.id),
@@ -5026,7 +5428,6 @@
     function computeDiffOperations() {
       const ops = [];
 
-      // 1. centers
       const currCenterIds = new Set();
       state.centers.forEach(c => {
         const data = serializeCenterDoc(c);
@@ -5044,7 +5445,6 @@
         }
       });
 
-      // 2. headcount
       const currHcIds = new Set();
       Object.keys(state.headcount || {}).forEach(cid => {
         const data = serializeHeadcountDoc(cid, state.headcount[cid]);
@@ -5062,7 +5462,6 @@
         }
       });
 
-      // 3. employees
       const currEmpIds = new Set();
       state.employees.forEach(e => {
         const data = serializeEmployeeDoc(e);
@@ -5080,7 +5479,6 @@
         }
       });
 
-      // 4. branchAdmin
       const currBaIds = new Set();
       state.branchAdmin.forEach(r => {
         const data = serializeBranchAdminDoc(r);
@@ -5098,7 +5496,6 @@
         }
       });
 
-      // 5. meta/config
       const metaData = serializeMetaDoc(state);
       const metaJson = JSON.stringify(metaData);
       if (lastSynced.meta !== metaJson) {
@@ -5160,7 +5557,6 @@
         }
       };
 
-      // Centers listener
       unsubscribers.push(onSnapshot(collection(db, 'centers'), { includeMetadataChanges: true }, (snap) => {
         anySnapshotPending = snap.metadata.hasPendingWrites;
         const nextMap = new Map();
@@ -5187,7 +5583,6 @@
         }
       }, err => console.error('Firestore centers error:', err)));
 
-      // Headcount listener
       unsubscribers.push(onSnapshot(collection(db, 'headcount'), { includeMetadataChanges: true }, (snap) => {
         anySnapshotPending = snap.metadata.hasPendingWrites;
         const nextMap = new Map();
@@ -5215,7 +5610,6 @@
         }
       }, err => console.error('Firestore headcount error:', err)));
 
-      // Employees listener
       unsubscribers.push(onSnapshot(collection(db, 'employees'), { includeMetadataChanges: true }, (snap) => {
         anySnapshotPending = snap.metadata.hasPendingWrites;
         const nextMap = new Map();
@@ -5241,7 +5635,6 @@
         }
       }, err => console.error('Firestore employees error:', err)));
 
-      // BranchAdmin listener
       unsubscribers.push(onSnapshot(collection(db, 'branchAdmin'), { includeMetadataChanges: true }, (snap) => {
         anySnapshotPending = snap.metadata.hasPendingWrites;
         const nextMap = new Map();
@@ -5268,7 +5661,6 @@
         }
       }, err => console.error('Firestore branchAdmin error:', err)));
 
-      // Meta config listener
       unsubscribers.push(onSnapshot(doc(db, 'meta', 'config'), { includeMetadataChanges: true }, (snap) => {
         anySnapshotPending = snap.metadata.hasPendingWrites;
         let changed = false;
@@ -5302,7 +5694,6 @@
         ]);
         cloudEmpty = !metaSnap.exists() && centersCheck.empty;
       } catch (serverErr) {
-        // المستخدم غالباً دون إنترنت: نعتمد على الكاش المحلي لـ Firestore دون تهيئة فوقية
         console.warn('تعذر الوصول للسيرفر عند بدء التشغيل، سيتم استخدام التخزين المحلي لـ Firestore:', serverErr);
         cloudEmpty = false;
       }
