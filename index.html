@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -67,12 +68,18 @@
     .search-item { padding: 8px 10px; border-radius: 10px; font-size: 12px; cursor: pointer; display: flex; justify-content: space-between; }
     .search-item:hover { background: #EFF6FF; }
 
-    .tree-node { border: 1px solid var(--border); border-radius: 14px; background: #fff; margin-bottom: 8px; overflow: hidden; }
-    .tree-head { width: 100%; background: none; border: none; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; text-align: right; font-size: 13px; }
-    .tree-body { padding: 0 12px 12px; border-top: 1px solid #F1F5F9; background: #FAFBFD; }
+    .tree-node { border: 1px solid var(--border); border-radius: 16px; background: #fff; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    .tree-head { width: 100%; background: none; border: none; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; text-align: right; font-size: 13px; cursor: pointer; user-select: none; }
+    .tree-head:hover { background: #F8FAFC; }
+    .tree-chevron { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 7px; background: #F1F5F9; color: var(--primary-dark); font-size: 12px; font-weight: 800; flex-shrink: 0; }
+    .tree-body { padding: 12px 14px 14px; border-top: 1px solid var(--border); background: #FAFBFD; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
     th { color: var(--muted); font-weight: 700; }
+
+    .slot-clickable { cursor: pointer; transition: background .15s, border-color .15s; }
+    .slot-clickable:hover { background: #EFF6FF !important; }
+    tr.slot-clickable:hover td { background: #EFF6FF; }
 
     #leafletMap { width: 100%; height: 52vh; border-radius: 16px; z-index: 10; border: 1px solid var(--border); }
     .custom-marker-badge {
@@ -94,14 +101,24 @@
     .bnav-icon { font-size: 17px; line-height: 1; }
 
     .modal-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
-    .modal-box { background: #fff; border-radius: 18px; padding: 16px; width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto; }
+    .modal-box { background: #fff; border-radius: 18px; padding: 16px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; }
     .form-group { margin-bottom: 10px; }
     .form-label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .modal-section { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: #FAFBFD; }
+    .modal-section-title { font-size: 13px; font-weight: 800; color: var(--primary-dark); margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .emp-check-list { max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 4px; margin-bottom: 10px; }
+    .emp-check-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 12px; border-bottom: 1px solid #F1F5F9; }
+    .emp-check-row:last-child { border-bottom: none; }
+    .emp-check-row:hover { background: #EFF6FF; }
+    .emp-check-row input { margin-top: 3px; cursor: pointer; }
+
+    .slot-emp-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 12px; background: #FAFBFD; margin-bottom: 7px; }
+    .slot-emp-num { width: 24px; height: 24px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
     @media print {
       .topbar, .bottom-nav, .no-print { display: none !important; }
       body { background: #fff; padding-bottom: 0; }
-      .card { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
+      .card, .tree-node { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; }
     }
   </style>
 </head>
@@ -507,7 +524,15 @@ const state = {
   cache: {},
   mapInstance: null,
   pickingCenterId: null,
-  centerTab: "org"
+  centerTab: "org",
+  orgTab: "org",
+  orgMalakRows: {},
+  centerMalakRows: {},
+  orgSaveBanner: "",
+  centerSaveBanner: "",
+  dashOpenSections: { sectors: false, contracts: false, deficit: false, surplus: false },
+  orgExpanded: {},
+  sectorExpanded: {}
 };
 
 function canEdit() { return state.role === "HR_ADMIN" || state.role === "SECTOR_SUPERVISOR"; }
@@ -516,6 +541,7 @@ function changeRole(role) { state.role = role; localStorage.setItem("hr_role", r
 
 const VIEW_LABELS = {
   "dashboard": "الإحصائيات العامة", "organization": "الإدارة والهيكلية",
+  "org-detail": "ملف الوحدة الإدارية 360°",
   "sectors": "القطاعات والمراكز", "center-detail": "ملف المركز 360°",
   "map": "الخريطة التفاعلية", "employees": "الموظفون",
   "balancer": "موازن الكادر الذكي", "data-hub": "مركز البيانات الموحد"
@@ -523,6 +549,8 @@ const VIEW_LABELS = {
 
 function navigate(view, params = {}, pushHistory = true) {
   const entry = { view, params };
+  state.orgSaveBanner = "";
+  state.centerSaveBanner = "";
   if (pushHistory) {
     const current = state.history[state.historyIndex];
     if (!current || JSON.stringify(current) !== JSON.stringify(entry)) {
@@ -533,9 +561,9 @@ function navigate(view, params = {}, pushHistory = true) {
   }
   renderView(entry);
 }
-function navBack() { if (state.historyIndex > 0) { state.historyIndex--; renderView(state.history[state.historyIndex]); } }
-function navForward() { if (state.historyIndex < state.history.length - 1) { state.historyIndex++; renderView(state.history[state.historyIndex]); } }
-function renderCurrent() { if (state.historyIndex >= 0) renderView(state.history[state.historyIndex]); }
+function navBack() { if (state.historyIndex > 0) { state.historyIndex--; state.orgSaveBanner = ""; state.centerSaveBanner = ""; renderView(state.history[state.historyIndex]); } }
+function navForward() { if (state.historyIndex < state.history.length - 1) { state.historyIndex++; state.orgSaveBanner = ""; state.centerSaveBanner = ""; renderView(state.history[state.historyIndex]); } }
+function renderCurrent() { if (state.historyIndex >= 0) return renderView(state.history[state.historyIndex]); }
 
 function updateNavUI(entry) {
   document.getElementById("btnBack").disabled = state.historyIndex <= 0;
@@ -543,14 +571,38 @@ function updateNavUI(entry) {
   document.getElementById("roleSwitcher").value = state.role;
   document.querySelectorAll(".bnav-item").forEach((btn) => {
     const v = btn.getAttribute("data-view");
-    const active = entry.view === v || (entry.view === "center-detail" && v === "sectors") || (entry.view === "balancer" && v === "dashboard");
+    const active = entry.view === v
+      || (entry.view === "center-detail" && v === "sectors")
+      || (entry.view === "org-detail" && v === "organization")
+      || (entry.view === "balancer" && v === "dashboard");
     btn.classList.toggle("active", active);
   });
   const bc = document.getElementById("breadcrumbs");
   const crumbs = [{ label: "الرئيسية", view: "dashboard", params: {} }];
   if (entry.view !== "dashboard") {
-    if (entry.view === "center-detail") crumbs.push({ label: "القطاعات والمراكز", view: "sectors", params: {} });
-    crumbs.push({ label: VIEW_LABELS[entry.view] || entry.view, view: entry.view, params: entry.params });
+    if (entry.view === "center-detail") {
+      crumbs.push({ label: "القطاعات والمراكز", view: "sectors", params: {} });
+      const ctr = (state.cache.centers || []).find((c) => c.id === entry.params?.id);
+      crumbs.push({ label: ctr ? ctr.name : (VIEW_LABELS[entry.view] || entry.view), view: entry.view, params: entry.params });
+    } else if (entry.view === "org-detail") {
+      crumbs.push({ label: "الإدارة والهيكلية", view: "organization", params: {} });
+      const unitMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, u]));
+      const chain = [];
+      let cur = unitMap.get(entry.params?.id);
+      const seen = new Set();
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        chain.unshift(cur);
+        cur = cur.parentId ? unitMap.get(cur.parentId) : null;
+      }
+      if (chain.length) {
+        chain.forEach((u) => crumbs.push({ label: u.name, view: "org-detail", params: { id: u.id } }));
+      } else {
+        crumbs.push({ label: VIEW_LABELS[entry.view] || entry.view, view: entry.view, params: entry.params });
+      }
+    } else {
+      crumbs.push({ label: VIEW_LABELS[entry.view] || entry.view, view: entry.view, params: entry.params });
+    }
   }
   bc.innerHTML = crumbs.map((c, idx) =>
     `${idx > 0 ? '<span style="opacity:.5">/</span>' : ''}<span class="crumb" onclick='navigate("${c.view}", ${JSON.stringify(c.params)})'>${esc(c.label)}</span>`
@@ -566,6 +618,26 @@ function esc(str) {
 function normalizeArabic(text) {
   if (!text) return "";
   return String(text).trim().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\u064B-\u065F]/g, "").replace(/\s+/g, " ");
+}
+function stripOrgPrefix(name) {
+  return normalizeArabic(name)
+    .replace(/^(اداره|دائره|شعبه|فريق|قسم|وحده)\s+/g, "")
+    .trim();
+}
+function getRowCol(row, candidates) {
+  if (!row) return "";
+  for (const c of candidates) {
+    if (row[c] !== undefined && row[c] !== null && String(row[c]).trim() !== "") return String(row[c]).trim();
+  }
+  const keyMap = new Map();
+  Object.keys(row).forEach((k) => keyMap.set(normalizeArabic(k), k));
+  for (const c of candidates) {
+    const matchedKey = keyMap.get(normalizeArabic(c));
+    if (matchedKey && row[matchedKey] !== undefined && row[matchedKey] !== null && String(row[matchedKey]).trim() !== "") {
+      return String(row[matchedKey]).trim();
+    }
+  }
+  return "";
 }
 function normalizeCenterFuzzyKey(rawName) {
   return normalizeArabic(rawName)
@@ -588,6 +660,14 @@ function matchSpecialty(jobTitle) {
   if (t.includes("رئيس فريق") && t.includes("خدمات")) return "خدمات زبائن";
   if (t.includes("رئيس فريق") && t.includes("شبكات")) return "شبكات";
   return t;
+}
+function getJobTitleForCenterQuota(roleCategory, roleSpecialty) {
+  const cat = String(roleCategory || "").trim();
+  const spec = String(roleSpecialty || "").trim();
+  if (normalizeArabic(cat) === normalizeArabic("رئيس فريق") && spec && !normalizeArabic(spec).includes("رئيس فريق")) {
+    return `رئيس فريق ${spec}`;
+  }
+  return spec || cat;
 }
 function parseCsvText(text) {
   const rows = []; let row = [], cell = "", inQuotes = false;
@@ -666,13 +746,87 @@ async function loadSnapshot() {
     return { ...c, sector: sec, quotas, employees: emps, required, occupied, vacant, rate, alerts };
   });
 
-  const unitComputed = orgUnits.map((u) => {
+  // الحساب التراكمي (Recursive) للوحدات الإدارية
+  const rawUnitMap = new Map(orgUnits.map((u) => [u.id, u]));
+  const childrenMap = new Map();
+  orgUnits.forEach((u) => {
+    if (u.parentId && rawUnitMap.has(u.parentId)) {
+      if (!childrenMap.has(u.parentId)) childrenMap.set(u.parentId, []);
+      childrenMap.get(u.parentId).push(u.id);
+    }
+  });
+
+  const directUnitMap = new Map();
+  orgUnits.forEach((u) => {
     const malakItems = hqMalak.filter((m) => m.orgUnitId === u.id);
     const emps = employees.filter((e) => e.assignmentScope === "إدارة الفرع" && e.orgUnitId === u.id);
-    const required = malakItems.reduce((sum, m) => sum + (Number(m.requiredCount) || 0), 0);
-    const override = malakItems.reduce((sum, m) => sum + (Number(m.workLocationOverride) || 0), 0);
-    const occupied = emps.length;
-    return { ...u, malakItems, employees: emps, required, override, occupied, vacant: required - occupied - override };
+    const directRequired = malakItems.reduce((sum, m) => sum + (Number(m.requiredCount) || 0), 0);
+    const directOverride = malakItems.reduce((sum, m) => sum + (Number(m.workLocationOverride) || 0), 0);
+    const directOccupied = emps.length;
+    const directVacant = directRequired - directOccupied - directOverride;
+    const directRate = directRequired > 0 ? Math.round((directOccupied / directRequired) * 100) : (directOccupied > 0 ? 100 : 0);
+    directUnitMap.set(u.id, {
+      ...u,
+      malakItems,
+      employees: emps,
+      directRequired,
+      directOverride,
+      directOccupied,
+      directVacant,
+      directRate
+    });
+  });
+
+  function collectSubtreeIds(rootId) {
+    const result = [];
+    const visited = new Set([rootId]);
+    const stack = [...(childrenMap.get(rootId) || [])];
+    while (stack.length) {
+      const cid = stack.shift();
+      if (visited.has(cid)) continue;
+      visited.add(cid);
+      result.push(cid);
+      const kids = childrenMap.get(cid) || [];
+      if (kids.length) stack.unshift(...kids);
+    }
+    return result;
+  }
+
+  const unitComputed = orgUnits.map((u) => {
+    const direct = directUnitMap.get(u.id);
+    const descendantIds = collectSubtreeIds(u.id);
+    const descendants = descendantIds.map((id) => directUnitMap.get(id)).filter(Boolean);
+    const childIds = childrenMap.get(u.id) || [];
+
+    const allMalakItems = [
+      ...direct.malakItems.map((m) => ({ ...m, unitId: u.id, unitName: u.name, unitType: u.unitType, isDirect: true })),
+      ...descendants.flatMap((d) => d.malakItems.map((m) => ({ ...m, unitId: d.id, unitName: d.name, unitType: d.unitType, isDirect: false })))
+    ];
+    const allEmployees = [
+      ...direct.employees.map((e) => ({ ...e, unitId: u.id, unitName: u.name, unitType: u.unitType, isDirect: true })),
+      ...descendants.flatMap((d) => d.employees.map((e) => ({ ...e, unitId: d.id, unitName: d.name, unitType: d.unitType, isDirect: false })))
+    ];
+
+    const required = direct.directRequired + descendants.reduce((s, d) => s + d.directRequired, 0);
+    const override = direct.directOverride + descendants.reduce((s, d) => s + d.directOverride, 0);
+    const occupied = direct.directOccupied + descendants.reduce((s, d) => s + d.directOccupied, 0);
+    const vacant = required - occupied - override;
+    const rate = required > 0 ? Math.round((occupied / required) * 100) : (occupied > 0 ? 100 : 0);
+
+    return {
+      ...direct,
+      childIds,
+      descendantIds,
+      allMalakItems,
+      allEmployees,
+      required,
+      override,
+      occupied,
+      vacant,
+      rate,
+      subRequired: required - direct.directRequired,
+      subOccupied: occupied - direct.directOccupied
+    };
   });
 
   return { branches, orgUnits: unitComputed, hqMalak, sectors, centers: centerComputed, centerQuotas, employees, transfers, audits };
@@ -707,21 +861,43 @@ async function syncBundleEverywhere(bundle, progressCb) {
   }));
 
   let orgIdx = 1;
+  const usedOrgIds = new Set();
   const orgNameToId = new Map();
   const rawUnits = bundle.orgUnits.map((u) => {
-    const id = `org_${orgIdx++}`;
-    orgNameToId.set(normalizeArabic(u.name), id);
-    return { id, branchId: `br_${u.branchCode || "MAIN"}`, parentName: u.parentName || "", unitType: u.unitType, name: u.name };
+    let id = u.id && !usedOrgIds.has(String(u.id)) ? String(u.id) : `org_${orgIdx++}`;
+    while (usedOrgIds.has(id)) id = `org_${orgIdx++}`;
+    usedOrgIds.add(id);
+    const normName = normalizeArabic(u.name);
+    if (normName && !orgNameToId.has(normName)) orgNameToId.set(normName, id);
+    return {
+      id,
+      branchId: `br_${u.branchCode || "MAIN"}`,
+      rawParentId: u.parentId ? String(u.parentId) : "",
+      parentName: u.parentName || "",
+      unitType: u.unitType,
+      name: u.name
+    };
   });
-  const orgUnits = rawUnits.map((u) => ({
-    id: u.id, branchId: u.branchId, parentId: u.parentName ? (orgNameToId.get(normalizeArabic(u.parentName)) || null) : null,
-    unitType: u.unitType, name: u.name
-  }));
+  const orgUnits = rawUnits.map((u) => {
+    let parentId = null;
+    if (u.rawParentId && usedOrgIds.has(u.rawParentId) && u.rawParentId !== u.id) {
+      parentId = u.rawParentId;
+    } else if (u.parentName) {
+      const pid = orgNameToId.get(normalizeArabic(u.parentName)) || null;
+      if (pid && pid !== u.id) parentId = pid;
+    }
+    return {
+      id: u.id, branchId: u.branchId, parentId,
+      unitType: u.unitType, name: u.name
+    };
+  });
 
   let jpmIdx = 1;
   const jobPositionsMalak = [];
   bundle.jobPositionsMalak.forEach((m) => {
-    const orgUnitId = orgNameToId.get(normalizeArabic(m.orgUnitName));
+    const orgUnitId = (m.orgUnitId && usedOrgIds.has(String(m.orgUnitId)))
+      ? String(m.orgUnitId)
+      : orgNameToId.get(normalizeArabic(m.orgUnitName));
     if (orgUnitId) {
       jobPositionsMalak.push({
         id: `jpm_${jpmIdx++}`, orgUnitId, jobTitle: m.jobTitle,
@@ -767,7 +943,9 @@ async function syncBundleEverywhere(bundle, progressCb) {
 
   const employees = bundle.employees.map((e) => {
     const centerId = e.centerName ? (centerKeyToId.get(normalizeCenterFuzzyKey(e.centerName)) || null) : null;
-    const orgUnitId = e.orgUnitName ? (orgNameToId.get(normalizeArabic(e.orgUnitName)) || null) : null;
+    const orgUnitId = (e.orgUnitId && usedOrgIds.has(String(e.orgUnitId)))
+      ? String(e.orgUnitId)
+      : (e.orgUnitName ? (orgNameToId.get(normalizeArabic(e.orgUnitName)) || null) : null);
     return {
       id: `emp_${String(e.centralId).replace(/[^a-zA-Z0-9_-]/g, "")}`,
       centralId: String(e.centralId), fullName: e.fullName, contractType: e.contractType,
@@ -788,6 +966,69 @@ async function syncBundleEverywhere(bundle, progressCb) {
     await dbApi.batchSyncStore(storeName, arr);
   }
   await logAudit("MasterData", "ALL", "IMPORT", null, { centers: centers.length, employees: employees.length });
+}
+
+function findOrgUnitForEmployee(dept, sub, team, jobTitle, bundle, addUnit) {
+  const lookupUnit = (rawText, preferredTypes = [], preferredParentName = "") => {
+    const cleanRaw = normalizeArabic(rawText);
+    const strippedRaw = stripOrgPrefix(rawText);
+    if (!cleanRaw) return null;
+    let best = null, bestScore = -1;
+    const normPrefParent = normalizeArabic(preferredParentName || "");
+    for (const u of bundle.orgUnits) {
+      const uNorm = normalizeArabic(u.name);
+      const uStripped = stripOrgPrefix(u.name);
+      let score = 0;
+      if (uNorm === cleanRaw) score = 20;
+      else if (strippedRaw.length >= 2 && uStripped === strippedRaw) score = 12;
+      else continue;
+      if (normPrefParent && normalizeArabic(u.parentName) === normPrefParent) score += 8;
+      if (preferredTypes.includes(u.unitType)) score += 4;
+      if (score > bestScore) { bestScore = score; best = u.name; }
+    }
+    return best;
+  };
+
+  const ensureBranchDirectorUnit = () => {
+    const existing = bundle.orgUnits.find((u) => u.unitType === "إدارة" && normalizeArabic(u.name).includes("مدير"))
+      || bundle.orgUnits.find((u) => normalizeArabic(u.name) === "مدير الفرع");
+    return existing ? existing.name : addUnit("إدارة", "مدير الفرع", "");
+  };
+
+  if (team) {
+    let subMatched = sub ? lookupUnit(sub, ["شعبة", "دائرة", "إدارة"], "") : null;
+    if (!subMatched && sub && normalizeArabic(sub).includes("الاليات")) {
+      const topDir = ensureBranchDirectorUnit();
+      subMatched = addUnit("شعبة", sub, topDir);
+    }
+    const deptMatched = !subMatched && dept ? lookupUnit(dept, ["دائرة", "إدارة"], "") : null;
+    const parentCandidate = subMatched || deptMatched || "";
+
+    const teamMatched = lookupUnit(team, ["فريق"], parentCandidate);
+    if (teamMatched) return teamMatched;
+
+    if (parentCandidate) {
+      return addUnit("فريق", team, parentCandidate);
+    }
+    const fallbackTop = ensureBranchDirectorUnit();
+    return addUnit("فريق", team, fallbackTop);
+  }
+
+  if (sub) {
+    const subMatched = lookupUnit(sub, ["شعبة", "فريق", "دائرة"], "");
+    if (subMatched) return subMatched;
+    if (normalizeArabic(sub).includes("الاليات")) {
+      const topDir = ensureBranchDirectorUnit();
+      return addUnit("شعبة", sub, topDir);
+    }
+  }
+
+  if (dept) {
+    const deptMatched = lookupUnit(dept, ["دائرة", "إدارة", "شعبة"], "");
+    if (deptMatched) return deptMatched;
+  }
+
+  return findBestOrgMatch(dept, `${sub} ${team}`.trim(), jobTitle, bundle.orgUnits);
 }
 
 async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFile }, progressCb) {
@@ -820,27 +1061,51 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
     const clean = String(name || "").trim();
     if (!clean) return "";
     const k = `${unitType}::${normalizeArabic(clean)}`;
-    if (!seenUnits.has(k)) { seenUnits.add(k); bundle.orgUnits.push({ branchCode, unitType, name:clean, parentName:parentName?parentName.trim():"" }); }
+    if (!seenUnits.has(k)) {
+      seenUnits.add(k);
+      bundle.orgUnits.push({ branchCode, unitType, name:clean, parentName:parentName ? parentName.trim() : "" });
+    }
     return clean;
   };
 
   if (malakWb && (malakWb._matrix || malakWb.Sheets["ادارة"] || malakWb.SheetNames.length === 1)) {
     const adminRows = sheetToObjects(malakWb, "ادارة");
     for (const row of adminRows) {
-      if (row["فرع"]) branchName = `فرع اتصالات ${String(row["فرع"]).trim()}`;
-      const jobTitle = String(row["الوظيفة"] || "").trim();
+      const brVal = getRowCol(row, ["فرع", "الفرع"]);
+      if (brVal) branchName = `فرع اتصالات ${brVal}`;
+      const jobTitle = getRowCol(row, ["الوظيفة", "المسمى الوظيفي"]);
       if (!jobTitle) continue;
-      const d1 = addUnit("إدارة", row["ادارة"]);
-      const d2 = row["دائرة"] ? addUnit("دائرة", row["دائرة"], d1) : d1;
-      const d3 = row["شعبة/مركز"] ? addUnit("شعبة", row["شعبة/مركز"], d2) : d2;
-      const d4 = row["فريق"] ? addUnit("فريق", row["فريق"], d3) : d3;
-      const target = d4 || d3 || d2 || d1;
+
+      const colAdmin = getRowCol(row, ["ادارة", "إدارة", "الادارة"]);
+      const colDept = getRowCol(row, ["دائرة", "الدائرة"]);
+      const colDiv = getRowCol(row, ["شعبة/مركز", "شعبة / مركز", "الشعبة/المركز", "الشعبة", "شعبة"]);
+      const colTeam = getRowCol(row, ["فريق", "الفريق"]);
+      const isMechanicsDiv = normalizeArabic(colDiv).includes("الاليات")
+        || normalizeArabic(colTeam).includes("التنظيم والترسيم")
+        || normalizeArabic(colTeam).includes("الصيانه والمراب والمحروقات");
+
+      let target = "";
+      if (isMechanicsDiv) {
+        const directorName = normalizeArabic(colAdmin).includes("مدير") ? colAdmin : "مدير الفرع";
+        const d1 = addUnit("إدارة", directorName, "");
+        const divName = colDiv || "شعبة الآليات";
+        const d3 = addUnit("شعبة", divName, d1);
+        const d4 = colTeam ? addUnit("فريق", colTeam, d3) : d3;
+        target = d4 || d3 || d1;
+      } else {
+        const d1 = addUnit("إدارة", colAdmin, "");
+        const d2 = colDept ? addUnit("دائرة", colDept, d1) : d1;
+        const d3 = colDiv ? addUnit("شعبة", colDiv, d2) : d2;
+        const d4 = colTeam ? addUnit("فريق", colTeam, d3) : d3;
+        target = d4 || d3 || d2 || d1;
+      }
+
       if (target) {
         bundle.jobPositionsMalak.push({
           orgUnitName: target, jobTitle,
-          requiredCount: parseLocalizedNumber(row["الملاك العددي"]) || 0,
-          workLocationOverride: parseLocalizedNumber(row["تحديد مركز عمل"]) || 0,
-          jobLevel: parseLocalizedNumber(row["مستوى وظيفي حسب قرار مجلس إدارة رقم 63 لعام 2018"]) || null
+          requiredCount: parseLocalizedNumber(getRowCol(row, ["الملاك العددي", "الملاك"])) || 0,
+          workLocationOverride: parseLocalizedNumber(getRowCol(row, ["تحديد مركز عمل"])) || 0,
+          jobLevel: parseLocalizedNumber(getRowCol(row, ["مستوى وظيفي حسب قرار مجلس إدارة رقم 63 لعام 2018", "المستوى الوظيفي"])) || null
         });
       }
     }
@@ -893,23 +1158,22 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
 
   if (empWb) {
     const eRows = sheetToObjects(empWb, "ورقة2");
-    const unitLookup = new Map(bundle.orgUnits.map((u) => [normalizeArabic(u.name), u.name]));
     for (const r of eRows) {
-      const centralId = String(r["الرقم المركزي"] || "").trim();
-      const fullName = String(r["الاسم"] || "").trim();
+      const centralId = getRowCol(r, ["الرقم المركزي", "الرقم الذاتي", "رقم مركزي"]);
+      const fullName = getRowCol(r, ["الاسم", "الاسم الثلاثي", "اسم العامل", "اسم الموظف"]);
       if (!centralId || !fullName) continue;
-      const dept = String(r["الدائرة"] || "").trim(), sub = String(r["الشعبة او المركز"] || "").trim(), jobTitle = String(r["الوظيفة"] || "").trim();
+      const dept = getRowCol(r, ["الدائرة", "دائرة", "الادارة", "إدارة"]);
+      const sub = getRowCol(r, ["الشعبة او المركز", "الشعبة أو المركز", "الشعبة/المركز", "الشعبة", "شعبة", "المركز"]);
+      const team = getRowCol(r, ["الفريق", "فريق", "اسم الفريق", "القسم", "الوحدة"]);
+      const jobTitle = getRowCol(r, ["الوظيفة", "المسمى الوظيفي", "الصفة الوظيفية"]);
+      const contractType = getRowCol(r, ["نوع العامل", "نوع العقد", "التثبيت"]);
       const matchedCenter = sub ? centerSectorMap.get(normalizeCenterFuzzyKey(sub)) : null;
       let orgUnitName = null;
       if (!matchedCenter) {
-        const subClean = sub.replace(/^شعبة\s+/g, "").trim();
-        const deptClean = dept.replace(/^دائرة\s+/g, "").replace(/^الدائرة\s+/g, "").trim();
-        orgUnitName = unitLookup.get(normalizeArabic(sub)) || unitLookup.get(normalizeArabic(subClean))
-          || unitLookup.get(normalizeArabic(dept)) || unitLookup.get(normalizeArabic(deptClean))
-          || findBestOrgMatch(dept, sub, jobTitle, bundle.orgUnits);
+        orgUnitName = findOrgUnitForEmployee(dept, sub, team, jobTitle, bundle, addUnit);
       }
       bundle.employees.push({
-        centralId, fullName, contractType: String(r["نوع العامل"] || "").trim(),
+        centralId, fullName, contractType,
         assignmentScope: matchedCenter ? "مركز" : "إدارة الفرع",
         orgUnitName, centerName: matchedCenter ? matchedCenter.name : null, jobTitle, status: "على رأس عمله"
       });
@@ -923,6 +1187,9 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
 function findBestOrgMatch(dept, sub, jobTitle, orgUnits) {
   const hay = normalizeArabic(`${dept} ${sub} ${jobTitle}`);
   for (const u of orgUnits) { const k = normalizeArabic(u.name); if (k.length > 2 && hay.includes(k)) return u.name; }
+  if (hay.includes("اليات") || hay.includes("ترسيم") || hay.includes("مراب") || hay.includes("محروقات")) {
+    return orgUnits.find((u) => normalizeArabic(u.name).includes("اليات"))?.name || null;
+  }
   if (hay.includes("قانون")) return orgUnits.find((u) => normalizeArabic(u.name).includes("قانون"))?.name || null;
   if (hay.includes("مال") || hay.includes("مشتريات")) return orgUnits.find((u) => normalizeArabic(u.name).includes("مال"))?.name || null;
   if (hay.includes("تنفيذ") || hay.includes("دراسات")) return orgUnits.find((u) => normalizeArabic(u.name).includes("تنفيذ"))?.name || null;
@@ -935,14 +1202,15 @@ function findBestOrgMatch(dept, sub, jobTitle, orgUnits) {
    7. الواجهات التفاعلية
    ============================================================================ */
 async function renderView(entry) {
-  updateNavUI(entry);
   const root = document.getElementById("appRoot");
   const snap = await loadSnapshot();
   state.cache = snap;
+  updateNavUI(entry);
 
   if (state.mapInstance) { state.mapInstance.remove(); state.mapInstance = null; }
   const titles = {
     "dashboard":"لوحة الإحصائيات العامة", "organization":"هيكلية الفرع والإدارة",
+    "org-detail":"ملف الوحدة الإدارية 360°",
     "sectors":"القطاعات والمراكز والدمج", "center-detail":"ملف المركز 360°",
     "map":"الخريطة التفاعلية والإحداثيات", "employees":"إدارة الموظفين",
     "balancer":"محرك موازنة الكادر الذكي", "data-hub":"مركز البيانات والمزامنة السحابية"
@@ -951,12 +1219,36 @@ async function renderView(entry) {
 
   if (entry.view === "dashboard") renderDashboard(root, snap);
   else if (entry.view === "organization") renderOrganization(root, snap);
+  else if (entry.view === "org-detail") renderOrgDetail(root, snap, entry.params.id);
   else if (entry.view === "sectors") renderSectors(root, snap, entry.params);
   else if (entry.view === "center-detail") renderCenterDetail(root, snap, entry.params.id);
   else if (entry.view === "map") renderMapPage(root, snap, entry.params);
   else if (entry.view === "employees") renderEmployees(root, snap, entry.params);
   else if (entry.view === "balancer") renderBalancer(root, snap);
   else if (entry.view === "data-hub") renderDataHub(root, snap);
+}
+
+function toggleDashSection(key) {
+  state.dashOpenSections[key] = !state.dashOpenSections[key];
+  const body = document.getElementById(`dashBody_${key}`);
+  const chev = document.getElementById(`dashChev_${key}`);
+  const isOpen = Boolean(state.dashOpenSections[key]);
+  if (body) body.style.display = isOpen ? "block" : "none";
+  if (chev) chev.textContent = isOpen ? "▾" : "◂";
+}
+
+function toggleAllDashSections() {
+  const keys = ["sectors", "contracts", "deficit", "surplus"];
+  const anyClosed = keys.some((k) => !state.dashOpenSections[k]);
+  keys.forEach((k) => {
+    state.dashOpenSections[k] = anyClosed;
+    const body = document.getElementById(`dashBody_${k}`);
+    const chev = document.getElementById(`dashChev_${k}`);
+    if (body) body.style.display = anyClosed ? "block" : "none";
+    if (chev) chev.textContent = anyClosed ? "▾" : "◂";
+  });
+  const btn = document.getElementById("dashToggleAllBtn");
+  if (btn) btn.textContent = anyClosed ? "طي الكل" : "فتح الكل";
 }
 
 function renderDashboard(root, snap) {
@@ -1006,6 +1298,12 @@ function renderDashboard(root, snap) {
   const topSurplus = [...activeCenters].filter((c) => c.vacant < 0).sort((a, b) => a.vacant - b.vacant).slice(0, 5);
   const alertsCount = activeCenters.filter((c) => c.alerts.length > 0).length;
 
+  const isSecOpen = Boolean(state.dashOpenSections.sectors);
+  const isConOpen = Boolean(state.dashOpenSections.contracts);
+  const isDefOpen = Boolean(state.dashOpenSections.deficit);
+  const isSurOpen = Boolean(state.dashOpenSections.surplus);
+  const anyOpen = isSecOpen || isConOpen || isDefOpen || isSurOpen;
+
   root.innerHTML = `
     ${authBanner}
     <div class="search-box">
@@ -1030,33 +1328,70 @@ function renderDashboard(root, snap) {
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="card">
-        <h3 style="margin:0 0 10px; font-size:14px;">نسبة الإشغال حسب القطاعات (%)</h3>
+    <div class="flex-between" style="margin:6px 2px 8px;">
+      <span style="font-size:12px; font-weight:800; color:var(--muted);">📑 التقارير والتفاصيل</span>
+      <button id="dashToggleAllBtn" class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="toggleAllDashSections()">${anyOpen ? "طي الكل" : "فتح الكل"}</button>
+    </div>
+
+    <div class="tree-node">
+      <div class="tree-head" role="button" tabindex="0" onclick="toggleDashSection('sectors')">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="dashChev_sectors" class="tree-chevron">${isSecOpen ? "▾" : "◂"}</span>
+          <span style="font-weight:800; font-size:13px;">📊 نسبة الإشغال حسب القطاعات (%)</span>
+        </div>
+        <span class="badge badge-blue">${sectorStats.length} قطاعات</span>
+      </div>
+      <div id="dashBody_sectors" class="tree-body" style="display:${isSecOpen ? "block" : "none"};">
         ${sectorStats.map((s) => `
           <div style="margin-bottom:9px;">
             <div class="flex-between" style="font-size:12px;"><span><b>قطاع ${s.sectorNumber}</b> (${s.occ}/${s.req})</span><b>${s.rate}%</b></div>
             <div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(s.rate,100)}%; background:${s.colorCode};"></div></div>
-          </div>`).join("")}
+          </div>`).join("") || '<small style="color:var(--muted);">لا توجد قطاعات</small>'}
       </div>
-      <div class="card">
-        <h3 style="margin:0 0 10px; font-size:14px;">توزيع العاملين حسب نوع العقد</h3>
+    </div>
+
+    <div class="tree-node">
+      <div class="tree-head" role="button" tabindex="0" onclick="toggleDashSection('contracts')">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="dashChev_contracts" class="tree-chevron">${isConOpen ? "▾" : "◂"}</span>
+          <span style="font-weight:800; font-size:13px;">📝 توزيع العاملين حسب نوع العقد</span>
+        </div>
+        <span class="badge badge-blue">${snap.employees.length} موظف</span>
+      </div>
+      <div id="dashBody_contracts" class="tree-body" style="display:${isConOpen ? "block" : "none"};">
         ${Array.from(contractMap.entries()).map(([k, v]) => {
           const pct = Math.round((v / (snap.employees.length || 1)) * 100);
           return `<div style="margin-bottom:9px;">
             <div class="flex-between" style="font-size:12px;"><span>${esc(k)}</span><b>${v} (${pct}%)</b></div>
             <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%; background:#0B5ED7;"></div></div>
           </div>`;
-        }).join("")}
+        }).join("") || '<small style="color:var(--muted);">لا يوجد موظفون</small>'}
       </div>
     </div>
 
-    <div class="grid-2">
-      <div class="card"><h3 style="margin:0 0 8px; font-size:14px;">أعلى 5 مراكز عجزاً</h3>
-        ${topDeficit.map((c) => `<div class="search-item" style="background:#FFF5F5; margin-bottom:6px;" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span><b>${esc(c.name)}</b> <small>(${c.occupied}/${c.required})</small></span><span class="badge badge-red">عجز ${c.vacant}</span></div>`).join("") || '<small>لا يوجد</small>'}
+    <div class="tree-node">
+      <div class="tree-head" role="button" tabindex="0" onclick="toggleDashSection('deficit')">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="dashChev_deficit" class="tree-chevron">${isDefOpen ? "▾" : "◂"}</span>
+          <span style="font-weight:800; font-size:13px;">🔻 أعلى 5 مراكز عجزاً</span>
+        </div>
+        <span class="badge badge-red">${topDeficit.length} مراكز</span>
       </div>
-      <div class="card"><h3 style="margin:0 0 8px; font-size:14px;">أعلى 5 مراكز فائضاً</h3>
-        ${topSurplus.map((c) => `<div class="search-item" style="background:#FAF5FF; margin-bottom:6px;" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span><b>${esc(c.name)}</b> <small>(${c.occupied}/${c.required})</small></span><span class="badge badge-purple">فائض ${Math.abs(c.vacant)}</span></div>`).join("") || '<small>لا يوجد</small>'}
+      <div id="dashBody_deficit" class="tree-body" style="display:${isDefOpen ? "block" : "none"};">
+        ${topDeficit.map((c) => `<div class="search-item" style="background:#FFF5F5; border:1px solid #FECACA; margin-bottom:6px;" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span><b>${esc(c.name)}</b> <small>(${c.occupied}/${c.required})</small></span><span class="badge badge-red">عجز ${c.vacant}</span></div>`).join("") || '<small style="color:var(--muted);">لا يوجد عجز</small>'}
+      </div>
+    </div>
+
+    <div class="tree-node">
+      <div class="tree-head" role="button" tabindex="0" onclick="toggleDashSection('surplus')">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="dashChev_surplus" class="tree-chevron">${isSurOpen ? "▾" : "◂"}</span>
+          <span style="font-weight:800; font-size:13px;">🔺 أعلى 5 مراكز فائضاً</span>
+        </div>
+        <span class="badge badge-purple">${topSurplus.length} مراكز</span>
+      </div>
+      <div id="dashBody_surplus" class="tree-body" style="display:${isSurOpen ? "block" : "none"};">
+        ${topSurplus.map((c) => `<div class="search-item" style="background:#FAF5FF; border:1px solid #E9D5FF; margin-bottom:6px;" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span><b>${esc(c.name)}</b> <small>(${c.occupied}/${c.required})</small></span><span class="badge badge-purple">فائض ${Math.abs(c.vacant)}</span></div>`).join("") || '<small style="color:var(--muted);">لا يوجد فائض</small>'}
       </div>
     </div>
   `;
@@ -1076,72 +1411,1293 @@ function runGlobalSearch(q) {
   const box = document.getElementById("globalSearchResults");
   const term = q.trim();
   if (!term) { box.style.display = "none"; return; }
+  const normTerm = normalizeArabic(term);
   const { centers, employees, orgUnits } = state.cache;
   const html = [
-    ...centers.filter((c) => c.name.includes(term)).slice(0,5).map((c) => `<div class="search-item" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span>🏢 <b>${esc(c.name)}</b></span><small>${c.occupied}/${c.required}</small></div>`),
-    ...employees.filter((e) => e.fullName.includes(term) || e.centralId.includes(term)).slice(0,6).map((e) => `<div class="search-item" onclick="navigate('employees',{q:'${esc(e.centralId)}'})"><span>👤 ${esc(e.fullName)} (${esc(e.centralId)})</span><small>${esc(e.jobTitle)}</small></div>`),
-    ...orgUnits.filter((u) => u.name.includes(term)).slice(0,4).map((u) => `<div class="search-item" onclick="navigate('organization')"><span>🏛️ ${esc(u.unitType)}: ${esc(u.name)}</span><small>${u.occupied}/${u.required}</small></div>`)
+    ...centers.filter((c) => c.name.includes(term) || normalizeArabic(c.name).includes(normTerm)).slice(0,5).map((c) => `<div class="search-item" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span>🏢 <b>${esc(c.name)}</b></span><small>${c.occupied}/${c.required}</small></div>`),
+    ...employees.filter((e) => e.fullName.includes(term) || normalizeArabic(e.fullName).includes(normTerm) || e.centralId.includes(term)).slice(0,6).map((e) => `<div class="search-item" onclick="navigate('employees',{q:'${esc(e.centralId)}'})"><span>👤 ${esc(e.fullName)} (${esc(e.centralId)})</span><small>${esc(e.jobTitle)}</small></div>`),
+    ...orgUnits.filter((u) => u.name.includes(term) || normalizeArabic(u.name).includes(normTerm)).slice(0,4).map((u) => `<div class="search-item" onclick="navigate('org-detail',{id:'${esc(u.id)}'})"><span>🏛️ ${esc(u.unitType)}: ${esc(u.name)}</span><small>${u.occupied}/${u.required}</small></div>`)
   ].join("");
   box.innerHTML = html || '<div style="padding:10px; font-size:12px; color:var(--muted);">لا توجد نتائج</div>';
   box.style.display = "block";
 }
 
+function formatOrgUnitOptionLabel(u, unitMap) {
+  const p = u.parentId && unitMap ? unitMap.get(u.parentId) : null;
+  return `${u.unitType}: ${u.name}${p ? ` (${p.name})` : ""}`;
+}
+
+let orgFilterState = { unitType: "all", onlyDeficit: false };
+
+function toggleOrgAccordion(topId) {
+  state.orgExpanded[topId] = !state.orgExpanded[topId];
+  const body = document.getElementById(`orgBody_${topId}`);
+  const chev = document.getElementById(`orgChev_${topId}`);
+  const isOpen = Boolean(state.orgExpanded[topId]);
+  if (body) body.style.display = isOpen ? "block" : "none";
+  if (chev) chev.textContent = isOpen ? "▾" : "◂";
+}
+
+function toggleAllOrgAccordions(topIds) {
+  const anyClosed = topIds.some((id) => !state.orgExpanded[id]);
+  topIds.forEach((id) => {
+    state.orgExpanded[id] = anyClosed;
+    const body = document.getElementById(`orgBody_${id}`);
+    const chev = document.getElementById(`orgChev_${id}`);
+    if (body) body.style.display = anyClosed ? "block" : "none";
+    if (chev) chev.textContent = anyClosed ? "▾" : "◂";
+  });
+  const btn = document.getElementById("orgToggleAllBtn");
+  if (btn) btn.textContent = anyClosed ? "طي الكل" : "فتح الكل";
+}
+
 function renderOrganization(root, snap) {
   const branch = snap.branches[0];
-  const topUnits = snap.orgUnits.filter((u) => !u.parentId);
   const activeCentersCount = snap.centers.filter((c) => !c.isMerged).length;
+  const unitMap = new Map(snap.orgUnits.map((u) => [u.id, u]));
+  const topUnits = snap.orgUnits.filter((u) => !u.parentId || !unitMap.has(u.parentId));
 
-  function buildNode(u) {
-    const children = snap.orgUnits.filter((c) => c.parentId === u.id);
-    const badge = u.vacant < 0 ? `<span class="badge badge-purple">فائض ${Math.abs(u.vacant)}</span>`
-      : u.vacant > 0 ? `<span class="badge badge-red">شاغر ${u.vacant}</span>` : `<span class="badge badge-green">مكتمل</span>`;
+  const unitTypes = ["إدارة", "دائرة", "شعبة", "فريق"];
+  snap.orgUnits.forEach((u) => {
+    if (u.unitType && !unitTypes.includes(u.unitType)) unitTypes.push(u.unitType);
+  });
+
+  const visibleTopIds = [];
+  const cardsHtml = topUnits.map((top) => {
+    const descUnits = top.descendantIds.map((id) => unitMap.get(id)).filter(Boolean);
+    const filteredDesc = descUnits.filter((d) => {
+      if (orgFilterState.unitType !== "all" && d.unitType !== orgFilterState.unitType) return false;
+      if (orgFilterState.onlyDeficit && d.vacant <= 0) return false;
+      return true;
+    });
+
+    const topMatchesType = orgFilterState.unitType === "all" || top.unitType === orgFilterState.unitType;
+    const topMatchesDeficit = !orgFilterState.onlyDeficit || top.vacant > 0;
+    if (!filteredDesc.length && !(topMatchesType && topMatchesDeficit)) return "";
+
+    visibleTopIds.push(top.id);
+    const topBadge = getOccBadge(top.rate, top.vacant);
+    const isExpanded = Boolean(state.orgExpanded[top.id]);
+
     return `
       <div class="tree-node">
-        <button class="tree-head" onclick="const b=this.nextElementSibling; b.style.display=b.style.display==='none'?'block':'none';">
-          <div><span class="badge badge-blue">${esc(u.unitType)}</span> <b>${esc(u.name)}</b></div>
-          <div style="display:flex; gap:6px; align-items:center;"><small>ملاك <b>${u.required}</b> | مشغول <b>${u.occupied}</b></small> ${badge}</div>
-        </button>
-        <div class="tree-body" style="display:none;">
-          ${u.malakItems.map((m) => `
-            <div class="flex-between" style="background:#fff; padding:7px 10px; border-radius:10px; margin-top:6px; font-size:12px; border:1px solid var(--border);">
-              <span>${esc(m.jobTitle)} ${m.jobLevel ? `<small>(مستوى ${m.jobLevel})</small>` : ""}</span>
-              <div>ملاك: <b>${m.requiredCount}</b> ${canEdit() ? `<button class="btn btn-light" style="padding:3px 7px; font-size:11px;" onclick="editAdminMalak('${esc(m.id)}', ${m.requiredCount})">تعديل</button>` : ""}</div>
-            </div>`).join("")}
-          ${u.employees.length ? `<div style="font-size:11px; font-weight:700; color:var(--muted); margin:8px 0 4px;">الموظفون (${u.employees.length}):</div>` : ""}
-          ${u.employees.map((e) => `
-            <div class="flex-between" style="background:#fff; padding:6px 10px; border-radius:8px; margin-bottom:4px; font-size:12px;">
-              <span>${esc(e.fullName)} <small style="color:var(--muted);">(${esc(e.centralId)})</small></span>
-              <div style="display:flex; gap:6px; align-items:center;"><small>${esc(e.jobTitle)}</small>${canEdit() ? `<button class="btn btn-light" style="padding:2px 8px; font-size:11px;" onclick="openTransferModal('${esc(e.id)}')">نقل</button>` : ""}</div>
-            </div>`).join("")}
-          <div style="margin-top:8px;">${children.map(buildNode).join("")}</div>
+        <div class="tree-head" role="button" tabindex="0" onclick="toggleOrgAccordion('${esc(top.id)}')">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="orgChev_${esc(top.id)}" class="tree-chevron">${isExpanded ? "▾" : "◂"}</span>
+            <span style="width:10px; height:10px; border-radius:50%; background:#0F4C81; display:inline-block;"></span>
+            <span class="badge badge-blue">${esc(top.unitType)}</span>
+            <a style="font-weight:800; font-size:14px; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(top.id)}'})">${esc(top.name)}</a>
+            <small style="color:var(--muted);">(${descUnits.length} تابعة)</small>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <span class="badge ${topBadge.cls}">إشغال ${top.occupied}/${top.required} (${top.rate}%)</span>
+            ${canEdit() ? `
+              <button class="btn btn-green" style="padding:4px 8px; font-size:11px;" title="إضافة وحدة فرعية" onclick="event.stopPropagation(); openOrgUnitModal(null,'${esc(top.id)}')">➕ وحدة فرعية</button>
+              <button class="btn btn-amber" style="padding:4px 8px; font-size:11px;" title="تعديل الوحدة / تغيير التبعية" onclick="event.stopPropagation(); openOrgUnitModal('${esc(top.id)}')">✏️ تعديل / تبعية</button>
+            ` : ""}
+          </div>
+        </div>
+
+        <div id="orgBody_${esc(top.id)}" class="tree-body" style="display:${isExpanded ? "block" : "none"};">
+          <div class="flex-between" style="margin-bottom:10px; padding:8px 10px; background:#fff; border:1px solid var(--border); border-radius:10px; font-size:12px;">
+            <span>ملف الوحدة الأم المباشر: <b>${top.directOccupied}/${top.directRequired}</b> ${top.subOccupied > 0 || top.subRequired > 0 ? `• الوحدات التابعة: <b>${top.subOccupied}/${top.subRequired}</b>` : ""}</span>
+            <button class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="navigate('org-detail',{id:'${esc(top.id)}'})">فتح ملف 360° ⬅</button>
+          </div>
+
+          <div class="grid-2">
+            ${filteredDesc.length ? filteredDesc.map((u) => {
+              const b = getOccBadge(u.rate, u.vacant);
+              const parentUnit = u.parentId && u.parentId !== top.id ? unitMap.get(u.parentId) : null;
+              const statusText = u.vacant > 0 ? `شاغر ${u.vacant}` : u.vacant < 0 ? `فائض ${Math.abs(u.vacant)}` : "مكتمل";
+              return `
+                <div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer;" onclick="navigate('org-detail',{id:'${esc(u.id)}'})">
+                  <div class="flex-between">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      <span class="badge badge-blue" style="font-size:10px;">${esc(u.unitType)}</span>
+                      <a style="font-weight:800; font-size:13px; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(u.id)}'})">${esc(u.name)}</a>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span class="badge ${b.cls}">${u.occupied}/${u.required}</span>
+                      ${canEdit() ? `<button class="btn btn-light" style="padding:2px 6px; font-size:11px;" title="تعديل الوحدة / تغيير التبعية" onclick="event.stopPropagation(); openOrgUnitModal('${esc(u.id)}')">✏️</button>` : ""}
+                    </div>
+                  </div>
+                  ${parentUnit ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">يتبع: ${esc(parentUnit.unitType)} ${esc(parentUnit.name)}</div>` : ""}
+                  <div class="flex-between" style="margin-top:8px; font-size:11px; color:var(--muted);">
+                    <span>👤 مباشر: <b>${u.directOccupied}</b> • تابع: <b>${u.subOccupied}</b></span>
+                    <span style="font-weight:700; color:${b.color};">${statusText} (${u.rate}%)</span>
+                  </div>
+                </div>`;
+            }).join("") : `
+              <div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer;" onclick="navigate('org-detail',{id:'${esc(top.id)}'})">
+                <div class="flex-between">
+                  <span style="font-size:12px; font-weight:700; color:var(--primary-dark);">لا توجد وحدات فرعية — عرض ملف ${esc(top.name)}</span>
+                  <span class="badge ${topBadge.cls}">${top.directOccupied}/${top.directRequired}</span>
+                </div>
+              </div>
+            `}
+          </div>
         </div>
       </div>`;
-  }
+  }).join("");
+
+  const anyOrgOpen = visibleTopIds.some((id) => state.orgExpanded[id]);
 
   root.innerHTML = `
-    <div class="card" style="background:var(--primary-dark); color:#fff; display:flex; justify-content:space-between; align-items:center;">
+    <div class="card" style="background:var(--primary-dark); color:#fff; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div><div style="font-size:11px; opacity:.8;">الوحدة الأم</div><h2 style="margin:2px 0 0; font-size:16px;">${esc(branch?.name || "إدارة الفرع")}</h2></div>
-      <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="navigate('sectors')">المراكز (${activeCentersCount})</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, null)">➕ إضافة وحدة إدارية</button>` : ""}
+        <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="navigate('sectors')">المراكز (${activeCentersCount})</button>
+      </div>
     </div>
-    ${topUnits.map(buildNode).join("")}
+
+    <div class="card flex-between">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <select class="select" style="width:auto;" onchange="orgFilterState.unitType=this.value; renderCurrent();">
+          <option value="all" ${orgFilterState.unitType==="all"?"selected":""}>كل الوحدات (${snap.orgUnits.length})</option>
+          ${unitTypes.map((t) => `<option value="${esc(t)}" ${orgFilterState.unitType===t?"selected":""}>${esc(t)}</option>`).join("")}
+        </select>
+        <button class="btn ${orgFilterState.onlyDeficit?"btn-amber":"btn-light"}" onclick="orgFilterState.onlyDeficit=!orgFilterState.onlyDeficit; renderCurrent();">⚠️ شواغر / عجز</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:12px; color:var(--muted);">إجمالي الوحدات: <b>${snap.orgUnits.length}</b></span>
+        ${visibleTopIds.length ? `<button id="orgToggleAllBtn" class="btn btn-light" style="padding:5px 10px; font-size:11px;" onclick='toggleAllOrgAccordions(${JSON.stringify(visibleTopIds)})'>${anyOrgOpen ? "طي الكل" : "فتح الكل"}</button>` : ""}
+      </div>
+    </div>
+
+    ${cardsHtml || '<div class="card" style="text-align:center; color:var(--muted);">لا توجد وحدات إدارية مطابقة للتصفية الحالية.</div>'}
   `;
 }
 
-async function editAdminMalak(malakId, current) {
-  const next = prompt("أدخل رقم الملاك العددي الجديد:", current);
-  if (next === null || isNaN(Number(next))) return;
-  const item = (await dbApi.getAll("job_positions_malak")).find((x) => x.id === malakId);
-  if (item) {
-    await dbApi.put("job_positions_malak", { ...item, requiredCount: Number(next) });
-    await logAudit("JobPositionMalak", malakId, "UPDATE", { requiredCount: current }, { requiredCount: Number(next) });
-    renderCurrent();
+function openOrgUnitModal(unitId = null, defaultParentId = null) {
+  const snap = state.cache;
+  const unitMap = new Map((snap.orgUnits || []).map((x) => [x.id, x]));
+  const existing = unitId ? unitMap.get(unitId) : null;
+  const branches = snap.branches || [];
+
+  const forbiddenIds = new Set();
+  if (existing) {
+    forbiddenIds.add(existing.id);
+    (existing.descendantIds || []).forEach((id) => forbiddenIds.add(id));
+  }
+
+  const candidateParents = [...(snap.orgUnits || [])]
+    .filter((u) => !forbiddenIds.has(u.id))
+    .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+
+  let selectedParentId = existing ? (existing.parentId || "") : (defaultParentId || "");
+  if (selectedParentId && forbiddenIds.has(selectedParentId)) selectedParentId = "";
+
+  let defaultType = "شعبة";
+  if (existing) {
+    defaultType = existing.unitType || "شعبة";
+  } else if (selectedParentId && unitMap.has(selectedParentId)) {
+    const pType = unitMap.get(selectedParentId).unitType;
+    if (pType === "إدارة") defaultType = "دائرة";
+    else if (pType === "دائرة") defaultType = "شعبة";
+    else if (pType === "شعبة") defaultType = "فريق";
+    else defaultType = "فريق";
+  } else {
+    defaultType = "إدارة";
+  }
+
+  const knownTypes = ["إدارة", "دائرة", "شعبة", "فريق"];
+  if (defaultType && !knownTypes.includes(defaultType)) knownTypes.push(defaultType);
+
+  const selectedBranchId = existing?.branchId || branches[0]?.id || "br_MAIN";
+
+  openModal(`
+    <h3 style="margin:0 0 12px; font-size:15px;">
+      ${existing ? `✏️ تعديل الوحدة / تغيير التبعية: ${esc(existing.name)}` : "➕ إضافة وحدة إدارية / فرعية جديدة"}
+    </h3>
+
+    <div class="form-group">
+      <label class="form-label">اسم الوحدة الإدارية</label>
+      <input id="ouName" class="input" value="${esc(existing?.name || "")}" placeholder="مثال: مدير الفرع / شعبة الآليات / فريق التنظيم والترسيم" />
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">نوع الوحدة</label>
+        <select id="ouType" class="select">
+          ${knownTypes.map((t) => `<option value="${esc(t)}" ${t === defaultType ? "selected" : ""}>${esc(t)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">الفرع</label>
+        <select id="ouBranch" class="select">
+          ${branches.length
+            ? branches.map((b) => `<option value="${esc(b.id)}" ${b.id === selectedBranchId ? "selected" : ""}>${esc(b.name)}</option>`).join("")
+            : `<option value="br_MAIN">فرع الاتصالات</option>`}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">التبعية (الوحدة الأم المباشرة)</label>
+      <select id="ouParent" class="select">
+        <option value="" ${!selectedParentId ? "selected" : ""}>— بدون (وحدة أم رئيسية / الإدارة العليا) —</option>
+        ${candidateParents.map((p) => `<option value="${esc(p.id)}" ${p.id === selectedParentId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(p, unitMap))}</option>`).join("")}
+      </select>
+      ${existing && (existing.descendantIds || []).length ? `<small style="color:var(--muted); display:block; margin-top:4px;">تم استبعاد هذه الوحدة والوحدات التابعة لها (${existing.descendantIds.length}) تلقائياً لمنع الحلقات الدائرية.</small>` : ""}
+    </div>
+
+    <div class="flex-between" style="margin-top:14px;">
+      <div>
+        ${existing ? `<button type="button" class="btn btn-red" onclick="deleteOrgUnit('${esc(existing.id)}')">🗑️ حذف الوحدة</button>` : ""}
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-light" onclick="closeModal()">إلغاء</button>
+        <button type="button" class="btn btn-primary" onclick="saveOrgUnitModal('${esc(existing?.id || "")}')">💾 حفظ التغييرات</button>
+      </div>
+    </div>
+  `);
+}
+
+async function saveOrgUnitModal(unitId = "") {
+  const name = (document.getElementById("ouName")?.value || "").trim();
+  const unitType = (document.getElementById("ouType")?.value || "شعبة").trim();
+  const branchId = document.getElementById("ouBranch")?.value || "br_MAIN";
+  const newParentId = document.getElementById("ouParent")?.value || null;
+
+  if (!name) {
+    alert("يرجى إدخال اسم الوحدة الإدارية.");
+    return;
+  }
+
+  const snap = state.cache;
+  if (unitId) {
+    const existing = (snap.orgUnits || []).find((u) => u.id === unitId);
+    if (!existing) return;
+
+    const forbiddenIds = new Set([existing.id, ...(existing.descendantIds || [])]);
+    if (newParentId && forbiddenIds.has(newParentId)) {
+      alert("لا يمكن ربط الوحدة بنفسها أو بأحد فروعها (منع الحلقة الدائرية).");
+      return;
+    }
+
+    const oldClean = { id: existing.id, branchId: existing.branchId, parentId: existing.parentId || null, unitType: existing.unitType, name: existing.name };
+    const updated = { id: existing.id, branchId, parentId: newParentId, unitType, name };
+    await dbApi.put("org_units", updated);
+    await logAudit("OrgUnit", updated.id, "UPDATE", oldClean, updated);
+    if (newParentId) state.orgExpanded[newParentId] = true;
+    state.orgSaveBanner = `تم تحديث الوحدة "${name}" وتبعيتها الإدارية ومزامنة البيانات.`;
+  } else {
+    const created = { id: makeId("org"), branchId, parentId: newParentId, unitType, name };
+    await dbApi.put("org_units", created);
+    await logAudit("OrgUnit", created.id, "CREATE", null, created);
+    if (newParentId) state.orgExpanded[newParentId] = true;
+    state.orgSaveBanner = `تمت إضافة الوحدة "${name}" بنجاح.`;
+  }
+
+  closeModal();
+  await renderCurrent();
+}
+
+async function deleteOrgUnit(unitId) {
+  const snap = state.cache;
+  const u = (snap.orgUnits || []).find((x) => x.id === unitId);
+  if (!u) return;
+
+  if ((u.childIds || []).length > 0) {
+    alert("لا يمكن حذف هذه الوحدة لأنها تحتوي على وحدات فرعية تابعة. يرجى نقل أو حذف الوحدات الفرعية أولاً.");
+    return;
+  }
+  if ((u.employees || []).length > 0 || (u.malakItems || []).length > 0) {
+    alert("لا يمكن حذف هذه الوحدة لوجود موظفين أو بنود ملاك مرتبطة بها مباشرة. يرجى نقلهم أولاً.");
+    return;
+  }
+  if (!confirm(`تأكيد حذف الوحدة الإدارية "${u.name}"؟`)) return;
+
+  const oldClean = { id: u.id, branchId: u.branchId, parentId: u.parentId || null, unitType: u.unitType, name: u.name };
+  await dbApi.remove("org_units", u.id);
+  await logAudit("OrgUnit", u.id, "DELETE", oldClean, null);
+  closeModal();
+
+  const currentEntry = state.history[state.historyIndex];
+  if (currentEntry && currentEntry.view === "org-detail" && currentEntry.params?.id === u.id) {
+    if (u.parentId) navigate("org-detail", { id: u.parentId });
+    else navigate("organization");
+  } else {
+    await renderCurrent();
   }
 }
 
+function computeDirectJobRows(unit) {
+  const usedEmpIds = new Set();
+  const titleRemaining = new Map();
+  unit.malakItems.forEach((m) => {
+    const k = normalizeArabic(m.jobTitle);
+    titleRemaining.set(k, (titleRemaining.get(k) || 0) + 1);
+  });
+
+  const rows = unit.malakItems.map((m) => {
+    const normTitle = normalizeArabic(m.jobTitle);
+    const leftForTitle = titleRemaining.get(normTitle) || 1;
+    titleRemaining.set(normTitle, leftForTitle - 1);
+
+    const matching = unit.employees.filter((e) => !usedEmpIds.has(e.id) && normalizeArabic(e.jobTitle) === normTitle);
+    const take = leftForTitle > 1 && m.requiredCount > 0 ? matching.slice(0, Number(m.requiredCount)) : matching;
+    take.forEach((e) => usedEmpIds.add(e.id));
+    return { ...m, emps: take, occ: take.length };
+  });
+
+  const leftovers = unit.employees.filter((e) => !usedEmpIds.has(e.id));
+  const extraByTitle = new Map();
+  leftovers.forEach((e) => {
+    const t = e.jobTitle || "غير محدد";
+    if (!extraByTitle.has(t)) extraByTitle.set(t, []);
+    extraByTitle.get(t).push(e);
+  });
+  extraByTitle.forEach((emps, title) => {
+    rows.push({
+      id: null,
+      orgUnitId: unit.id,
+      jobTitle: title,
+      requiredCount: 0,
+      workLocationOverride: 0,
+      jobLevel: null,
+      emps,
+      occ: emps.length,
+      isExtra: true
+    });
+  });
+  return rows;
+}
+
+function pickOrgLeadership(unit, directRows = []) {
+  const isLeaderTitle = (t) => {
+    const n = normalizeArabic(t || "");
+    return n.includes("مدير") || n.includes("رئيس") || n.includes("مشرف") || n.includes("مسؤول");
+  };
+
+  if (!unit.malakItems.length) {
+    const leadEmps = unit.employees.filter((e) => isLeaderTitle(e.jobTitle));
+    const title = leadEmps[0] ? leadEmps[0].jobTitle : (unit.unitType === "فريق" ? "رئيس فريق" : `رئيس ${unit.unitType}`);
+    const holder = leadEmps.length === 1
+      ? leadEmps[0].fullName
+      : leadEmps.length > 1
+        ? `${leadEmps[0].fullName} (+${leadEmps.length - 1})`
+        : "شاغر";
+    const matchedRow = directRows.find((r) => normalizeArabic(r.jobTitle) === normalizeArabic(title)) || null;
+    return { title, holder, emps: leadEmps, matchedRow };
+  }
+
+  const sorted = [...unit.malakItems].sort((a, b) => {
+    const score = (m) => {
+      let s = Number(m.jobLevel) || 0;
+      if (m.jobTitle.includes("مدير")) s += 100;
+      else if (m.jobTitle.includes("رئيس دائرة")) s += 80;
+      else if (m.jobTitle.includes("رئيس شعبة")) s += 60;
+      else if (m.jobTitle.includes("رئيس فريق")) s += 40;
+      else if (m.jobTitle.includes("رئيس")) s += 30;
+      return s;
+    };
+    return score(b) - score(a);
+  });
+  const leadMalak = sorted[0];
+  const matchedRow = directRows.find((r) => r.id === leadMalak.id)
+    || directRows.find((r) => normalizeArabic(r.jobTitle) === normalizeArabic(leadMalak.jobTitle))
+    || null;
+  let matchEmps = unit.employees.filter((e) => normalizeArabic(e.jobTitle) === normalizeArabic(leadMalak.jobTitle));
+  if (!matchEmps.length) matchEmps = unit.employees.filter((e) => isLeaderTitle(e.jobTitle));
+  const holder = matchEmps.length === 1
+    ? matchEmps[0].fullName
+    : matchEmps.length > 1
+      ? `${matchEmps[0].fullName} (+${matchEmps.length - 1})`
+      : "شاغر";
+  return {
+    title: leadMalak.jobTitle,
+    holder,
+    emps: matchEmps,
+    matchedRow
+  };
+}
+
+function handleOrgSlotClick(rowKey) {
+  const row = state.orgMalakRows[rowKey];
+  if (!row) return;
+  const emps = row.emps || [];
+  if (emps.length === 1) {
+    navigate("employees", { q: emps[0].centralId });
+    return;
+  }
+  if (emps.length > 1) {
+    openSlotEmployeesModal("org", rowKey, "name");
+    return;
+  }
+  if (canEdit()) {
+    openAdminMalakModal(rowKey);
+  } else {
+    openSlotEmployeesModal("org", rowKey, "name");
+  }
+}
+
+function handleCenterSlotClick(rowKey) {
+  const row = state.centerMalakRows[rowKey];
+  if (!row) return;
+  const emps = row.emps || [];
+  if (emps.length === 1) {
+    navigate("employees", { q: emps[0].centralId });
+    return;
+  }
+  if (emps.length > 1) {
+    openSlotEmployeesModal("center", rowKey, "name");
+    return;
+  }
+  if (canEdit()) {
+    openCenterMalakModal(rowKey);
+  } else {
+    openSlotEmployeesModal("center", rowKey, "name");
+  }
+}
+
+function openSlotEmployeesModal(kind, rowKey, sortBy = "name") {
+  const row = kind === "org" ? state.orgMalakRows[rowKey] : state.centerMalakRows[rowKey];
+  if (!row) return;
+
+  const title = kind === "org"
+    ? (row.jobTitle || "وظيفة")
+    : getJobTitleForCenterQuota(row.roleCategory, row.roleSpecialty);
+  const req = Number(row.requiredCount) || 0;
+  const rawEmps = [...(row.emps || [])];
+
+  rawEmps.sort((a, b) => {
+    if (sortBy === "id") {
+      return String(a.centralId || "").localeCompare(String(b.centralId || ""), "en", { numeric: true });
+    }
+    const cmp = String(a.fullName || "").localeCompare(String(b.fullName || ""), "ar");
+    return cmp !== 0 ? cmp : String(a.centralId || "").localeCompare(String(b.centralId || ""), "en", { numeric: true });
+  });
+
+  const occ = rawEmps.length;
+  const ovr = kind === "org" ? (Number(row.workLocationOverride) || 0) : 0;
+  const vac = req - occ - ovr;
+  const statusBadge = vac > 0
+    ? `<span class="badge badge-red">شاغر ${vac}</span>`
+    : vac < 0
+      ? `<span class="badge badge-purple">فائض ${Math.abs(vac)}</span>`
+      : `<span class="badge badge-green">مكتمل</span>`;
+
+  const editAction = kind === "org"
+    ? `openAdminMalakModal('${esc(rowKey)}')`
+    : `openCenterMalakModal('${esc(rowKey)}')`;
+
+  openModal(`
+    <div class="flex-between" style="margin-bottom:10px;">
+      <div>
+        <h3 style="margin:0; font-size:15px;">👥 ${esc(title)}</h3>
+        <small style="color:var(--muted);">المشغول: <b>${occ}</b> / الملاك: <b>${req}</b></small>
+      </div>
+      ${statusBadge}
+    </div>
+
+    ${rawEmps.length > 1 ? `
+      <div class="flex-between" style="margin-bottom:10px; padding:6px 10px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px;">
+        <span style="font-size:11px; color:var(--muted); font-weight:700;">ترتيب العرض (${rawEmps.length} موظفين):</span>
+        <div style="display:flex; gap:5px;">
+          <button type="button" class="btn ${sortBy === "name" ? "btn-primary" : "btn-light"}" style="padding:4px 9px; font-size:11px;" onclick="openSlotEmployeesModal('${esc(kind)}','${esc(rowKey)}','name')">حسب الاسم</button>
+          <button type="button" class="btn ${sortBy === "id" ? "btn-primary" : "btn-light"}" style="padding:4px 9px; font-size:11px;" onclick="openSlotEmployeesModal('${esc(kind)}','${esc(rowKey)}','id')">حسب الرقم المركزي</button>
+        </div>
+      </div>
+    ` : ""}
+
+    <div style="max-height:52vh; overflow-y:auto; margin-bottom:12px;">
+      ${rawEmps.length ? rawEmps.map((e, idx) => `
+        <div class="slot-emp-item">
+          <div style="display:flex; align-items:flex-start; gap:9px; min-width:0; flex:1;">
+            <span class="slot-emp-num">${idx + 1}</span>
+            <div style="min-width:0;">
+              <a style="font-weight:800; font-size:13px; color:var(--primary-dark); display:block;"
+                 onclick="closeModal(); navigate('employees',{q:'${esc(e.centralId)}'})">
+                ${esc(e.fullName)}
+              </a>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+                مركزي: <b style="color:var(--primary);">#${esc(e.centralId)}</b> • ${esc(e.jobTitle)}
+              </div>
+              <div style="font-size:10px; color:var(--muted); margin-top:1px;">${esc(e.contractType)}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button type="button" class="btn btn-primary" style="padding:5px 9px; font-size:11px;" onclick="closeModal(); navigate('employees',{q:'${esc(e.centralId)}'})">👤 عرض</button>
+            ${canEdit() ? `<button type="button" class="btn btn-light" style="padding:5px 9px; font-size:11px;" onclick="closeModal(); openTransferModal('${esc(e.id)}')">نقل</button>` : ""}
+          </div>
+        </div>
+      `).join("") : `
+        <div style="text-align:center; padding:18px; background:#FFF5F5; border:1px solid #FECACA; border-radius:12px; color:#991B1B; font-size:13px; font-weight:700;">
+          هذا البند شاغر حالياً (${occ}/${req}) ولا يشغله أي موظف.
+        </div>
+      `}
+    </div>
+
+    <div class="flex-between">
+      <button type="button" class="btn btn-light" onclick="closeModal()">إغلاق</button>
+      ${canEdit() ? `<button type="button" class="btn ${vac > 0 ? "btn-green" : "btn-amber"}" onclick="${editAction}">${vac > 0 ? "➕ ربط موظف / تعديل البند" : "✏️ تعديل البند والموظفين"}</button>` : ""}
+    </div>
+  `);
+}
+
+function renderOrgDetail(root, snap, orgId) {
+  const u = snap.orgUnits.find((x) => x.id === orgId);
+  if (!u) { root.innerHTML = `<div class="card">الوحدة الإدارية غير موجودة.</div>`; return; }
+
+  const unitMap = new Map(snap.orgUnits.map((x) => [x.id, x]));
+  const parent = u.parentId ? unitMap.get(u.parentId) : null;
+  const branch = snap.branches.find((b) => b.id === u.branchId) || snap.branches[0];
+  const children = u.childIds.map((id) => unitMap.get(id)).filter(Boolean);
+  const descendants = u.descendantIds.map((id) => unitMap.get(id)).filter(Boolean);
+  const badge = getOccBadge(u.rate, u.vacant);
+  const directRows = computeDirectJobRows(u);
+  const lead = pickOrgLeadership(u, directRows);
+  const descendantRows = descendants.flatMap((d) => computeDirectJobRows(d).map((r) => ({ ...r, unit: d })));
+
+  state.orgMalakRows = {};
+  let rowSeq = 0;
+  const registerOrgRow = (rowObj) => {
+    const key = `mr_${rowSeq++}`;
+    state.orgMalakRows[key] = rowObj;
+    return key;
+  };
+
+  const directRowsWithKeys = directRows.map((r) => ({ ...r, _rowKey: registerOrgRow(r) }));
+  const descendantRowsWithKeys = descendantRows.map((r) => ({ ...r, _rowKey: registerOrgRow(r) }));
+  const childRowsMap = new Map();
+  children.forEach((ch) => {
+    const chRows = computeDirectJobRows(ch).map((r) => ({ ...r, _rowKey: registerOrgRow(r) }));
+    childRowsMap.set(ch.id, chRows);
+  });
+
+  let leadRowKey = null;
+  if (lead.matchedRow) {
+    const found = directRowsWithKeys.find((r) => r.id === lead.matchedRow.id && normalizeArabic(r.jobTitle) === normalizeArabic(lead.matchedRow.jobTitle));
+    if (found) leadRowKey = found._rowKey;
+  }
+  if (!leadRowKey) {
+    leadRowKey = registerOrgRow({
+      id: null,
+      orgUnitId: u.id,
+      jobTitle: lead.title,
+      requiredCount: lead.emps.length ? lead.emps.length : 1,
+      workLocationOverride: 0,
+      jobLevel: null,
+      emps: lead.emps,
+      occ: lead.emps.length,
+      isExtra: false,
+      isNew: true,
+      allowLink: true
+    });
+  }
+
+  const renderMalakTableRow = (r, includeUnitCol = false) => {
+    const rowKey = r._rowKey;
+    const req = Number(r.requiredCount) || 0;
+    const ovr = Number(r.workLocationOverride) || 0;
+    const occ = r.occ;
+    const vac = req - occ - ovr;
+    const st = vac > 0 ? `<span class="badge badge-red">شاغر ${vac}</span>`
+      : vac < 0 ? `<span class="badge badge-purple">فائض ${Math.abs(vac)}</span>`
+      : `<span class="badge badge-green">مكتمل</span>`;
+    return `<tr class="slot-clickable" title="اضغط لعرض الموظفين أو إدارة الشاغر" onclick="handleOrgSlotClick('${rowKey}')">
+      ${includeUnitCol ? `<td><a style="font-weight:700; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(r.unit.id)}'})">${esc(r.unit.name)}</a><br><small style="color:var(--muted);">${esc(r.unit.unitType)}</small></td>` : ""}
+      <td><b>${esc(r.jobTitle)}</b>${r.isExtra ? ` <span class="badge badge-purple" style="font-size:10px;">بدون بند ملاك</span>` : ""}</td>
+      <td>${r.jobLevel ? esc(r.jobLevel) : "—"}</td>
+      <td>${ovr}</td>
+      <td>${req}</td>
+      <td><b style="color:var(--primary);">${occ}</b></td>
+      <td>${st}</td>
+      ${canEdit() ? `<td class="no-print"><button class="btn btn-light" style="padding:3px 8px;" title="تعديل السطر والموظفين" onclick="event.stopPropagation(); openAdminMalakModal('${rowKey}')">✏️</button></td>` : ""}
+    </tr>`;
+  };
+
+  const saveBannerHtml = state.orgSaveBanner ? `
+    <div class="card flex-between no-print" style="background:#DCFCE7; border-color:#86EFAC; color:#166534;">
+      <div style="font-size:12px; font-weight:700;">✅ ${esc(state.orgSaveBanner)}</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-primary" style="padding:5px 10px;" onclick="exportUnifiedExcel()">⬇️ تصدير Excel المحدث</button>
+        <button class="btn btn-dark" style="padding:5px 10px;" onclick="exportUnifiedJson()">⬇️ JSON</button>
+        <button class="btn btn-light" style="padding:5px 10px;" onclick="state.orgSaveBanner=''; renderCurrent();">✕</button>
+      </div>
+    </div>` : "";
+
+  root.innerHTML = `
+    ${saveBannerHtml}
+    <div class="card">
+      <div class="flex-between">
+        <div>
+          <span class="badge badge-blue">${esc(u.unitType)}</span>
+          <h2 style="margin:6px 0 2px; font-size:18px;">${esc(u.name)}</h2>
+          <small style="color:var(--muted);">
+            ${parent ? `تتبع لـ: <a style="color:var(--primary); font-weight:700;" onclick="navigate('org-detail',{id:'${esc(parent.id)}'})">${esc(parent.unitType)}: ${esc(parent.name)}</a>` : `${esc(branch?.name || "إدارة الفرع")} • وحدة أم رئيسية`}
+          </small>
+        </div>
+        <span class="badge ${badge.cls}">${badge.text}</span>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="flex-between" style="font-size:12px;">
+          <span>المشغول: <b>${u.occupied}</b> / <b>${u.required}</b> ${u.subOccupied > 0 || u.subRequired > 0 ? `<small style="color:var(--muted);">(مباشر ${u.directOccupied}/${u.directRequired} • تابع ${u.subOccupied}/${u.subRequired})</small>` : ""}</span>
+          <span>${u.vacant >= 0 ? `شاغر: ${u.vacant}` : `فائض: ${Math.abs(u.vacant)}`}</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(u.rate,100)}%; background:${badge.color};"></div></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;" class="no-print">
+        ${parent ? `<button class="btn btn-primary" style="flex:1;" onclick="navigate('org-detail', { id:'${esc(parent.id)}' })">🏛️ الوحدة الأم: ${esc(parent.name)}</button>` : `<button class="btn btn-primary" style="flex:1;" onclick="navigate('organization')">🏛️ كل الوحدات الإدارية</button>`}
+        ${canEdit() ? `<button class="btn btn-amber" onclick="openOrgUnitModal('${esc(u.id)}')">✏️ تعديل الوحدة / تغيير التبعية</button>` : ""}
+        ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, '${esc(u.id)}')">➕ إضافة وحدة فرعية</button>` : ""}
+        <button class="btn btn-light" onclick="window.print()">🖨️ طباعة / PDF</button>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button class="tab-btn ${state.orgTab==="org"?"active":""}" onclick="state.orgTab='org'; renderCurrent();">الهيكل التنظيمي</button>
+      <button class="tab-btn ${state.orgTab==="malak"?"active":""}" onclick="state.orgTab='malak'; renderCurrent();">جدول الملاك</button>
+      <button class="tab-btn ${state.orgTab==="emps"?"active":""}" onclick="state.orgTab='emps'; renderCurrent();">الموظفون (${u.allEmployees.length})</button>
+    </div>
+
+    ${state.orgTab === "org" ? `<div class="card">
+      <div class="slot-clickable"
+           style="max-width:290px; margin:0 auto 14px; text-align:center; padding:10px; border:2px solid var(--primary); border-radius:14px; background:#EFF6FF;"
+           title="اضغط لعرض المسؤول أو إدارة الشاغر"
+           onclick="handleOrgSlotClick('${leadRowKey}')">
+        <div style="font-size:11px; color:var(--primary); font-weight:700;">${esc(u.unitType)}: ${esc(u.name)}</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px;">${esc(lead.title)}</div>
+        <div style="font-size:14px; font-weight:800; margin-top:2px;">${esc(lead.holder)}</div>
+      </div>
+
+      ${children.length ? `
+        <div class="${children.length === 2 ? "grid-2" : "grid-3"}">
+          ${children.map((ch) => {
+            const cb = getOccBadge(ch.rate, ch.vacant);
+            const chRows = childRowsMap.get(ch.id) || [];
+            return `
+              <div style="border:1px solid var(--border); border-radius:14px; padding:10px; background:#FAFBFD; cursor:pointer;" onclick="navigate('org-detail',{id:'${esc(ch.id)}'})">
+                <div class="flex-between" style="border-bottom:1px solid var(--border); padding-bottom:6px; margin-bottom:8px;">
+                  <div>
+                    <span class="badge badge-blue" style="font-size:10px;">${esc(ch.unitType)}</span>
+                    <div style="font-size:13px; font-weight:800; color:var(--primary-dark); margin-top:3px;">${esc(ch.name)}</div>
+                  </div>
+                  <span class="badge ${cb.cls}">${ch.occupied}/${ch.required}</span>
+                </div>
+                ${chRows.length ? chRows.map((r) => `
+                  <div class="flex-between slot-clickable"
+                       style="background:#fff; padding:6px 8px; border-radius:8px; margin-bottom:5px; font-size:12px;"
+                       title="اضغط لعرض الموظفين أو إدارة الشاغر"
+                       onclick="event.stopPropagation(); handleOrgSlotClick('${r._rowKey}')">
+                    <span>${esc(r.jobTitle)}</span>
+                    <span class="badge ${r.occ >= r.requiredCount ? "badge-green" : "badge-red"}">${r.occ}/${r.requiredCount}</span>
+                  </div>`).join("") : `<div style="font-size:11px; color:var(--muted); padding:4px 0;">لا توجد وظائف مباشرة</div>`}
+                ${ch.childIds.length ? `<div style="font-size:11px; color:var(--primary); font-weight:700; margin-top:6px;">+ ${ch.childIds.length} وحدات فرعية تابعة (${ch.subOccupied}/${ch.subRequired})</div>` : ""}
+              </div>`;
+          }).join("")}
+        </div>
+        ${directRowsWithKeys.length ? `
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+            <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px;">الوظائف المباشرة في (${esc(u.name)}) (${u.directOccupied}/${u.directRequired}):</div>
+            <div class="grid-2">
+              ${directRowsWithKeys.map((r) => `
+                <div class="flex-between slot-clickable"
+                     style="background:#FAFBFD; border:1px solid var(--border); padding:8px 10px; border-radius:10px; font-size:12px;"
+                     title="اضغط لعرض الموظفين أو إدارة الشاغر"
+                     onclick="event.stopPropagation(); handleOrgSlotClick('${r._rowKey}')">
+                  <div>
+                    <b>${esc(r.jobTitle)}</b>
+                    ${r.emps.length ? `<div style="font-size:11px; color:var(--muted);">${r.emps.map((e) => `<a style="color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('employees',{q:'${esc(e.centralId)}'})">${esc(e.fullName)}</a>`).join("، ")}</div>` : ""}
+                  </div>
+                  <span class="badge ${r.occ >= r.requiredCount ? "badge-green" : "badge-red"}">${r.occ}/${r.requiredCount}</span>
+                </div>`).join("")}
+            </div>
+          </div>` : ""}
+      ` : `
+        <div class="${directRowsWithKeys.length === 2 ? "grid-2" : "grid-3"}">
+          ${directRowsWithKeys.length ? directRowsWithKeys.map((r) => `
+            <div style="border:1px solid var(--border); border-radius:14px; padding:10px; background:#FAFBFD;">
+              <div class="flex-between slot-clickable"
+                   style="border-bottom:1px solid var(--border); padding:4px 6px 6px; border-radius:8px; margin-bottom:8px;"
+                   title="اضغط لعرض الموظفين بالترتيب أو إدارة الشاغر"
+                   onclick="event.stopPropagation(); handleOrgSlotClick('${r._rowKey}')">
+                <div>
+                  <div style="font-size:12px; font-weight:800;">${esc(r.jobTitle)}</div>
+                  ${r.jobLevel ? `<small style="color:var(--muted);">مستوى ${esc(r.jobLevel)}</small>` : ""}
+                </div>
+                <span class="badge ${r.occ >= r.requiredCount ? "badge-green" : "badge-red"}">${r.occ}/${r.requiredCount}</span>
+              </div>
+              ${r.emps.length ? r.emps.map((e) => `
+                <div class="slot-clickable"
+                     style="background:#fff; padding:6px 8px; border-radius:8px; margin-bottom:5px; font-size:12px;"
+                     onclick="event.stopPropagation(); navigate('employees',{q:'${esc(e.centralId)}'})">
+                  <b>${esc(e.fullName)}</b> <small style="color:var(--muted);">(#${esc(e.centralId)})</small>
+                </div>`).join("") : `
+                <div class="slot-clickable"
+                     style="background:#FFF5F5; color:#991B1B; padding:6px 8px; border-radius:8px; font-size:11px; font-weight:700;"
+                     onclick="event.stopPropagation(); handleOrgSlotClick('${r._rowKey}')">
+                  شاغر (${r.requiredCount})
+                </div>`}
+            </div>`).join("") : '<div style="font-size:12px; color:var(--muted);">لا توجد وظائف مسجلة في هذه الوحدة.</div>'}
+        </div>
+      `}
+    </div>` : ""}
+
+    ${state.orgTab === "malak" ? `
+      <div class="card" style="overflow-x:auto;">
+        <div class="flex-between" style="margin-bottom:8px;">
+          <h3 style="margin:0; font-size:14px;">ملاك الوحدة المباشر (${u.directOccupied}/${u.directRequired})</h3>
+          ${canEdit() ? `<button class="btn btn-primary no-print" style="padding:5px 10px;" onclick="openNewAdminMalakModal('${esc(u.id)}')">➕ إضافة بند ملاك</button>` : ""}
+        </div>
+        <table>
+          <thead><tr><th>المسمى الوظيفي</th><th>المستوى الوظيفي</th><th>تحديد مركز عمل</th><th>الملاك</th><th>المشغول</th><th>الحالة</th>${canEdit()?"<th class='no-print'>تعديل</th>":""}</tr></thead>
+          <tbody>
+            ${directRowsWithKeys.length ? directRowsWithKeys.map((r) => renderMalakTableRow(r, false)).join("") : `<tr><td colspan="${canEdit()?7:6}" style="text-align:center; color:var(--muted);">لا توجد بنود ملاك مباشرة لهذه الوحدة.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      ${descendants.length ? `
+        <div class="card" style="overflow-x:auto;">
+          <h3 style="margin:0 0 8px; font-size:14px;">ملاك الوحدات التابعة (${descendants.length} وحدة • ${u.subOccupied}/${u.subRequired})</h3>
+          <table>
+            <thead><tr><th>الوحدة التابعة</th><th>المسمى الوظيفي</th><th>المستوى الوظيفي</th><th>تحديد مركز عمل</th><th>الملاك</th><th>المشغول</th><th>الحالة</th>${canEdit()?"<th class='no-print'>تعديل</th>":""}</tr></thead>
+            <tbody>
+              ${descendantRowsWithKeys.length ? descendantRowsWithKeys.map((r) => renderMalakTableRow(r, true)).join("") : `<tr><td colspan="${canEdit()?8:7}" style="text-align:center; color:var(--muted);">لا توجد بنود ملاك في الوحدات التابعة.</td></tr>`}
+            </tbody>
+          </table>
+        </div>` : ""}
+    ` : ""}
+
+    ${state.orgTab === "emps" ? `<div>
+      ${u.allEmployees.map((e) => `<div class="card flex-between" style="margin-bottom:8px;">
+        <div>
+          <div style="font-weight:800; font-size:13px;">
+            <a style="color:var(--primary-dark);" onclick="navigate('employees',{q:'${esc(e.centralId)}'})">${esc(e.fullName)}</a>
+            ${!e.isDirect
+              ? `<a class="badge badge-blue" style="margin-right:6px; font-size:10px;" onclick="navigate('org-detail',{id:'${esc(e.unitId)}'})">${esc(e.unitType)}: ${esc(e.unitName)}</a>`
+              : `<span class="badge badge-green" style="margin-right:6px; font-size:10px;">مباشر</span>`}
+          </div>
+          <small style="color:var(--muted);">مركزي: <b>${esc(e.centralId)}</b> • ${esc(e.jobTitle)} • ${esc(e.contractType)}</small>
+        </div>
+        ${canEdit() ? `<button class="btn btn-light" onclick="openTransferModal('${esc(e.id)}')">نقل</button>` : ""}
+      </div>`).join("") || '<div class="card">لا يوجد موظفون في هذه الوحدة أو الوحدات التابعة لها.</div>'}
+    </div>` : ""}
+  `;
+}
+
+function openNewAdminMalakModal(orgUnitId) {
+  state.orgMalakRows["__new__"] = {
+    id: null,
+    orgUnitId,
+    jobTitle: "",
+    requiredCount: 1,
+    workLocationOverride: 0,
+    jobLevel: "",
+    emps: [],
+    occ: 0,
+    isExtra: false,
+    isNew: true
+  };
+  openAdminMalakModal("__new__");
+}
+
+function openAdminMalakModal(rowKey, feedbackMsg = "") {
+  const row = state.orgMalakRows[rowKey];
+  if (!row) return;
+  const snap = state.cache;
+  const unitMap = new Map((snap.orgUnits || []).map((x) => [x.id, x]));
+  const orgUnits = [...(snap.orgUnits || [])].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  const centers = [...(snap.centers || [])].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+
+  const modalTitle = row.isNew && !row.allowLink
+    ? "➕ إضافة بند ملاك جديد للوحدة"
+    : row.isExtra
+      ? `✏️ إدارة صف الفائض (${esc(row.jobTitle)})`
+      : `✏️ تعديل سطر الملاك والموظفين (${esc(row.jobTitle)})`;
+
+  const emps = row.emps || [];
+
+  openModal(`
+    <h3 style="margin:0 0 10px; font-size:15px;">${modalTitle}</h3>
+    ${feedbackMsg ? `<div style="background:#DCFCE7; color:#166534; padding:8px 10px; border-radius:10px; font-size:12px; font-weight:700; margin-bottom:10px;">✅ ${esc(feedbackMsg)}</div>` : ""}
+
+    <div class="modal-section">
+      <div class="modal-section-title">
+        <span>📋 أولاً: بيانات الملاك (جدول الملاك)</span>
+        ${row.id ? `<button type="button" class="btn btn-red" style="padding:4px 9px; font-size:11px;" onclick="deleteAdminMalak('${esc(rowKey)}')">🗑️ حذف بند الملاك</button>` : ""}
+      </div>
+
+      ${row.isExtra ? `
+        <label style="display:flex; align-items:center; gap:8px; background:#F3E8FF; color:#6B21A8; padding:8px 10px; border-radius:10px; font-size:12px; font-weight:700; margin-bottom:10px; cursor:pointer;">
+          <input type="checkbox" id="amCreateMalak" onchange="toggleAmMalakFields(this.checked)" />
+          <span>إنشاء وحفظ بند ملاك جديد لهذا الصف في جدول الملاك (اختياري)</span>
+        </label>
+      ` : ""}
+
+      <div id="amMalakFieldsWrap" style="${row.isExtra ? "opacity:.6;" : ""}">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">الوحدة الإدارية</label>
+            <select id="amOrgUnit" class="select" onchange="autoCheckCreateMalak()">
+              ${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id === row.orgUnitId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">المسمى الوظيفي</label>
+            <input id="amJobTitle" class="input" value="${esc(row.jobTitle)}" placeholder="مثال: رئيس شعبة / فني شبكات" />
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">المستوى الوظيفي</label>
+            <input id="amJobLevel" type="number" class="input" value="${row.jobLevel ?? ""}" placeholder="—" oninput="autoCheckCreateMalak()" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">تحديد مركز عمل</label>
+            <input id="amOverride" type="number" min="0" class="input" value="${Number(row.workLocationOverride) || 0}" oninput="autoCheckCreateMalak()" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">الملاك العددي</label>
+            <input id="amRequired" type="number" min="0" class="input" value="${Number(row.requiredCount) || 0}" oninput="autoCheckCreateMalak()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${(!row.isNew || row.allowLink) ? `
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>👥 ثانياً: الموظفون المرتبطون بهذا السطر (${emps.length})</span>
+          ${emps.length ? `
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button type="button" class="btn btn-light" style="padding:3px 8px; font-size:11px;" onclick="toggleAllAmEmps(true)">تحديد الكل</button>
+              <button type="button" class="btn btn-light" style="padding:3px 8px; font-size:11px;" onclick="toggleAllAmEmps(false)">إلغاء</button>
+              <span id="amSelCount" class="badge badge-blue">المحدد: 0</span>
+            </div>` : ""}
+        </div>
+
+        <div style="background:#fff; border:1px dashed var(--primary); border-radius:12px; padding:10px; margin-bottom:10px;">
+          <div style="font-size:11px; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">
+            🔍 ربط موظف حالي بهذا الشاغر (ابحث بالاسم أو الرقم المركزي):
+          </div>
+          <input id="amSearchEmpInput" class="input" placeholder="اكتب اسم الموظف أو الرقم المركزي..." oninput="searchEmpsForMalakRow('${esc(rowKey)}', this.value)" />
+          <div id="amSearchEmpResults" style="margin-top:6px; max-height:175px; overflow-y:auto;"></div>
+        </div>
+
+        ${emps.length ? `
+          <div class="emp-check-list">
+            ${emps.map((e) => `
+              <label class="emp-check-row">
+                <input type="checkbox" class="am-emp-cb" value="${esc(e.id)}" onchange="updateAmSelCount()" />
+                <div style="flex:1;">
+                  <div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div>
+                  <div style="font-size:11px; color:var(--muted);">${esc(e.jobTitle)} • ${esc(e.contractType)}</div>
+                </div>
+              </label>
+            `).join("")}
+          </div>
+
+          <div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px;">
+            <div style="font-size:11px; font-weight:800; color:var(--muted); margin-bottom:8px;">تعديل / نقل الموظفين المحددين إلى مكانهم الصحيح:</div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">نطاق العمل المستهدف</label>
+                <select id="amEmpScope" class="select" onchange="toggleAmEmpTargetScope(this.value)">
+                  <option value="إدارة الفرع" selected>إدارة الفرع (وحدة/شعبة/فريق)</option>
+                  <option value="مركز">مركز اتصالات</option>
+                </select>
+              </div>
+              <div id="amEmpUnitWrap" class="form-group">
+                <label class="form-label">الوحدة الإدارية المستهدفة</label>
+                <select id="amEmpUnit" class="select">
+                  ${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id === row.orgUnitId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}
+                </select>
+              </div>
+              <div id="amEmpCenterWrap" class="form-group" style="display:none;">
+                <label class="form-label">المركز المستهدف</label>
+                <select id="amEmpCenter" class="select">
+                  ${centers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">المسمى الوظيفي الجديد للمحددين (اختياري)</label>
+              <div style="display:flex; gap:6px;">
+                <input id="amEmpJobTitle" class="input" placeholder="اتركه فارغاً للإبقاء على المسمى الحالي" />
+                <button type="button" class="btn btn-light" style="white-space:nowrap;" onclick="copyMalakTitleToEmp()">نسخ مسمى الملاك</button>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label">سبب النقل / التعديل (اختياري)</label>
+              <input id="amEmpReason" class="input" placeholder="مثال: فرز وتصحيح المسمى من دعم إلى الملاك الفعلي" />
+            </div>
+
+            <button type="button" class="btn btn-amber" style="width:100%;" onclick="applyAmBulkEmployees('${esc(rowKey)}', false)">⚡ تطبيق النقل/التعديل على المحددين (مع البقاء بالنافذة)</button>
+          </div>
+        ` : `<div style="font-size:12px; color:var(--muted);">لا يوجد موظفون مرتبطون بهذا السطر حالياً.</div>`}
+      </div>
+    ` : ""}
+
+    <div class="flex-between" style="padding:8px 10px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+      <span style="font-size:11px; color:var(--muted); font-weight:700;">⬇️ تنزيل نسخة محدثة من الملفات:</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="exportUnifiedExcel()">Excel موحّد</button>
+        <button type="button" class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="exportUnifiedJson()">JSON</button>
+      </div>
+    </div>
+
+    <div class="flex-between">
+      <button type="button" class="btn btn-light" onclick="closeModal()">إغلاق</button>
+      <button type="button" class="btn btn-primary" onclick="saveAdminMalakModal('${esc(rowKey)}')">💾 حفظ التعديلات وإغلاق</button>
+    </div>
+  `);
+}
+
+function toggleAmMalakFields(enabled) {
+  const wrap = document.getElementById("amMalakFieldsWrap");
+  if (wrap) wrap.style.opacity = enabled ? "1" : ".6";
+}
+
+function autoCheckCreateMalak() {
+  const cb = document.getElementById("amCreateMalak");
+  if (cb && !cb.checked) {
+    cb.checked = true;
+    toggleAmMalakFields(true);
+  }
+}
+
+function toggleAllAmEmps(checked) {
+  document.querySelectorAll(".am-emp-cb").forEach((cb) => { cb.checked = checked; });
+  updateAmSelCount();
+}
+
+function updateAmSelCount() {
+  const el = document.getElementById("amSelCount");
+  if (!el) return;
+  const count = document.querySelectorAll(".am-emp-cb:checked").length;
+  el.textContent = `المحدد: ${count}`;
+}
+
+function toggleAmEmpTargetScope(val) {
+  const uWrap = document.getElementById("amEmpUnitWrap");
+  const cWrap = document.getElementById("amEmpCenterWrap");
+  if (uWrap) uWrap.style.display = val === "إدارة الفرع" ? "block" : "none";
+  if (cWrap) cWrap.style.display = val === "مركز" ? "block" : "none";
+}
+
+function copyMalakTitleToEmp() {
+  const mTitle = document.getElementById("amJobTitle")?.value?.trim() || "";
+  const eInput = document.getElementById("amEmpJobTitle");
+  if (eInput && mTitle) eInput.value = mTitle;
+}
+
+function searchEmpsForMalakRow(rowKey, query) {
+  const box = document.getElementById("amSearchEmpResults");
+  const row = state.orgMalakRows[rowKey];
+  if (!box || !row) return;
+
+  const term = String(query || "").trim();
+  if (!term) { box.innerHTML = ""; return; }
+
+  const normTerm = normalizeArabic(term);
+  const currentIds = new Set((row.emps || []).map((e) => e.id));
+  const centerMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
+  const unitMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
+
+  const matches = (state.cache.employees || []).filter((e) => {
+    if (currentIds.has(e.id)) return false;
+    return normalizeArabic(e.fullName).includes(normTerm) || String(e.centralId || "").includes(term);
+  }).slice(0, 12);
+
+  if (!matches.length) {
+    box.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:6px;">لا توجد نتائج مطابقة.</div>`;
+    return;
+  }
+
+  box.innerHTML = matches.map((e) => {
+    const loc = e.assignmentScope === "مركز"
+      ? (centerMap.get(e.centerId) || "مركز")
+      : (unitMap.get(e.orgUnitId) || "إدارة الفرع");
+    return `
+      <div class="flex-between" style="padding:7px 8px; border-bottom:1px solid #F1F5F9; font-size:12px; gap:8px;">
+        <div>
+          <div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div>
+          <div style="font-size:11px; color:var(--muted);">${esc(loc)} • ${esc(e.jobTitle)}</div>
+        </div>
+        <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:11px; white-space:nowrap;" onclick="linkEmployeeToMalakRow('${esc(rowKey)}', '${esc(e.id)}')">➕ ربط بالشاغر</button>
+      </div>`;
+  }).join("");
+}
+
+async function linkEmployeeToMalakRow(rowKey, empId) {
+  const row = state.orgMalakRows[rowKey];
+  if (!row) return;
+
+  const targetOrgId = document.getElementById("amOrgUnit")?.value || row.orgUnitId;
+  const targetJobTitle = (document.getElementById("amJobTitle")?.value || row.jobTitle || "").trim();
+  const reqCount = Number(document.getElementById("amRequired")?.value ?? row.requiredCount) || 0;
+
+  if (!targetOrgId || !targetJobTitle) {
+    alert("يرجى التأكد من تحديد الوحدة الإدارية والمسمى الوظيفي أولاً.");
+    return;
+  }
+
+  const currentCount = (row.emps || []).length;
+  if (reqCount > 0 && currentCount >= reqCount) {
+    if (!confirm(`هذا البند مكتمل حالياً (${currentCount}/${reqCount}). هل تريد ربط الموظف كفائض على هذا المسمى؟`)) return;
+  }
+
+  const allEmps = await dbApi.getAll("employees");
+  const emp = allEmps.find((x) => x.id === empId);
+  if (!emp) return;
+
+  const unitNameMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
+  const centerNameMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
+
+  const fromName = emp.assignmentScope === "مركز"
+    ? (centerNameMap.get(emp.centerId) || "مركز")
+    : (unitNameMap.get(emp.orgUnitId) || "إدارة الفرع");
+  const toName = unitNameMap.get(targetOrgId) || "إدارة الفرع";
+
+  const updatedEmp = {
+    ...emp,
+    assignmentScope: "إدارة الفرع",
+    orgUnitId: targetOrgId,
+    centerId: null,
+    jobTitle: targetJobTitle
+  };
+
+  await dbApi.put("employees", updatedEmp);
+  await dbApi.put("transfer_history", {
+    id: makeId("tr"),
+    employeeId: emp.id,
+    employeeName: emp.fullName,
+    fromLocation: fromName,
+    toLocation: toName,
+    oldJobTitle: emp.jobTitle,
+    newJobTitle: targetJobTitle,
+    reason: "ربط بشاغر من جدول الملاك",
+    createdAt: new Date().toISOString()
+  });
+  await logAudit("Employee", emp.centralId, "UPDATE", emp, updatedEmp);
+
+  row.emps = [...(row.emps || []), updatedEmp];
+  row.occ = row.emps.length;
+
+  await renderCurrent();
+  const refreshedKey = row.id
+    ? (Object.keys(state.orgMalakRows).find((k) => state.orgMalakRows[k]?.id === row.id) || rowKey)
+    : (Object.keys(state.orgMalakRows).find((k) => {
+        const r = state.orgMalakRows[k];
+        return r && !r.id && r.orgUnitId === targetOrgId && normalizeArabic(r.jobTitle) === normalizeArabic(targetJobTitle);
+      }) || rowKey);
+  if (!state.orgMalakRows[refreshedKey]) state.orgMalakRows[refreshedKey] = row;
+
+  openAdminMalakModal(refreshedKey, `تم ربط الموظف "${emp.fullName}" بهذا الشاغر ومزامنة البيانات.`);
+}
+
+async function applyAmBulkEmployees(rowKey, silentIfEmpty = false) {
+  const row = state.orgMalakRows[rowKey];
+  if (!row) return 0;
+
+  const selectedIds = Array.from(document.querySelectorAll(".am-emp-cb:checked")).map((cb) => cb.value);
+  if (!selectedIds.length) {
+    if (!silentIfEmpty) alert("يرجى تحديد موظف واحد على الأقل لتطبيق النقل أو التعديل.");
+    return 0;
+  }
+
+  const scope = document.getElementById("amEmpScope")?.value || "إدارة الفرع";
+  const newOrgId = scope === "إدارة الفرع" ? (document.getElementById("amEmpUnit")?.value || null) : null;
+  const newCenterId = scope === "مركز" ? (document.getElementById("amEmpCenter")?.value || null) : null;
+  const newJobInput = (document.getElementById("amEmpJobTitle")?.value || "").trim();
+  const reason = (document.getElementById("amEmpReason")?.value || "").trim() || "تعديل من جدول الملاك";
+
+  if (scope === "إدارة الفرع" && !newOrgId) { alert("يرجى اختيار الوحدة الإدارية المستهدفة."); return -1; }
+  if (scope === "مركز" && !newCenterId) { alert("يرجى اختيار المركز المستهدف."); return -1; }
+
+  const allEmps = await dbApi.getAll("employees");
+  const unitNameMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
+  const centerNameMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
+
+  let updatedCount = 0;
+  const movedOutIds = new Set();
+
+  for (const empId of selectedIds) {
+    const e = allEmps.find((x) => x.id === empId);
+    if (!e) continue;
+
+    const finalJob = newJobInput || e.jobTitle;
+    const isChanged = e.assignmentScope !== scope
+      || (e.orgUnitId || null) !== (newOrgId || null)
+      || (e.centerId || null) !== (newCenterId || null)
+      || e.jobTitle !== finalJob;
+
+    if (!isChanged) continue;
+
+    const fromName = e.assignmentScope === "مركز"
+      ? (centerNameMap.get(e.centerId) || "مركز")
+      : (unitNameMap.get(e.orgUnitId) || "إدارة الفرع");
+    const toName = scope === "مركز"
+      ? (centerNameMap.get(newCenterId) || "مركز")
+      : (unitNameMap.get(newOrgId) || "إدارة الفرع");
+
+    await dbApi.put("employees", {
+      ...e,
+      assignmentScope: scope,
+      orgUnitId: newOrgId,
+      centerId: newCenterId,
+      jobTitle: finalJob
+    });
+
+    await dbApi.put("transfer_history", {
+      id: makeId("tr"),
+      employeeId: e.id,
+      employeeName: e.fullName,
+      fromLocation: fromName,
+      toLocation: toName,
+      oldJobTitle: e.jobTitle,
+      newJobTitle: finalJob,
+      reason,
+      createdAt: new Date().toISOString()
+    });
+
+    updatedCount++;
+    if (scope !== "إدارة الفرع" || newOrgId !== row.orgUnitId || normalizeArabic(finalJob) !== normalizeArabic(row.jobTitle)) {
+      movedOutIds.add(e.id);
+    }
+  }
+
+  if (updatedCount > 0) {
+    await logAudit("Employee", `BATCH_${updatedCount}`, "UPDATE", null, {
+      updatedCount,
+      scope,
+      targetId: scope === "مركز" ? newCenterId : newOrgId,
+      newJobTitle: newJobInput || "(بدون تغيير)",
+      reason
+    });
+  } else if (!silentIfEmpty) {
+    alert("لم يتغير الموقع أو المسمى الوظيفي للموظفين المحددين.");
+    return 0;
+  }
+
+  if (!silentIfEmpty) {
+    row.emps = (row.emps || []).filter((e) => !movedOutIds.has(e.id));
+    row.occ = row.emps.length;
+    await renderCurrent();
+    state.orgMalakRows[rowKey] = row;
+    openAdminMalakModal(rowKey, `تم تحديث/نقل ${updatedCount} موظف وحفظ البيانات والمزامنة.`);
+  }
+  return updatedCount;
+}
+
+async function saveAdminMalakModal(rowKey) {
+  const row = state.orgMalakRows[rowKey];
+  if (!row) return;
+
+  const shouldSaveMalak = Boolean(row.id || row.isNew || document.getElementById("amCreateMalak")?.checked);
+  let malakSaved = false;
+
+  if (shouldSaveMalak) {
+    const orgUnitId = document.getElementById("amOrgUnit")?.value;
+    const jobTitle = (document.getElementById("amJobTitle")?.value || "").trim();
+    const rawLevel = document.getElementById("amJobLevel")?.value;
+    const jobLevel = rawLevel !== "" && rawLevel !== null && !isNaN(Number(rawLevel)) ? Number(rawLevel) : null;
+    const workLocationOverride = Number(document.getElementById("amOverride")?.value) || 0;
+    const requiredCount = Number(document.getElementById("amRequired")?.value) || 0;
+
+    if (!orgUnitId || !jobTitle) {
+      alert("يرجى اختيار الوحدة الإدارية وإدخال المسمى الوظيفي.");
+      return;
+    }
+
+    if (row.id) {
+      const existing = (await dbApi.getAll("job_positions_malak")).find((x) => x.id === row.id);
+      if (existing) {
+        const updated = {
+          ...existing,
+          orgUnitId,
+          jobTitle,
+          jobLevel,
+          workLocationOverride,
+          requiredCount
+        };
+        await dbApi.put("job_positions_malak", updated);
+        await logAudit("JobPositionMalak", row.id, "UPDATE", existing, updated);
+        malakSaved = true;
+      }
+    } else {
+      const created = {
+        id: makeId("jpm"),
+        orgUnitId,
+        jobTitle,
+        jobLevel,
+        workLocationOverride,
+        requiredCount
+      };
+      await dbApi.put("job_positions_malak", created);
+      await logAudit("JobPositionMalak", created.id, "CREATE", null, created);
+      malakSaved = true;
+    }
+  }
+
+  let empUpdated = 0;
+  if (!row.isNew || row.allowLink) {
+    const res = await applyAmBulkEmployees(rowKey, true);
+    if (res === -1) return;
+    empUpdated = res;
+  }
+
+  const msgs = [];
+  if (malakSaved) msgs.push("تم حفظ بيانات الملاك");
+  if (empUpdated > 0) msgs.push(`تم تعديل/نقل ${empUpdated} موظف`);
+  state.orgSaveBanner = msgs.length ? `${msgs.join(" و")} وتحديث قاعدة البيانات.` : "";
+
+  closeModal();
+  await renderCurrent();
+}
+
+async function deleteAdminMalak(rowKey) {
+  const row = state.orgMalakRows[rowKey];
+  if (!row || !row.id) return;
+  if (!confirm(`تأكيد حذف بند الملاك "${row.jobTitle}"؟\n(لن يتم حذف الموظفين التابعين له، وسيظهرون كفائض حتى نقلهم أو تعديلهم)`)) return;
+
+  await dbApi.remove("job_positions_malak", row.id);
+  await logAudit("JobPositionMalak", row.id, "DELETE", {
+    orgUnitId: row.orgUnitId,
+    jobTitle: row.jobTitle,
+    requiredCount: row.requiredCount
+  }, null);
+  state.orgSaveBanner = `تم حذف بند الملاك (${row.jobTitle}).`;
+  closeModal();
+  await renderCurrent();
+}
+
 let sectorFilterState = { sector: "all", coords: "all", mergeMode: false, selectedMerge: [], onlyAlerts: false };
+
+function toggleSectorAccordion(secId) {
+  state.sectorExpanded[secId] = !state.sectorExpanded[secId];
+  const body = document.getElementById(`secBody_${secId}`);
+  const chev = document.getElementById(`secChev_${secId}`);
+  const isOpen = Boolean(state.sectorExpanded[secId]);
+  if (body) body.style.display = isOpen ? "block" : "none";
+  if (chev) chev.textContent = isOpen ? "▾" : "◂";
+}
+
+function toggleAllSectorAccordions(secIds) {
+  const anyClosed = secIds.some((id) => !state.sectorExpanded[id]);
+  secIds.forEach((id) => {
+    state.sectorExpanded[id] = anyClosed;
+    const body = document.getElementById(`secBody_${id}`);
+    const chev = document.getElementById(`secChev_${id}`);
+    if (body) body.style.display = anyClosed ? "block" : "none";
+    if (chev) chev.textContent = anyClosed ? "▾" : "◂";
+  });
+  const btn = document.getElementById("secToggleAllBtn");
+  if (btn) btn.textContent = anyClosed ? "طي الكل" : "فتح الكل";
+}
+
 function renderSectors(root, snap, params = {}) {
   if (params.onlyAlerts) sectorFilterState.onlyAlerts = true;
   const visibleSectors = sectorFilterState.sector === "all" ? snap.sectors : snap.sectors.filter((s) => String(s.sectorNumber) === sectorFilterState.sector);
+  const visibleSecIds = visibleSectors.map((s) => s.id);
+  const anySecOpen = visibleSecIds.some((id) => state.sectorExpanded[id]);
+  const totalActiveCenters = snap.centers.filter((c) => !c.isMerged).length;
 
   root.innerHTML = `
     <div class="card flex-between">
@@ -1157,7 +2713,11 @@ function renderSectors(root, snap, params = {}) {
         </select>
         <button class="btn ${sectorFilterState.onlyAlerts?"btn-amber":"btn-light"}" onclick="sectorFilterState.onlyAlerts=!sectorFilterState.onlyAlerts; renderCurrent();">⚠️ تنبيهات</button>
       </div>
-      ${canEdit() ? `<button class="btn ${sectorFilterState.mergeMode?"btn-red":"btn-primary"}" onclick="sectorFilterState.mergeMode=!sectorFilterState.mergeMode; sectorFilterState.selectedMerge=[]; renderCurrent();">${sectorFilterState.mergeMode?"إلغاء الدمج":"🔗 دمج مراكز"}</button>` : ""}
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span style="font-size:12px; color:var(--muted);">المراكز الفعالة: <b>${totalActiveCenters}</b></span>
+        ${visibleSecIds.length ? `<button id="secToggleAllBtn" class="btn btn-light" style="padding:5px 10px; font-size:11px;" onclick='toggleAllSectorAccordions(${JSON.stringify(visibleSecIds)})'>${anySecOpen ? "طي الكل" : "فتح الكل"}</button>` : ""}
+        ${canEdit() ? `<button class="btn ${sectorFilterState.mergeMode?"btn-red":"btn-primary"}" onclick="sectorFilterState.mergeMode=!sectorFilterState.mergeMode; sectorFilterState.selectedMerge=[]; renderCurrent();">${sectorFilterState.mergeMode?"إلغاء الدمج":"🔗 دمج مراكز"}</button>` : ""}
+      </div>
     </div>
 
     ${sectorFilterState.mergeMode ? `
@@ -1183,36 +2743,47 @@ function renderSectors(root, snap, params = {}) {
       const active = list.filter((c) => !c.isMerged);
       const req = active.reduce((a, b) => a + b.required, 0), occ = active.reduce((a, b) => a + b.occupied, 0);
       const rate = req ? Math.round((occ / req) * 100) : 0;
+      const isExpanded = Boolean(state.sectorExpanded[sec.id]);
+
       return `
-        <div class="card">
-          <div class="flex-between" style="border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
-            <div style="display:flex; align-items:center; gap:8px;"><span style="width:12px; height:12px; border-radius:50%; background:${sec.colorCode}; display:inline-block;"></span><b style="font-size:14px;">${esc(sec.name)}</b> <small>(${active.length})</small></div>
+        <div class="tree-node">
+          <div class="tree-head" role="button" tabindex="0" onclick="toggleSectorAccordion('${esc(sec.id)}')">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="secChev_${esc(sec.id)}" class="tree-chevron">${isExpanded ? "▾" : "◂"}</span>
+              <span style="width:12px; height:12px; border-radius:50%; background:${sec.colorCode}; display:inline-block;"></span>
+              <b style="font-size:14px;">${esc(sec.name)}</b>
+              <small style="color:var(--muted);">(${active.length} مركز)</small>
+            </div>
             <span class="badge badge-blue">إشغال ${occ}/${req} (${rate}%)</span>
           </div>
-          <div class="grid-2">
-            ${list.map((c) => {
-              const b = getOccBadge(c.rate, c.vacant);
-              return `<div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:${c.isMerged?"#F1F5F9":"#FAFBFD"};">
-                <div class="flex-between">
-                  <div style="display:flex; align-items:center; gap:6px;">
-                    ${sectorFilterState.mergeMode && !c.isMerged ? `<input type="checkbox" ${sectorFilterState.selectedMerge.includes(c.id)?"checked":""} onchange="toggleMergeCheck('${esc(c.id)}', this.checked)" />` : ""}
-                    <a style="font-weight:800; font-size:13px; color:var(--primary-dark);" onclick="navigate('center-detail',{id:'${esc(c.id)}'})">${esc(c.name)}</a>
-                  </div>
-                  <span class="badge ${b.cls}">${c.occupied}/${c.required}</span>
-                </div>
-                ${c.alerts.length ? `<div style="margin-top:5px;">${c.alerts.map((al) => `<span class="badge badge-amber" style="margin-left:4px;">${esc(al)}</span>`).join("")}</div>` : ""}
-                <div class="flex-between" style="margin-top:8px; font-size:11px; color:var(--muted);">
-                  <span>${c.hasCoordinates ? "📍 إحداثيات متوفرة" : "⚠️ بدون إحداثيات"}</span>
-                  ${c.isMerged ? `<button class="btn btn-red" style="padding:3px 8px; font-size:10px;" onclick="unmergeCenter('${esc(c.id)}')">مدمج — فك الدمج</button>`
-                    : canEdit() ? `<select class="select" style="width:auto; padding:3px 6px; font-size:11px;" onchange="moveCenterSector('${esc(c.id)}', this.value)">
-                        ${snap.sectors.map((opt) => `<option value="${esc(opt.id)}" ${opt.id===c.sectorId?"selected":""}>${esc(opt.name)}</option>`).join("")}
-                      </select>` : ""}
-                </div>
-              </div>`;
-            }).join("")}
+          <div id="secBody_${esc(sec.id)}" class="tree-body" style="display:${isExpanded ? "block" : "none"};">
+            ${list.length ? `
+              <div class="grid-2">
+                ${list.map((c) => {
+                  const b = getOccBadge(c.rate, c.vacant);
+                  return `<div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:${c.isMerged?"#F1F5F9":"#FFFFFF"};">
+                    <div class="flex-between">
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        ${sectorFilterState.mergeMode && !c.isMerged ? `<input type="checkbox" ${sectorFilterState.selectedMerge.includes(c.id)?"checked":""} onchange="toggleMergeCheck('${esc(c.id)}', this.checked)" />` : ""}
+                        <a style="font-weight:800; font-size:13px; color:var(--primary-dark);" onclick="navigate('center-detail',{id:'${esc(c.id)}'})">${esc(c.name)}</a>
+                      </div>
+                      <span class="badge ${b.cls}">${c.occupied}/${c.required}</span>
+                    </div>
+                    ${c.alerts.length ? `<div style="margin-top:5px;">${c.alerts.map((al) => `<span class="badge badge-amber" style="margin-left:4px;">${esc(al)}</span>`).join("")}</div>` : ""}
+                    <div class="flex-between" style="margin-top:8px; font-size:11px; color:var(--muted);">
+                      <span>${c.hasCoordinates ? "📍 إحداثيات متوفرة" : "⚠️ بدون إحداثيات"}</span>
+                      ${c.isMerged ? `<button class="btn btn-red" style="padding:3px 8px; font-size:10px;" onclick="unmergeCenter('${esc(c.id)}')">مدمج — فك الدمج</button>`
+                        : canEdit() ? `<select class="select" style="width:auto; padding:3px 6px; font-size:11px;" onchange="moveCenterSector('${esc(c.id)}', this.value)">
+                            ${snap.sectors.map((opt) => `<option value="${esc(opt.id)}" ${opt.id===c.sectorId?"selected":""}>${esc(opt.name)}</option>`).join("")}
+                          </select>` : ""}
+                    </div>
+                  </div>`;
+                }).join("")}
+              </div>
+            ` : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:8px;">لا توجد مراكز مطابقة للتصفية الحالية في هذا القطاع.</div>`}
           </div>
         </div>`;
-    }).join("")}
+    }).join("") || '<div class="card" style="text-align:center; color:var(--muted);">لا توجد قطاعات مسجلة.</div>'}
   `;
 }
 
@@ -1249,21 +2820,143 @@ async function unmergeCenter(centerId) {
   if (c) { await dbApi.put("centers", { ...c, isMerged: false, mergedIntoCenterId: null }); await logAudit("Center", centerId, "UNMERGE", null, null); renderCurrent(); }
 }
 
+function computeCenterQuotaRows(center) {
+  const usedEmpIds = new Set();
+  const specRemaining = new Map();
+  center.quotas.forEach((q) => {
+    const k = normalizeArabic(q.roleSpecialty);
+    specRemaining.set(k, (specRemaining.get(k) || 0) + 1);
+  });
+
+  const rows = center.quotas.map((q) => {
+    const normSpec = normalizeArabic(q.roleSpecialty);
+    const leftForSpec = specRemaining.get(normSpec) || 1;
+    specRemaining.set(normSpec, leftForSpec - 1);
+
+    const matching = center.employees.filter(
+      (e) => !usedEmpIds.has(e.id) && normalizeArabic(matchSpecialty(e.jobTitle)) === normSpec
+    );
+    const take = leftForSpec > 1 && Number(q.requiredCount) > 0
+      ? matching.slice(0, Number(q.requiredCount))
+      : matching;
+    take.forEach((e) => usedEmpIds.add(e.id));
+    return { ...q, emps: take, occ: take.length, isExtra: false };
+  });
+
+  const leftovers = center.employees.filter((e) => !usedEmpIds.has(e.id));
+  const extraBySpec = new Map();
+  leftovers.forEach((e) => {
+    const sp = matchSpecialty(e.jobTitle) || e.jobTitle || "غير محدد";
+    if (!extraBySpec.has(sp)) extraBySpec.set(sp, []);
+    extraBySpec.get(sp).push(e);
+  });
+  extraBySpec.forEach((emps, spec) => {
+    rows.push({
+      id: null,
+      centerId: center.id,
+      roleCategory: "بدون بند ملاك",
+      roleSpecialty: spec,
+      requiredCount: 0,
+      emps,
+      occ: emps.length,
+      isExtra: true
+    });
+  });
+
+  return rows;
+}
+
+function defaultCenterCategoryForSpec(spec) {
+  if (spec === "رئيس مركز") return "رئيس مركز";
+  if (["تشغيل", "شبكات", "خدمات زبائن"].includes(spec)) return "رئيس فريق";
+  if (["قدرة", "مقسم"].includes(spec)) return "موظف دعم تشغيل";
+  if (["تجربة", "تركيبات", "كوابل"].includes(spec)) return "موظف دعم شبكات";
+  if (["حسابات", "صندوق", "عقود"].includes(spec)) return "موظف دعم خدمات زبائن";
+  return "خدمات";
+}
+
 function renderCenterDetail(root, snap, centerId) {
   const c = snap.centers.find((x) => x.id === centerId);
   if (!c) { root.innerHTML = `<div class="card">المركز غير موجود.</div>`; return; }
   const specEmps = new Map();
   c.employees.forEach((e) => { const sp = matchSpecialty(e.jobTitle); specEmps.set(sp, [...(specEmps.get(sp) || []), e]); });
   const quotaMap = new Map(c.quotas.map((q) => [q.roleSpecialty, q.requiredCount]));
-  const allSpecs = Array.from(new Set([...quotaMap.keys(), ...specEmps.keys()]));
+  const quotaRows = computeCenterQuotaRows(c);
   const badge = getOccBadge(c.rate, c.vacant);
   const teams = [
-    { name: "فريق التشغيل", lead: (specEmps.get("تشغيل")||[])[0]?.fullName, specs: ["قدرة","مقسم"] },
-    { name: "فريق الشبكات", lead: (specEmps.get("شبكات")||[])[0]?.fullName, specs: ["تجربة","تركيبات","كوابل"] },
-    { name: "فريق خدمات الزبائن", lead: (specEmps.get("خدمات زبائن")||[])[0]?.fullName, specs: ["حسابات","صندوق","عقود","خدمات","حارس"] }
+    { name: "فريق التشغيل", leadSpec: "تشغيل", lead: (specEmps.get("تشغيل")||[])[0]?.fullName, specs: ["قدرة","مقسم"] },
+    { name: "فريق الشبكات", leadSpec: "شبكات", lead: (specEmps.get("شبكات")||[])[0]?.fullName, specs: ["تجربة","تركيبات","كوابل"] },
+    { name: "فريق خدمات الزبائن", leadSpec: "خدمات زبائن", lead: (specEmps.get("خدمات زبائن")||[])[0]?.fullName, specs: ["حسابات","صندوق","عقود","خدمات","حارس"] }
   ];
 
+  state.centerMalakRows = {};
+  let cmSeq = 0;
+  const registerCenterRow = (rowObj) => {
+    const key = `cmr_${cmSeq++}`;
+    state.centerMalakRows[key] = rowObj;
+    return key;
+  };
+
+  const quotaRowsWithKeys = quotaRows.map((r) => ({ ...r, _rowKey: registerCenterRow(r) }));
+
+  const getOrRegisterSpecRow = (specName) => {
+    const normSp = normalizeArabic(specName);
+    const matchingRows = quotaRowsWithKeys.filter((r) => normalizeArabic(r.roleSpecialty) === normSp);
+    if (matchingRows.length === 1) return matchingRows[0];
+    if (matchingRows.length > 1) {
+      const mergedEmps = matchingRows.flatMap((r) => r.emps || []);
+      const totalReq = matchingRows.reduce((s, r) => s + (Number(r.requiredCount) || 0), 0);
+      const virtualKey = registerCenterRow({
+        ...matchingRows[0],
+        requiredCount: totalReq,
+        emps: mergedEmps,
+        occ: mergedEmps.length
+      });
+      return { ...matchingRows[0], requiredCount: totalReq, emps: mergedEmps, occ: mergedEmps.length, _rowKey: virtualKey };
+    }
+    const emps = specEmps.get(specName) || [];
+    const virtualRow = {
+      id: null,
+      centerId: c.id,
+      roleCategory: defaultCenterCategoryForSpec(specName),
+      roleSpecialty: specName,
+      requiredCount: quotaMap.get(specName) || 0,
+      emps,
+      occ: emps.length,
+      isExtra: false,
+      isNew: true,
+      allowLink: true
+    };
+    virtualRow._rowKey = registerCenterRow(virtualRow);
+    return virtualRow;
+  };
+
+  const mgrRow = getOrRegisterSpecRow("رئيس مركز");
+  const mgrEmps = mgrRow.emps || [];
+  const mgrLabel = mgrEmps.length === 1
+    ? mgrEmps[0].fullName
+    : mgrEmps.length > 1
+      ? `${mgrEmps[0].fullName} (+${mgrEmps.length - 1})`
+      : "شاغر";
+  const mgrBadgeHtml = mgrRow.occ > 0
+    ? `<span class="badge badge-green" style="font-size:10px;">${mgrRow.occ}${mgrRow.requiredCount ? `/${mgrRow.requiredCount}` : ""}</span>`
+    : `<span class="badge badge-red" style="font-size:10px;">شاغر</span>`;
+
+  const coveredSpecs = new Set(["رئيس مركز", "تشغيل", "شبكات", "خدمات زبائن", ...teams.flatMap((t) => t.specs)].map(normalizeArabic));
+  const extraOrgRows = quotaRowsWithKeys.filter((r) => !coveredSpecs.has(normalizeArabic(r.roleSpecialty)));
+
+  const saveBannerHtml = state.centerSaveBanner ? `
+    <div class="card flex-between no-print" style="background:#DCFCE7; border-color:#86EFAC; color:#166534;">
+      <div style="font-size:12px; font-weight:700;">✅ ${esc(state.centerSaveBanner)}</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-primary" style="padding:5px 10px;" onclick="exportUnifiedExcel()">⬇️ تصدير Excel المحدث</button>
+        <button class="btn btn-dark" style="padding:5px 10px;" onclick="exportUnifiedJson()">⬇️ JSON</button>
+        <button class="btn btn-light" style="padding:5px 10px;" onclick="state.centerSaveBanner=''; renderCurrent();">✕</button>
+      </div>
+    </div>` : "";
+
   root.innerHTML = `
+    ${saveBannerHtml}
     <div class="card">
       <div class="flex-between">
         <div><span class="badge badge-blue">${esc(c.sector.name)}</span><h2 style="margin:6px 0 2px; font-size:18px;">${esc(c.name)}</h2><small style="color:var(--muted);">${esc(c.centerType)}</small></div>
@@ -1286,38 +2979,579 @@ function renderCenterDetail(root, snap, centerId) {
     </div>
 
     ${state.centerTab === "org" ? `<div class="card">
-      <div style="max-width:260px; margin:0 auto 14px; text-align:center; padding:10px; border:2px solid var(--primary); border-radius:14px; background:#EFF6FF;">
-        <div style="font-size:11px; color:var(--primary); font-weight:700;">رئيس المركز</div>
-        <div style="font-size:14px; font-weight:800;">${esc((specEmps.get("رئيس مركز")||[])[0]?.fullName || "شاغر")}</div>
+      <div class="slot-clickable"
+           style="max-width:260px; margin:0 auto 14px; text-align:center; padding:10px; border:2px solid var(--primary); border-radius:14px; background:#EFF6FF;"
+           title="اضغط لعرض رئيس المركز أو إدارة الشاغر"
+           onclick="handleCenterSlotClick('${mgrRow._rowKey}')">
+        <div style="font-size:11px; color:var(--primary); font-weight:700; display:flex; align-items:center; justify-content:center; gap:6px;">
+          <span>رئيس المركز</span>${mgrBadgeHtml}
+        </div>
+        <div style="font-size:14px; font-weight:800; margin-top:3px;">${esc(mgrLabel)}</div>
       </div>
-      <div class="grid-3">${teams.map((t) => `<div style="border:1px solid var(--border); border-radius:14px; padding:10px; background:#FAFBFD;">
-        <div style="font-size:12px; font-weight:800; border-bottom:1px solid var(--border); padding-bottom:6px; margin-bottom:8px;">${t.name}<br><small style="color:var(--primary);">${esc(t.lead || "بدون رئيس فريق")}</small></div>
-        ${t.specs.map((sp) => { const req = quotaMap.get(sp)||0, occ = (specEmps.get(sp)||[]).length; return `<div class="flex-between" style="background:#fff; padding:6px 8px; border-radius:8px; margin-bottom:5px; font-size:12px;"><span>${sp}</span><span class="badge ${occ>=req?"badge-green":"badge-red"}">${occ}/${req}</span></div>`; }).join("")}
-      </div>`).join("")}</div>
+      <div class="grid-3">${teams.map((t) => {
+        const leadRow = getOrRegisterSpecRow(t.leadSpec);
+        const leadEmps = leadRow.emps || [];
+        const leadLabel = leadEmps.length === 1
+          ? leadEmps[0].fullName
+          : leadEmps.length > 1
+            ? `${leadEmps[0].fullName} (+${leadEmps.length - 1})`
+            : "بدون رئيس فريق";
+        return `<div style="border:1px solid var(--border); border-radius:14px; padding:10px; background:#FAFBFD;">
+          <div class="flex-between slot-clickable"
+               style="font-size:12px; font-weight:800; border-bottom:1px solid var(--border); padding:4px 6px 6px; border-radius:8px; margin-bottom:8px;"
+               title="اضغط لعرض رئيس الفريق أو إدارة الشاغر"
+               onclick="event.stopPropagation(); handleCenterSlotClick('${leadRow._rowKey}')">
+            <div>
+              <div>${t.name}</div>
+              <small style="color:var(--primary);">${esc(leadLabel)}</small>
+            </div>
+            <span class="badge ${leadRow.occ >= Math.max(leadRow.requiredCount, 1) ? "badge-green" : "badge-red"}">${leadRow.occ}/${leadRow.requiredCount}</span>
+          </div>
+          ${t.specs.map((sp) => {
+            const spRow = getOrRegisterSpecRow(sp);
+            const req = Number(spRow.requiredCount) || 0, occ = spRow.occ;
+            return `<div class="flex-between slot-clickable"
+                         style="background:#fff; padding:6px 8px; border-radius:8px; margin-bottom:5px; font-size:12px;"
+                         title="اضغط لعرض الموظفين بالترتيب أو إدارة الشاغر"
+                         onclick="event.stopPropagation(); handleCenterSlotClick('${spRow._rowKey}')">
+              <span>${sp}</span>
+              <span class="badge ${occ>=req?"badge-green":"badge-red"}">${occ}/${req}</span>
+            </div>`;
+          }).join("")}
+        </div>`;
+      }).join("")}</div>
+      ${extraOrgRows.length ? `
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:8px;">اختصاصات ووظائف أخرى في المركز:</div>
+          <div class="grid-3">
+            ${extraOrgRows.map((r) => `
+              <div class="flex-between slot-clickable"
+                   style="background:#FAFBFD; border:1px solid var(--border); padding:7px 10px; border-radius:10px; font-size:12px;"
+                   onclick="event.stopPropagation(); handleCenterSlotClick('${r._rowKey}')">
+                <span><b>${esc(r.roleSpecialty)}</b></span>
+                <span class="badge ${r.occ >= (Number(r.requiredCount)||0) ? "badge-green" : "badge-red"}">${r.occ}/${Number(r.requiredCount)||0}</span>
+              </div>`).join("")}
+          </div>
+        </div>` : ""}
     </div>` : ""}
 
-    ${state.centerTab === "malak" ? `<div class="card" style="overflow-x:auto;"><table>
-      <thead><tr><th>الاختصاص</th><th>الملاك</th><th>المشغول</th><th>الحالة</th>${canEdit()?"<th class='no-print'>تعديل</th>":""}</tr></thead>
-      <tbody>${allSpecs.map((sp) => {
-        const req = quotaMap.get(sp)||0, occ = (specEmps.get(sp)||[]).length, vac = req - occ;
-        const st = vac > 0 ? `<span class="badge badge-red">شاغر ${vac}</span>` : vac < 0 ? `<span class="badge badge-purple">فائض ${Math.abs(vac)}</span>` : `<span class="badge badge-green">مكتمل</span>`;
-        return `<tr><td><b>${esc(sp)}</b></td><td>${req}</td><td><b style="color:var(--primary);">${occ}</b></td><td>${st}</td>${canEdit()?`<td class="no-print"><button class="btn btn-light" style="padding:3px 8px;" onclick="editCenterQuota('${esc(c.id)}','${esc(sp)}',${req})">✏️</button></td>`:""}</tr>`;
-      }).join("")}</tbody></table></div>` : ""}
+    ${state.centerTab === "malak" ? `<div class="card" style="overflow-x:auto;">
+      <div class="flex-between" style="margin-bottom:8px;">
+        <h3 style="margin:0; font-size:14px;">ملاك المركز (${c.occupied}/${c.required})</h3>
+        ${canEdit() ? `<button class="btn btn-primary no-print" style="padding:5px 10px;" onclick="openNewCenterMalakModal('${esc(c.id)}')">➕ إضافة بند ملاك</button>` : ""}
+      </div>
+      <table>
+        <thead><tr><th>الاختصاص</th><th>الفئة</th><th>الملاك</th><th>المشغول</th><th>الحالة</th>${canEdit()?"<th class='no-print'>تعديل</th>":""}</tr></thead>
+        <tbody>${quotaRowsWithKeys.length ? quotaRowsWithKeys.map((r) => {
+          const rowKey = r._rowKey;
+          const req = Number(r.requiredCount) || 0, occ = r.occ, vac = req - occ;
+          const st = vac > 0 ? `<span class="badge badge-red">شاغر ${vac}</span>` : vac < 0 ? `<span class="badge badge-purple">فائض ${Math.abs(vac)}</span>` : `<span class="badge badge-green">مكتمل</span>`;
+          return `<tr class="slot-clickable" title="اضغط لعرض الموظفين أو إدارة الشاغر" onclick="handleCenterSlotClick('${rowKey}')">
+            <td><b>${esc(r.roleSpecialty)}</b>${r.isExtra ? ` <span class="badge badge-purple" style="font-size:10px;">بدون بند ملاك</span>` : ""}</td>
+            <td><small style="color:var(--muted);">${esc(r.roleCategory || "—")}</small></td>
+            <td>${req}</td>
+            <td><b style="color:var(--primary);">${occ}</b></td>
+            <td>${st}</td>
+            ${canEdit()?`<td class="no-print"><button class="btn btn-light" style="padding:3px 8px;" title="تعديل البند والموظفين" onclick="event.stopPropagation(); openCenterMalakModal('${rowKey}')">✏️</button></td>`:""}
+          </tr>`;
+        }).join("") : `<tr><td colspan="${canEdit()?6:5}" style="text-align:center; color:var(--muted);">لا توجد بنود ملاك مسجلة لهذا المركز.</td></tr>`}</tbody>
+      </table>
+    </div>` : ""}
 
     ${state.centerTab === "emps" ? `<div>${c.employees.map((e) => `<div class="card flex-between" style="margin-bottom:8px;">
-      <div><div style="font-weight:800; font-size:13px;">${esc(e.fullName)}</div><small style="color:var(--muted);">مركزي: <b>${esc(e.centralId)}</b> • ${esc(e.jobTitle)} • ${esc(e.contractType)}</small></div>
+      <div><div style="font-weight:800; font-size:13px;"><a style="color:var(--primary-dark);" onclick="navigate('employees',{q:'${esc(e.centralId)}'})">${esc(e.fullName)}</a></div><small style="color:var(--muted);">مركزي: <b>${esc(e.centralId)}</b> • ${esc(e.jobTitle)} • ${esc(e.contractType)}</small></div>
       ${canEdit() ? `<button class="btn btn-light" onclick="openTransferModal('${esc(e.id)}')">نقل</button>` : ""}
     </div>`).join("") || '<div class="card">لا يوجد موظفون.</div>'}</div>` : ""}
   `;
 }
 
-async function editCenterQuota(centerId, specialty, current) {
-  const next = prompt(`تعديل ملاك اختصاص (${specialty}):`, current);
-  if (next === null || isNaN(Number(next))) return;
-  const existing = (await dbApi.getAll("center_malak_quotas")).find((q) => q.centerId === centerId && q.roleSpecialty === specialty);
-  await dbApi.put("center_malak_quotas", existing ? { ...existing, requiredCount: Number(next) } : { id: makeId("cmq"), centerId, roleCategory: "تعديل يدوي", roleSpecialty: specialty, requiredCount: Number(next) });
-  await logAudit("CenterMalakQuota", `${centerId}:${specialty}`, "UPDATE", { requiredCount: current }, { requiredCount: Number(next) });
-  renderCurrent();
+function openNewCenterMalakModal(centerId) {
+  state.centerMalakRows["__new__"] = {
+    id: null,
+    centerId,
+    roleCategory: "موظف دعم شبكات",
+    roleSpecialty: "",
+    requiredCount: 1,
+    emps: [],
+    occ: 0,
+    isExtra: false,
+    isNew: true
+  };
+  openCenterMalakModal("__new__");
+}
+
+function openCenterMalakModal(rowKey, feedbackMsg = "") {
+  const row = state.centerMalakRows[rowKey];
+  if (!row) return;
+  const snap = state.cache;
+  const unitMap = new Map((snap.orgUnits || []).map((x) => [x.id, x]));
+  const orgUnits = [...(snap.orgUnits || [])].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  const centers = [...(snap.centers || [])].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+
+  const stdCats = ["رئيس مركز", "رئيس فريق", "موظف دعم شبكات", "موظف دعم تشغيل", "موظف دعم خدمات زبائن", "خدمات", "تعديل يدوي"];
+  const stdSpecs = ["رئيس مركز", "تشغيل", "خدمات زبائن", "شبكات", "تجربة", "تركيبات", "كوابل", "قدرة", "مقسم", "حسابات", "صندوق", "عقود", "خدمات", "حارس"];
+
+  const modalTitle = row.isNew && !row.allowLink
+    ? "➕ إضافة بند ملاك جديد للمركز"
+    : row.isExtra
+      ? `✏️ إدارة صف الفائض (${esc(row.roleSpecialty)})`
+      : `✏️ تعديل بند الملاك والموظفين (${esc(row.roleSpecialty)})`;
+
+  const emps = row.emps || [];
+
+  openModal(`
+    <h3 style="margin:0 0 10px; font-size:15px;">${modalTitle}</h3>
+    ${feedbackMsg ? `<div style="background:#DCFCE7; color:#166534; padding:8px 10px; border-radius:10px; font-size:12px; font-weight:700; margin-bottom:10px;">✅ ${esc(feedbackMsg)}</div>` : ""}
+
+    <div class="modal-section">
+      <div class="modal-section-title">
+        <span>📋 أولاً: بيانات الملاك (جدول ملاك المركز)</span>
+        ${row.id ? `<button type="button" class="btn btn-red" style="padding:4px 9px; font-size:11px;" onclick="deleteCenterMalak('${esc(rowKey)}')">🗑️ حذف بند الملاك</button>` : ""}
+      </div>
+
+      ${row.isExtra ? `
+        <label style="display:flex; align-items:center; gap:8px; background:#F3E8FF; color:#6B21A8; padding:8px 10px; border-radius:10px; font-size:12px; font-weight:700; margin-bottom:10px; cursor:pointer;">
+          <input type="checkbox" id="cmCreateMalak" onchange="toggleCmMalakFields(this.checked)" />
+          <span>إنشاء وحفظ بند ملاك جديد لهذا الاختصاص في جدول ملاك المركز (اختياري)</span>
+        </label>
+      ` : ""}
+
+      <div id="cmMalakFieldsWrap" style="${row.isExtra ? "opacity:.6;" : ""}">
+        <div class="form-group">
+          <label class="form-label">المركز</label>
+          <select id="cmCenter" class="select" onchange="autoCheckCreateCmMalak()">
+            ${centers.map((c) => `<option value="${esc(c.id)}" ${c.id === row.centerId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">الفئة (Role Category)</label>
+            <input id="cmCategory" list="cmCatList" class="input" value="${esc(row.isExtra ? "تعديل يدوي" : (row.roleCategory || ""))}" placeholder="مثال: رئيس فريق" oninput="autoCheckCreateCmMalak()" />
+            <datalist id="cmCatList">${stdCats.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">الاختصاص (Specialty)</label>
+            <input id="cmSpecialty" list="cmSpecList" class="input" value="${esc(row.roleSpecialty || "")}" placeholder="مثال: قدرة / شبكات" oninput="autoCheckCreateCmMalak()" />
+            <datalist id="cmSpecList">${stdSpecs.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">الملاك العددي</label>
+            <input id="cmRequired" type="number" min="0" class="input" value="${Number(row.requiredCount) || 0}" oninput="autoCheckCreateCmMalak()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${(!row.isNew || row.allowLink) ? `
+      <div class="modal-section">
+        <div class="modal-section-title">
+          <span>👥 ثانياً: الموظفون المرتبطون بهذا الاختصاص (${emps.length})</span>
+          ${emps.length ? `
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button type="button" class="btn btn-light" style="padding:3px 8px; font-size:11px;" onclick="toggleAllCmEmps(true)">تحديد الكل</button>
+              <button type="button" class="btn btn-light" style="padding:3px 8px; font-size:11px;" onclick="toggleAllCmEmps(false)">إلغاء</button>
+              <span id="cmSelCount" class="badge badge-blue">المحدد: 0</span>
+            </div>` : ""}
+        </div>
+
+        <div style="background:#fff; border:1px dashed var(--primary); border-radius:12px; padding:10px; margin-bottom:10px;">
+          <div style="font-size:11px; font-weight:800; color:var(--primary-dark); margin-bottom:6px;">
+            🔍 ربط موظف حالي بهذا الشاغر (ابحث بالاسم أو الرقم المركزي):
+          </div>
+          <input id="cmSearchEmpInput" class="input" placeholder="اكتب اسم الموظف أو الرقم المركزي..." oninput="searchEmpsForCenterMalakRow('${esc(rowKey)}', this.value)" />
+          <div id="cmSearchEmpResults" style="margin-top:6px; max-height:175px; overflow-y:auto;"></div>
+        </div>
+
+        ${emps.length ? `
+          <div class="emp-check-list">
+            ${emps.map((e) => `
+              <label class="emp-check-row">
+                <input type="checkbox" class="cm-emp-cb" value="${esc(e.id)}" onchange="updateCmSelCount()" />
+                <div style="flex:1;">
+                  <div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div>
+                  <div style="font-size:11px; color:var(--muted);">${esc(e.jobTitle)} • ${esc(e.contractType)}</div>
+                </div>
+              </label>
+            `).join("")}
+          </div>
+
+          <div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px;">
+            <div style="font-size:11px; font-weight:800; color:var(--muted); margin-bottom:8px;">تعديل / نقل الموظفين المحددين إلى مركز أو وحدة أخرى:</div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">نطاق العمل المستهدف</label>
+                <select id="cmEmpScope" class="select" onchange="toggleCmEmpTargetScope(this.value)">
+                  <option value="مركز" selected>مركز اتصالات</option>
+                  <option value="إدارة الفرع">إدارة الفرع (وحدة/شعبة/فريق)</option>
+                </select>
+              </div>
+              <div id="cmEmpCenterWrap" class="form-group">
+                <label class="form-label">المركز المستهدف</label>
+                <select id="cmEmpCenter" class="select">
+                  ${centers.map((c) => `<option value="${esc(c.id)}" ${c.id === row.centerId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+                </select>
+              </div>
+              <div id="cmEmpUnitWrap" class="form-group" style="display:none;">
+                <label class="form-label">الوحدة الإدارية المستهدفة</label>
+                <select id="cmEmpUnit" class="select">
+                  ${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">المسمى الوظيفي الجديد للمحددين (اختياري)</label>
+              <div style="display:flex; gap:6px;">
+                <input id="cmEmpJobTitle" class="input" placeholder="اتركه فارغاً للإبقاء على المسمى الحالي" />
+                <button type="button" class="btn btn-light" style="white-space:nowrap;" onclick="copyCenterMalakTitleToEmp()">نسخ مسمى الاختصاص</button>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label">سبب النقل / التعديل (اختياري)</label>
+              <input id="cmEmpReason" class="input" placeholder="مثال: تصحيح اختصاص أو نقل بين المراكز" />
+            </div>
+
+            <button type="button" class="btn btn-amber" style="width:100%;" onclick="applyCmBulkEmployees('${esc(rowKey)}', false)">⚡ تطبيق النقل/التعديل على المحددين (مع البقاء بالنافذة)</button>
+          </div>
+        ` : `<div style="font-size:12px; color:var(--muted);">لا يوجد موظفون مرتبطون بهذا الاختصاص حالياً.</div>`}
+      </div>
+    ` : ""}
+
+    <div class="flex-between" style="padding:8px 10px; background:#F8FAFC; border:1px solid var(--border); border-radius:12px; margin-bottom:10px;">
+      <span style="font-size:11px; color:var(--muted); font-weight:700;">⬇️ تنزيل نسخة محدثة من الملفات:</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="exportUnifiedExcel()">Excel موحّد</button>
+        <button type="button" class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="exportUnifiedJson()">JSON</button>
+      </div>
+    </div>
+
+    <div class="flex-between">
+      <button type="button" class="btn btn-light" onclick="closeModal()">إغلاق</button>
+      <button type="button" class="btn btn-primary" onclick="saveCenterMalakModal('${esc(rowKey)}')">💾 حفظ التعديلات وإغلاق</button>
+    </div>
+  `);
+}
+
+function toggleCmMalakFields(enabled) {
+  const wrap = document.getElementById("cmMalakFieldsWrap");
+  if (wrap) wrap.style.opacity = enabled ? "1" : ".6";
+}
+
+function autoCheckCreateCmMalak() {
+  const cb = document.getElementById("cmCreateMalak");
+  if (cb && !cb.checked) {
+    cb.checked = true;
+    toggleCmMalakFields(true);
+  }
+}
+
+function toggleAllCmEmps(checked) {
+  document.querySelectorAll(".cm-emp-cb").forEach((cb) => { cb.checked = checked; });
+  updateCmSelCount();
+}
+
+function updateCmSelCount() {
+  const el = document.getElementById("cmSelCount");
+  if (!el) return;
+  const count = document.querySelectorAll(".cm-emp-cb:checked").length;
+  el.textContent = `المحدد: ${count}`;
+}
+
+function toggleCmEmpTargetScope(val) {
+  const cWrap = document.getElementById("cmEmpCenterWrap");
+  const uWrap = document.getElementById("cmEmpUnitWrap");
+  if (cWrap) cWrap.style.display = val === "مركز" ? "block" : "none";
+  if (uWrap) uWrap.style.display = val === "إدارة الفرع" ? "block" : "none";
+}
+
+function copyCenterMalakTitleToEmp() {
+  const cat = document.getElementById("cmCategory")?.value?.trim() || "";
+  const spec = document.getElementById("cmSpecialty")?.value?.trim() || "";
+  const eInput = document.getElementById("cmEmpJobTitle");
+  const computed = getJobTitleForCenterQuota(cat, spec);
+  if (eInput && computed) eInput.value = computed;
+}
+
+function searchEmpsForCenterMalakRow(rowKey, query) {
+  const box = document.getElementById("cmSearchEmpResults");
+  const row = state.centerMalakRows[rowKey];
+  if (!box || !row) return;
+
+  const term = String(query || "").trim();
+  if (!term) { box.innerHTML = ""; return; }
+
+  const normTerm = normalizeArabic(term);
+  const currentIds = new Set((row.emps || []).map((e) => e.id));
+  const centerMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
+  const unitMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
+
+  const matches = (state.cache.employees || []).filter((e) => {
+    if (currentIds.has(e.id)) return false;
+    return normalizeArabic(e.fullName).includes(normTerm) || String(e.centralId || "").includes(term);
+  }).slice(0, 12);
+
+  if (!matches.length) {
+    box.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:6px;">لا توجد نتائج مطابقة.</div>`;
+    return;
+  }
+
+  box.innerHTML = matches.map((e) => {
+    const loc = e.assignmentScope === "مركز"
+      ? (centerMap.get(e.centerId) || "مركز")
+      : (unitMap.get(e.orgUnitId) || "إدارة الفرع");
+    return `
+      <div class="flex-between" style="padding:7px 8px; border-bottom:1px solid #F1F5F9; font-size:12px; gap:8px;">
+        <div>
+          <div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div>
+          <div style="font-size:11px; color:var(--muted);">${esc(loc)} • ${esc(e.jobTitle)}</div>
+        </div>
+        <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:11px; white-space:nowrap;" onclick="linkEmployeeToCenterMalakRow('${esc(rowKey)}', '${esc(e.id)}')">➕ ربط بالشاغر</button>
+      </div>`;
+  }).join("");
+}
+
+async function linkEmployeeToCenterMalakRow(rowKey, empId) {
+  const row = state.centerMalakRows[rowKey];
+  if (!row) return;
+
+  const targetCenterId = document.getElementById("cmCenter")?.value || row.centerId;
+  const targetCategory = (document.getElementById("cmCategory")?.value || row.roleCategory || "تعديل يدوي").trim();
+  const targetSpecialty = (document.getElementById("cmSpecialty")?.value || row.roleSpecialty || "").trim();
+  const reqCount = Number(document.getElementById("cmRequired")?.value ?? row.requiredCount) || 0;
+
+  if (!targetCenterId || !targetSpecialty) {
+    alert("يرجى التأكد من تحديد المركز والاختصاص أولاً.");
+    return;
+  }
+
+  const currentCount = (row.emps || []).length;
+  if (reqCount > 0 && currentCount >= reqCount) {
+    if (!confirm(`هذا البند مكتمل حالياً (${currentCount}/${reqCount}). هل تريد ربط الموظف كفائض على هذا الاختصاص؟`)) return;
+  }
+
+  const allEmps = await dbApi.getAll("employees");
+  const emp = allEmps.find((x) => x.id === empId);
+  if (!emp) return;
+
+  const unitNameMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
+  const centerNameMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
+
+  const fromName = emp.assignmentScope === "مركز"
+    ? (centerNameMap.get(emp.centerId) || "مركز")
+    : (unitNameMap.get(emp.orgUnitId) || "إدارة الفرع");
+  const toName = centerNameMap.get(targetCenterId) || "مركز";
+  const targetJobTitle = getJobTitleForCenterQuota(targetCategory, targetSpecialty);
+
+  const updatedEmp = {
+    ...emp,
+    assignmentScope: "مركز",
+    centerId: targetCenterId,
+    orgUnitId: null,
+    jobTitle: targetJobTitle
+  };
+
+  await dbApi.put("employees", updatedEmp);
+  await dbApi.put("transfer_history", {
+    id: makeId("tr"),
+    employeeId: emp.id,
+    employeeName: emp.fullName,
+    fromLocation: fromName,
+    toLocation: toName,
+    oldJobTitle: emp.jobTitle,
+    newJobTitle: targetJobTitle,
+    reason: "ربط بشاغر من جدول ملاك المركز",
+    createdAt: new Date().toISOString()
+  });
+  await logAudit("Employee", emp.centralId, "UPDATE", emp, updatedEmp);
+
+  row.emps = [...(row.emps || []), updatedEmp];
+  row.occ = row.emps.length;
+
+  await renderCurrent();
+  const refreshedKey = row.id
+    ? (Object.keys(state.centerMalakRows).find((k) => state.centerMalakRows[k]?.id === row.id) || rowKey)
+    : (Object.keys(state.centerMalakRows).find((k) => {
+        const r = state.centerMalakRows[k];
+        return r && !r.id && r.centerId === targetCenterId && normalizeArabic(r.roleSpecialty) === normalizeArabic(targetSpecialty);
+      }) || rowKey);
+  if (!state.centerMalakRows[refreshedKey]) state.centerMalakRows[refreshedKey] = row;
+
+  openCenterMalakModal(refreshedKey, `تم ربط الموظف "${emp.fullName}" بالمركز (${targetJobTitle}) ومزامنة البيانات.`);
+}
+
+async function applyCmBulkEmployees(rowKey, silentIfEmpty = false) {
+  const row = state.centerMalakRows[rowKey];
+  if (!row) return 0;
+
+  const selectedIds = Array.from(document.querySelectorAll(".cm-emp-cb:checked")).map((cb) => cb.value);
+  if (!selectedIds.length) {
+    if (!silentIfEmpty) alert("يرجى تحديد موظف واحد على الأقل لتطبيق النقل أو التعديل.");
+    return 0;
+  }
+
+  const scope = document.getElementById("cmEmpScope")?.value || "مركز";
+  const newCenterId = scope === "مركز" ? (document.getElementById("cmEmpCenter")?.value || null) : null;
+  const newOrgId = scope === "إدارة الفرع" ? (document.getElementById("cmEmpUnit")?.value || null) : null;
+  const newJobInput = (document.getElementById("cmEmpJobTitle")?.value || "").trim();
+  const reason = (document.getElementById("cmEmpReason")?.value || "").trim() || "تعديل من جدول ملاك المركز";
+
+  if (scope === "مركز" && !newCenterId) { alert("يرجى اختيار المركز المستهدف."); return -1; }
+  if (scope === "إدارة الفرع" && !newOrgId) { alert("يرجى اختيار الوحدة الإدارية المستهدفة."); return -1; }
+
+  const allEmps = await dbApi.getAll("employees");
+  const unitNameMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
+  const centerNameMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
+
+  let updatedCount = 0;
+  const movedOutIds = new Set();
+
+  for (const empId of selectedIds) {
+    const e = allEmps.find((x) => x.id === empId);
+    if (!e) continue;
+
+    const finalJob = newJobInput || e.jobTitle;
+    const isChanged = e.assignmentScope !== scope
+      || (e.centerId || null) !== (newCenterId || null)
+      || (e.orgUnitId || null) !== (newOrgId || null)
+      || e.jobTitle !== finalJob;
+
+    if (!isChanged) continue;
+
+    const fromName = e.assignmentScope === "مركز"
+      ? (centerNameMap.get(e.centerId) || "مركز")
+      : (unitNameMap.get(e.orgUnitId) || "إدارة الفرع");
+    const toName = scope === "مركز"
+      ? (centerNameMap.get(newCenterId) || "مركز")
+      : (unitNameMap.get(newOrgId) || "إدارة الفرع");
+
+    await dbApi.put("employees", {
+      ...e,
+      assignmentScope: scope,
+      centerId: newCenterId,
+      orgUnitId: newOrgId,
+      jobTitle: finalJob
+    });
+
+    await dbApi.put("transfer_history", {
+      id: makeId("tr"),
+      employeeId: e.id,
+      employeeName: e.fullName,
+      fromLocation: fromName,
+      toLocation: toName,
+      oldJobTitle: e.jobTitle,
+      newJobTitle: finalJob,
+      reason,
+      createdAt: new Date().toISOString()
+    });
+
+    updatedCount++;
+    if (scope !== "مركز" || newCenterId !== row.centerId || normalizeArabic(matchSpecialty(finalJob)) !== normalizeArabic(row.roleSpecialty)) {
+      movedOutIds.add(e.id);
+    }
+  }
+
+  if (updatedCount > 0) {
+    await logAudit("Employee", `BATCH_CTR_${updatedCount}`, "UPDATE", null, {
+      updatedCount,
+      scope,
+      targetId: scope === "مركز" ? newCenterId : newOrgId,
+      newJobTitle: newJobInput || "(بدون تغيير)",
+      reason
+    });
+  } else if (!silentIfEmpty) {
+    alert("لم يتغير الموقع أو المسمى الوظيفي للموظفين المحددين.");
+    return 0;
+  }
+
+  if (!silentIfEmpty) {
+    row.emps = (row.emps || []).filter((e) => !movedOutIds.has(e.id));
+    row.occ = row.emps.length;
+    await renderCurrent();
+    state.centerMalakRows[rowKey] = row;
+    openCenterMalakModal(rowKey, `تم تحديث/نقل ${updatedCount} موظف وحفظ البيانات والمزامنة.`);
+  }
+  return updatedCount;
+}
+
+async function saveCenterMalakModal(rowKey) {
+  const row = state.centerMalakRows[rowKey];
+  if (!row) return;
+
+  const shouldSaveMalak = Boolean(row.id || row.isNew || document.getElementById("cmCreateMalak")?.checked);
+  let malakSaved = false;
+
+  if (shouldSaveMalak) {
+    const centerId = document.getElementById("cmCenter")?.value;
+    const roleCategory = (document.getElementById("cmCategory")?.value || "").trim() || "تعديل يدوي";
+    const roleSpecialty = (document.getElementById("cmSpecialty")?.value || "").trim();
+    const requiredCount = Number(document.getElementById("cmRequired")?.value) || 0;
+
+    if (!centerId || !roleSpecialty) {
+      alert("يرجى اختيار المركز وإدخال الاختصاص.");
+      return;
+    }
+
+    if (row.id) {
+      const existing = (await dbApi.getAll("center_malak_quotas")).find((x) => x.id === row.id);
+      if (existing) {
+        const updated = {
+          ...existing,
+          centerId,
+          roleCategory,
+          roleSpecialty,
+          requiredCount
+        };
+        await dbApi.put("center_malak_quotas", updated);
+        await logAudit("CenterMalakQuota", row.id, "UPDATE", existing, updated);
+        malakSaved = true;
+      }
+    } else {
+      const created = {
+        id: makeId("cmq"),
+        centerId,
+        roleCategory,
+        roleSpecialty,
+        requiredCount
+      };
+      await dbApi.put("center_malak_quotas", created);
+      await logAudit("CenterMalakQuota", created.id, "CREATE", null, created);
+      malakSaved = true;
+    }
+  }
+
+  let empUpdated = 0;
+  if (!row.isNew || row.allowLink) {
+    const res = await applyCmBulkEmployees(rowKey, true);
+    if (res === -1) return;
+    empUpdated = res;
+  }
+
+  const msgs = [];
+  if (malakSaved) msgs.push("تم حفظ بيانات ملاك المركز");
+  if (empUpdated > 0) msgs.push(`تم تعديل/نقل ${empUpdated} موظف`);
+  state.centerSaveBanner = msgs.length ? `${msgs.join(" و")} وتحديث قاعدة البيانات.` : "";
+
+  closeModal();
+  await renderCurrent();
+}
+
+async function deleteCenterMalak(rowKey) {
+  const row = state.centerMalakRows[rowKey];
+  if (!row || !row.id) return;
+  if (!confirm(`تأكيد حذف بند الملاك "${row.roleSpecialty}"؟\n(لن يتم حذف الموظفين التابعين له، وسيظهرون كفائض حتى نقلهم أو تعديلهم)`)) return;
+
+  await dbApi.remove("center_malak_quotas", row.id);
+  await logAudit("CenterMalakQuota", row.id, "DELETE", {
+    centerId: row.centerId,
+    roleCategory: row.roleCategory,
+    roleSpecialty: row.roleSpecialty,
+    requiredCount: row.requiredCount
+  }, null);
+  state.centerSaveBanner = `تم حذف بند الملاك (${row.roleSpecialty}).`;
+  closeModal();
+  await renderCurrent();
 }
 
 let mapUiState = { filter: "all", colorMode: "occupancy" };
@@ -1405,7 +3639,10 @@ async function saveCenterCoords(id, lat, lng) {
 
 let empFilter = { q: "", scope: "" };
 function renderEmployees(root, snap, params = {}) {
-  if (params.q !== undefined) empFilter.q = params.q;
+  if (params.q !== undefined) {
+    empFilter.q = params.q;
+    if (params.scope === undefined) empFilter.scope = "";
+  }
   const list = snap.employees.filter((e) => {
     const mQ = !empFilter.q || e.fullName.includes(empFilter.q) || e.centralId.includes(empFilter.q) || e.jobTitle.includes(empFilter.q);
     const mS = !empFilter.scope || e.assignmentScope === empFilter.scope;
@@ -1433,6 +3670,7 @@ function renderEmployees(root, snap, params = {}) {
 
 function openAddEmpModal() {
   const { centers, orgUnits } = state.cache;
+  const unitMap = new Map(orgUnits.map((x) => [x.id, x]));
   openModal(`
     <h3 style="margin:0 0 12px; font-size:15px;">إضافة موظف جديد</h3>
     <div class="form-group"><label class="form-label">الرقم المركزي</label><input id="aeId" class="input" /></div>
@@ -1444,7 +3682,7 @@ function openAddEmpModal() {
       </select>
     </div>
     <div id="aeCenterWrap" class="form-group"><label class="form-label">المركز</label><select id="aeCenter" class="select">${centers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
-    <div id="aeUnitWrap" class="form-group" style="display:none;"><label class="form-label">الوحدة الإدارية</label><select id="aeUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(u.unitType)}: ${esc(u.name)}</option>`).join("")}</select></div>
+    <div id="aeUnitWrap" class="form-group" style="display:none;"><label class="form-label">الوحدة الإدارية</label><select id="aeUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
     <div class="form-group"><label class="form-label">الوظيفة</label><input id="aeJob" class="input" /></div>
     <div class="flex-between"><button class="btn btn-light" onclick="closeModal()">إلغاء</button><button class="btn btn-primary" onclick="saveNewEmp()">حفظ</button></div>
   `);
@@ -1467,6 +3705,7 @@ async function saveNewEmp() {
 
 function openTransferModal(empId) {
   const { employees, centers, orgUnits } = state.cache;
+  const unitMap = new Map(orgUnits.map((x) => [x.id, x]));
   const e = employees.find((x) => x.id === empId);
   if (!e) return;
   openModal(`
@@ -1477,7 +3716,7 @@ function openTransferModal(empId) {
       </select>
     </div>
     <div id="trCWrap" class="form-group" style="display:${e.assignmentScope==="مركز"?"block":"none"};"><label class="form-label">المركز الهدف</label><select id="trCenter" class="select">${centers.map((c) => `<option value="${esc(c.id)}" ${c.id===e.centerId?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
-    <div id="trUWrap" class="form-group" style="display:${e.assignmentScope==="إدارة الفرع"?"block":"none"};"><label class="form-label">الوحدة الهدف</label><select id="trUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id===e.orgUnitId?"selected":""}>${esc(u.unitType)}: ${esc(u.name)}</option>`).join("")}</select></div>
+    <div id="trUWrap" class="form-group" style="display:${e.assignmentScope==="إدارة الفرع"?"block":"none"};"><label class="form-label">الوحدة الهدف</label><select id="trUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id===e.orgUnitId?"selected":""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
     <div class="form-group"><label class="form-label">المسمى الوظيفي الجديد</label><input id="trJob" class="input" value="${esc(e.jobTitle)}" /></div>
     <div class="form-group"><label class="form-label">سبب النقل</label><input id="trReason" class="input" /></div>
     <div class="flex-between"><button class="btn btn-light" onclick="closeModal()">إلغاء</button><button class="btn btn-primary" onclick="executeTransfer('${esc(e.id)}')">تثبيت النقل</button></div>
@@ -1615,11 +3854,36 @@ async function buildCurrentMasterBundle() {
   return {
     branches: snap.branches.map((b) => ({ code: b.code, name: b.name })),
     sectors: snap.sectors.map((s) => ({ sectorNumber: s.sectorNumber, name: s.name, colorCode: s.colorCode })),
-    orgUnits: snap.orgUnits.map((u) => ({ branchCode: bMap.get(u.branchId)||"MAIN", unitType: u.unitType, name: u.name, parentName: uMap.get(u.parentId)||"" })),
-    jobPositionsMalak: snap.hqMalak.map((m) => ({ orgUnitName: uMap.get(m.orgUnitId)||"", jobTitle: m.jobTitle, requiredCount: m.requiredCount, workLocationOverride: m.workLocationOverride, jobLevel: m.jobLevel })),
+    orgUnits: snap.orgUnits.map((u) => ({
+      id: u.id,
+      branchCode: bMap.get(u.branchId)||"MAIN",
+      unitType: u.unitType,
+      name: u.name,
+      parentId: u.parentId || "",
+      parentName: uMap.get(u.parentId)||""
+    })),
+    jobPositionsMalak: snap.hqMalak.map((m) => ({
+      orgUnitId: m.orgUnitId || "",
+      orgUnitName: uMap.get(m.orgUnitId)||"",
+      jobTitle: m.jobTitle,
+      requiredCount: m.requiredCount,
+      workLocationOverride: m.workLocationOverride,
+      jobLevel: m.jobLevel
+    })),
     centers: snap.centers.map((c) => ({ branchCode: bMap.get(c.branchId)||"MAIN", sectorNumber: sMap.get(c.sectorId)||1, name: c.name, centerType: c.centerType, latitude: c.latitude, longitude: c.longitude, isMerged: c.isMerged, mergedIntoCenterName: cMap.get(c.mergedIntoCenterId)||"" })),
     centerMalakQuotas: snap.centerQuotas.map((q) => ({ centerName: cMap.get(q.centerId)||"", roleCategory: q.roleCategory, roleSpecialty: q.roleSpecialty, requiredCount: q.requiredCount })),
-    employees: snap.employees.map((e) => ({ centralId: e.centralId, fullName: e.fullName, contractType: e.contractType, assignmentScope: e.assignmentScope, orgUnitName: uMap.get(e.orgUnitId)||"", centerName: cMap.get(e.centerId)||"", jobTitle: e.jobTitle, actualWorkLocation: e.actualWorkLocation||"", status: e.status }))
+    employees: snap.employees.map((e) => ({
+      centralId: e.centralId,
+      fullName: e.fullName,
+      contractType: e.contractType,
+      assignmentScope: e.assignmentScope,
+      orgUnitId: e.orgUnitId || "",
+      orgUnitName: uMap.get(e.orgUnitId)||"",
+      centerName: cMap.get(e.centerId)||"",
+      jobTitle: e.jobTitle,
+      actualWorkLocation: e.actualWorkLocation||"",
+      status: e.status
+    }))
   };
 }
 
