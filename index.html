@@ -1462,87 +1462,203 @@ function renderOrganization(root, snap) {
     if (u.unitType && !unitTypes.includes(u.unitType)) unitTypes.push(u.unitType);
   });
 
+  const unitMatchesSelf = (u) => {
+    if (orgFilterState.unitType !== "all" && u.unitType !== orgFilterState.unitType) return false;
+    if (orgFilterState.onlyDeficit && u.vacant <= 0) return false;
+    return true;
+  };
+
+  const unitOrDescMatches = (u, visited = new Set()) => {
+    if (!u || visited.has(u.id)) return false;
+    visited.add(u.id);
+    if (unitMatchesSelf(u)) return true;
+    return (u.childIds || []).some((cid) => unitOrDescMatches(unitMap.get(cid), visited));
+  };
+
+  const isUnitEmptyForDelete = (u) => (u.allEmployees || []).length === 0;
+
+  const renderActionBtns = (u, compact = true) => {
+    if (!canEdit()) return "";
+    const pad = compact ? "3px 7px" : "4px 8px";
+    const fz = compact ? "10px" : "11px";
+    const canMoveOut = u.unitType === "دائرة" && Boolean(u.parentId) && unitMap.has(u.parentId);
+    const canQuickDel = isUnitEmptyForDelete(u);
+
+    return `
+      <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;" class="no-print">
+        ${canMoveOut ? `<button class="btn btn-primary" style="padding:${pad}; font-size:${fz};" title="نقل الدائرة إلى المستوى الخارجي" onclick="event.stopPropagation(); moveOrgUnitOutside('${esc(u.id)}')">⬆️ نقل للخارج</button>` : ""}
+        <button class="btn btn-green" style="padding:${pad}; font-size:11px;" title="إضافة وحدة فرعية" onclick="event.stopPropagation(); openOrgUnitModal(null,'${esc(u.id)}')">${compact ? "➕" : "➕ وحدة فرعية"}</button>
+        <button class="btn btn-amber" style="padding:${pad}; font-size:11px;" title="تعديل الوحدة / تغيير التبعية" onclick="event.stopPropagation(); openOrgUnitModal('${esc(u.id)}')">${compact ? "✏️" : "✏️ تعديل / تبعية"}</button>
+        ${canQuickDel ? `<button class="btn btn-red" style="padding:${pad}; font-size:11px;" title="حذف الوحدة الفارغة" onclick="event.stopPropagation(); deleteOrgUnit('${esc(u.id)}')">🗑️</button>` : ""}
+      </div>
+    `;
+  };
+
+  const renderSubUnitNestedRows = (parentUnit) => {
+    const kids = (parentUnit.childIds || []).map((id) => unitMap.get(id)).filter(Boolean).filter((x) => unitOrDescMatches(x));
+    if (!kids.length) return "";
+    return `
+      <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+        <div style="font-size:10px; font-weight:800; color:var(--muted); margin-bottom:5px;">الوحدات التابعة (${kids.length}):</div>
+        ${kids.map((k) => {
+          const kb = getOccBadge(k.rate, k.vacant);
+          const kStatus = k.vacant > 0 ? `شاغر ${k.vacant}` : k.vacant < 0 ? `فائض ${Math.abs(k.vacant)}` : "مكتمل";
+          const grandKids = (k.childIds || []).map((id) => unitMap.get(id)).filter(Boolean).filter((x) => unitOrDescMatches(x));
+          return `
+            <div style="padding:7px 8px; border-radius:9px; border:1px solid var(--border); background:#F8FAFC; margin-bottom:5px; cursor:pointer;"
+                 onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(k.id)}'})">
+              <div class="flex-between" style="gap:6px;">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                  <span class="badge badge-blue" style="font-size:9px; padding:2px 6px;">${esc(k.unitType)}</span>
+                  <b style="font-size:12px; color:var(--primary-dark);">${esc(k.name)}</b>
+                </div>
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <span class="badge ${kb.cls}" style="font-size:10px;">${k.occupied}/${k.required}</span>
+                  ${renderActionBtns(k, true)}
+                </div>
+              </div>
+              <div class="flex-between" style="margin-top:4px; font-size:10px; color:var(--muted);">
+                <span>👤 مباشر: <b>${k.directOccupied}/${k.directRequired}</b>${k.subRequired || k.subOccupied ? ` • تابع: <b>${k.subOccupied}/${k.subRequired}</b>` : ""}</span>
+                <span style="font-weight:700; color:${kb.color};">${kStatus} (${k.rate}%)</span>
+              </div>
+              ${grandKids.length ? renderSubUnitNestedRows(k) : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  };
+
+  const renderUnitCard = (u, parentUnit = null) => {
+    const b = getOccBadge(u.rate, u.vacant);
+    const statusText = u.vacant > 0 ? `شاغر ${u.vacant}` : u.vacant < 0 ? `فائض ${Math.abs(u.vacant)}` : "مكتمل";
+    const showParentTag = u.parentId && (!parentUnit || u.parentId !== parentUnit.id);
+    const actualParent = showParentTag ? unitMap.get(u.parentId) : null;
+
+    return `
+      <div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer;"
+           onclick="navigate('org-detail',{id:'${esc(u.id)}'})">
+        <div class="flex-between" style="gap:6px;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-blue" style="font-size:10px;">${esc(u.unitType)}</span>
+            <a style="font-weight:800; font-size:13px; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(u.id)}'})">${esc(u.name)}</a>
+          </div>
+          <span class="badge ${b.cls}">${u.occupied}/${u.required}</span>
+        </div>
+
+        ${actualParent ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">يتبع: ${esc(actualParent.unitType)} ${esc(actualParent.name)}</div>` : ""}
+
+        <div class="flex-between" style="margin-top:8px; font-size:11px; color:var(--muted);">
+          <span>👤 مباشر: <b>${u.directOccupied}/${u.directRequired}</b> • تابع: <b>${u.subOccupied}/${u.subRequired}</b></span>
+          <span style="font-weight:700; color:${b.color};">${statusText} (${u.rate}%)</span>
+        </div>
+
+        <div class="flex-between" style="margin-top:8px; padding-top:7px; border-top:1px solid #F1F5F9;">
+          ${renderActionBtns(u, true)}
+          <button class="btn btn-light" style="padding:3px 8px; font-size:10px;" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(u.id)}'})">ملف 360° ⬅</button>
+        </div>
+
+        ${renderSubUnitNestedRows(u)}
+      </div>
+    `;
+  };
+
+  const renderGroupedDepartmentBlock = (dept) => {
+    const db = getOccBadge(dept.rate, dept.vacant);
+    const statusText = dept.vacant > 0 ? `شاغر ${dept.vacant}` : dept.vacant < 0 ? `فائض ${Math.abs(dept.vacant)}` : "مكتمل";
+    const subKids = (dept.childIds || []).map((id) => unitMap.get(id)).filter(Boolean).filter((x) => unitOrDescMatches(x));
+
+    return `
+      <div style="border:1.5px solid #CBD5E1; border-radius:14px; padding:11px; background:#fff; margin-bottom:10px;">
+        <div class="flex-between" style="padding-bottom:8px; border-bottom:1px solid var(--border); margin-bottom:9px; gap:6px; cursor:pointer;"
+             onclick="navigate('org-detail',{id:'${esc(dept.id)}'})">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-blue">${esc(dept.unitType)}</span>
+            <a style="font-weight:800; font-size:14px; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(dept.id)}'})">${esc(dept.name)}</a>
+            <small style="color:var(--muted);">(${subKids.length} تابعة)</small>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <span class="badge ${db.cls}">${dept.occupied}/${dept.required} (${dept.rate}%)</span>
+            ${renderActionBtns(dept, true)}
+          </div>
+        </div>
+
+        <div class="flex-between" style="font-size:11px; color:var(--muted); margin-bottom:9px;">
+          <span>👤 مباشر: <b>${dept.directOccupied}/${dept.directRequired}</b> • تابع: <b>${dept.subOccupied}/${dept.subRequired}</b></span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-weight:700; color:${db.color};">${statusText}</span>
+            <button class="btn btn-light" style="padding:3px 8px; font-size:10px;" onclick="navigate('org-detail',{id:'${esc(dept.id)}'})">ملف 360° ⬅</button>
+          </div>
+        </div>
+
+        ${subKids.length ? `<div class="grid-2">${subKids.map((sk) => renderUnitCard(sk, dept)).join("")}</div>` : `<div style="font-size:11px; color:var(--muted);">لا توجد شعب مطابقة داخل هذه الدائرة.</div>`}
+      </div>
+    `;
+  };
+
   const visibleTopIds = [];
   const cardsHtml = topUnits.map((top) => {
-    const descUnits = top.descendantIds.map((id) => unitMap.get(id)).filter(Boolean);
-    const filteredDesc = descUnits.filter((d) => {
-      if (orgFilterState.unitType !== "all" && d.unitType !== orgFilterState.unitType) return false;
-      if (orgFilterState.onlyDeficit && d.vacant <= 0) return false;
-      return true;
-    });
-
-    const topMatchesType = orgFilterState.unitType === "all" || top.unitType === orgFilterState.unitType;
-    const topMatchesDeficit = !orgFilterState.onlyDeficit || top.vacant > 0;
-    if (!filteredDesc.length && !(topMatchesType && topMatchesDeficit)) return "";
+    if (!unitOrDescMatches(top)) return "";
 
     visibleTopIds.push(top.id);
     const topBadge = getOccBadge(top.rate, top.vacant);
     const isExpanded = Boolean(state.orgExpanded[top.id]);
+    const descCount = (top.descendantIds || []).length;
+
+    const directChildren = (top.childIds || [])
+      .map((id) => unitMap.get(id))
+      .filter(Boolean)
+      .filter((ch) => unitOrDescMatches(ch));
+
+    // الدوائر التي لها شعب داخل الإدارة تُعرض كصناديق مجمّعة حتى لا تختلط شعبها مع دوائر أخرى
+    const groupedBlocks = directChildren.filter((ch) => ch.unitType === "دائرة" && (ch.childIds || []).length > 0);
+    const gridCards = directChildren.filter((ch) => !(ch.unitType === "دائرة" && (ch.childIds || []).length > 0));
 
     return `
       <div class="tree-node">
         <div class="tree-head" role="button" tabindex="0" onclick="toggleOrgAccordion('${esc(top.id)}')">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span id="orgChev_${esc(top.id)}" class="tree-chevron">${isExpanded ? "▾" : "◂"}</span>
-            <span style="width:10px; height:10px; border-radius:50%; background:#0F4C81; display:inline-block;"></span>
+            <span style="width:10px; height:10px; border-radius:50%; background:${top.unitType === "دائرة" ? "#0B5ED7" : "#0F4C81"}; display:inline-block;"></span>
             <span class="badge badge-blue">${esc(top.unitType)}</span>
             <a style="font-weight:800; font-size:14px; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(top.id)}'})">${esc(top.name)}</a>
-            <small style="color:var(--muted);">(${descUnits.length} تابعة)</small>
+            <small style="color:var(--muted);">(${descCount} تابعة)</small>
           </div>
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
             <span class="badge ${topBadge.cls}">إشغال ${top.occupied}/${top.required} (${top.rate}%)</span>
-            ${canEdit() ? `
-              <button class="btn btn-green" style="padding:4px 8px; font-size:11px;" title="إضافة وحدة فرعية" onclick="event.stopPropagation(); openOrgUnitModal(null,'${esc(top.id)}')">➕ وحدة فرعية</button>
-              <button class="btn btn-amber" style="padding:4px 8px; font-size:11px;" title="تعديل الوحدة / تغيير التبعية" onclick="event.stopPropagation(); openOrgUnitModal('${esc(top.id)}')">✏️ تعديل / تبعية</button>
-            ` : ""}
+            ${renderActionBtns(top, false)}
           </div>
         </div>
 
         <div id="orgBody_${esc(top.id)}" class="tree-body" style="display:${isExpanded ? "block" : "none"};">
           <div class="flex-between" style="margin-bottom:10px; padding:8px 10px; background:#fff; border:1px solid var(--border); border-radius:10px; font-size:12px;">
-            <span>ملف الوحدة الأم المباشر: <b>${top.directOccupied}/${top.directRequired}</b> ${top.subOccupied > 0 || top.subRequired > 0 ? `• الوحدات التابعة: <b>${top.subOccupied}/${top.subRequired}</b>` : ""}</span>
+            <span>ملف ${esc(top.unitType)} المباشر: <b>${top.directOccupied}/${top.directRequired}</b> ${top.subOccupied > 0 || top.subRequired > 0 ? `• الوحدات التابعة: <b>${top.subOccupied}/${top.subRequired}</b>` : ""}</span>
             <button class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="navigate('org-detail',{id:'${esc(top.id)}'})">فتح ملف 360° ⬅</button>
           </div>
 
-          <div class="grid-2">
-            ${filteredDesc.length ? filteredDesc.map((u) => {
-              const b = getOccBadge(u.rate, u.vacant);
-              const parentUnit = u.parentId && u.parentId !== top.id ? unitMap.get(u.parentId) : null;
-              const statusText = u.vacant > 0 ? `شاغر ${u.vacant}` : u.vacant < 0 ? `فائض ${Math.abs(u.vacant)}` : "مكتمل";
-              return `
-                <div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer;" onclick="navigate('org-detail',{id:'${esc(u.id)}'})">
-                  <div class="flex-between">
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                      <span class="badge badge-blue" style="font-size:10px;">${esc(u.unitType)}</span>
-                      <a style="font-weight:800; font-size:13px; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(u.id)}'})">${esc(u.name)}</a>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:4px;">
-                      <span class="badge ${b.cls}">${u.occupied}/${u.required}</span>
-                      ${canEdit() ? `<button class="btn btn-light" style="padding:2px 6px; font-size:11px;" title="تعديل الوحدة / تغيير التبعية" onclick="event.stopPropagation(); openOrgUnitModal('${esc(u.id)}')">✏️</button>` : ""}
-                    </div>
-                  </div>
-                  ${parentUnit ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">يتبع: ${esc(parentUnit.unitType)} ${esc(parentUnit.name)}</div>` : ""}
-                  <div class="flex-between" style="margin-top:8px; font-size:11px; color:var(--muted);">
-                    <span>👤 مباشر: <b>${u.directOccupied}</b> • تابع: <b>${u.subOccupied}</b></span>
-                    <span style="font-weight:700; color:${b.color};">${statusText} (${u.rate}%)</span>
-                  </div>
-                </div>`;
-            }).join("") : `
-              <div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer;" onclick="navigate('org-detail',{id:'${esc(top.id)}'})">
-                <div class="flex-between">
-                  <span style="font-size:12px; font-weight:700; color:var(--primary-dark);">لا توجد وحدات فرعية — عرض ملف ${esc(top.name)}</span>
-                  <span class="badge ${topBadge.cls}">${top.directOccupied}/${top.directRequired}</span>
-                </div>
+          ${groupedBlocks.map((gb) => renderGroupedDepartmentBlock(gb)).join("")}
+          ${gridCards.length ? `<div class="grid-2">${gridCards.map((gc) => renderUnitCard(gc, top)).join("")}</div>` : ""}
+          ${!groupedBlocks.length && !gridCards.length ? `
+            <div style="padding:10px; border-radius:12px; border:1px solid var(--border); background:#fff; cursor:pointer;" onclick="navigate('org-detail',{id:'${esc(top.id)}'})">
+              <div class="flex-between">
+                <span style="font-size:12px; font-weight:700; color:var(--primary-dark);">لا توجد وحدات فرعية — عرض ملف ${esc(top.name)}</span>
+                <span class="badge ${topBadge.cls}">${top.directOccupied}/${top.directRequired}</span>
               </div>
-            `}
-          </div>
+            </div>
+          ` : ""}
         </div>
       </div>`;
   }).join("");
 
   const anyOrgOpen = visibleTopIds.some((id) => state.orgExpanded[id]);
+  const saveBannerHtml = state.orgSaveBanner ? `
+    <div class="card flex-between no-print" style="background:#DCFCE7; border-color:#86EFAC; color:#166534;">
+      <div style="font-size:12px; font-weight:700;">✅ ${esc(state.orgSaveBanner)}</div>
+      <button class="btn btn-light" style="padding:4px 9px;" onclick="state.orgSaveBanner=''; renderCurrent();">✕</button>
+    </div>` : "";
 
   root.innerHTML = `
+    ${saveBannerHtml}
     <div class="card" style="background:var(--primary-dark); color:#fff; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div><div style="font-size:11px; opacity:.8;">الوحدة الأم</div><h2 style="margin:2px 0 0; font-size:16px;">${esc(branch?.name || "إدارة الفرع")}</h2></div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1567,6 +1683,23 @@ function renderOrganization(root, snap) {
 
     ${cardsHtml || '<div class="card" style="text-align:center; color:var(--muted);">لا توجد وحدات إدارية مطابقة للتصفية الحالية.</div>'}
   `;
+}
+
+async function moveOrgUnitOutside(unitId) {
+  if (!canEdit()) return;
+  const snap = await loadSnapshot();
+  const u = (snap.orgUnits || []).find((x) => x.id === unitId);
+  if (!u || !u.parentId) return;
+
+  const oldClean = { id: u.id, branchId: u.branchId, parentId: u.parentId || null, unitType: u.unitType, name: u.name };
+  const updated = { id: u.id, branchId: u.branchId, parentId: null, unitType: u.unitType, name: u.name };
+
+  await dbApi.put("org_units", updated);
+  await logAudit("OrgUnit", u.id, "UPDATE", oldClean, updated);
+
+  state.orgExpanded[u.id] = true;
+  state.orgSaveBanner = `تم نقل "${u.unitType}: ${u.name}" إلى المستوى الخارجي مع الإبقاء على جميع الشعب والوحدات التابعة لها.`;
+  await renderCurrent();
 }
 
 function openOrgUnitModal(unitId = null, defaultParentId = null) {
@@ -1636,7 +1769,7 @@ function openOrgUnitModal(unitId = null, defaultParentId = null) {
     <div class="form-group">
       <label class="form-label">التبعية (الوحدة الأم المباشرة)</label>
       <select id="ouParent" class="select">
-        <option value="" ${!selectedParentId ? "selected" : ""}>— بدون (وحدة أم رئيسية / الإدارة العليا) —</option>
+        <option value="" ${!selectedParentId ? "selected" : ""}>— بدون (المستوى الخارجي / وحدة أم رئيسية) —</option>
         ${candidateParents.map((p) => `<option value="${esc(p.id)}" ${p.id === selectedParentId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(p, unitMap))}</option>`).join("")}
       </select>
       ${existing && (existing.descendantIds || []).length ? `<small style="color:var(--muted); display:block; margin-top:4px;">تم استبعاد هذه الوحدة والوحدات التابعة لها (${existing.descendantIds.length}) تلقائياً لمنع الحلقات الدائرية.</small>` : ""}
@@ -1681,6 +1814,7 @@ async function saveOrgUnitModal(unitId = "") {
     await dbApi.put("org_units", updated);
     await logAudit("OrgUnit", updated.id, "UPDATE", oldClean, updated);
     if (newParentId) state.orgExpanded[newParentId] = true;
+    else state.orgExpanded[updated.id] = true;
     state.orgSaveBanner = `تم تحديث الوحدة "${name}" وتبعيتها الإدارية ومزامنة البيانات.`;
   } else {
     const created = { id: makeId("org"), branchId, parentId: newParentId, unitType, name };
@@ -1695,28 +1829,69 @@ async function saveOrgUnitModal(unitId = "") {
 }
 
 async function deleteOrgUnit(unitId) {
-  const snap = state.cache;
-  const u = (snap.orgUnits || []).find((x) => x.id === unitId);
+  if (!canEdit()) return;
+  const snap = await loadSnapshot();
+  const unitMap = new Map((snap.orgUnits || []).map((x) => [x.id, x]));
+  const u = unitMap.get(unitId);
   if (!u) return;
 
-  if ((u.childIds || []).length > 0) {
-    alert("لا يمكن حذف هذه الوحدة لأنها تحتوي على وحدات فرعية تابعة. يرجى نقل أو حذف الوحدات الفرعية أولاً.");
+  const allEmps = u.allEmployees || [];
+  if (allEmps.length > 0) {
+    const directCount = (u.employees || []).length;
+    const subCount = allEmps.length - directCount;
+    const parts = [];
+    if (directCount > 0) parts.push(`${directCount} موظف مرتبط بها مباشرة`);
+    if (subCount > 0) parts.push(`${subCount} موظف في الوحدات الفرعية التابعة لها`);
+    alert(`لا يمكن حذف "${u.unitType}: ${u.name}" لوجود موظفين فعليين (${parts.join(" و ")}).\nيرجى نقل الموظفين أولاً ثم إعادة المحاولة.`);
     return;
   }
-  if ((u.employees || []).length > 0 || (u.malakItems || []).length > 0) {
-    alert("لا يمكن حذف هذه الوحدة لوجود موظفين أو بنود ملاك مرتبطة بها مباشرة. يرجى نقلهم أولاً.");
-    return;
+
+  const descUnits = (u.descendantIds || []).map((id) => unitMap.get(id)).filter(Boolean);
+  const emptyMalak = u.allMalakItems || [];
+
+  const details = [];
+  if (descUnits.length > 0) details.push(`(${descUnits.length}) وحدة فرعية فارغة من الموظفين`);
+  if (emptyMalak.length > 0) details.push(`(${emptyMalak.length}) بند ملاك فارغ غير مشغول`);
+
+  const confirmMsg = details.length > 0
+    ? `تأكيد حذف "${u.unitType}: ${u.name}"؟\n\nهذه الوحدة خالية تماماً من الموظفين، ولكن يرتبط بها:\n• ${details.join("\n• ")}\n\nعند التأكيد سيتم حذف الوحدة مع هذه السجلات الفارغة نهائياً محلياً وسحابياً.`
+    : `تأكيد حذف الوحدة الإدارية الفارغة "${u.unitType}: ${u.name}"؟`;
+
+  if (!confirm(confirmMsg)) return;
+
+  for (const m of emptyMalak) {
+    await dbApi.remove("job_positions_malak", m.id);
+    await logAudit("JobPositionMalak", m.id, "DELETE", {
+      id: m.id,
+      orgUnitId: m.orgUnitId,
+      jobTitle: m.jobTitle,
+      requiredCount: m.requiredCount
+    }, null);
   }
-  if (!confirm(`تأكيد حذف الوحدة الإدارية "${u.name}"؟`)) return;
+
+  const deletedSet = new Set([u.id, ...descUnits.map((d) => d.id)]);
+  for (const d of [...descUnits].reverse()) {
+    const oldSub = { id: d.id, branchId: d.branchId, parentId: d.parentId || null, unitType: d.unitType, name: d.name };
+    await dbApi.remove("org_units", d.id);
+    await logAudit("OrgUnit", d.id, "DELETE", oldSub, null);
+    delete state.orgExpanded[d.id];
+  }
 
   const oldClean = { id: u.id, branchId: u.branchId, parentId: u.parentId || null, unitType: u.unitType, name: u.name };
   await dbApi.remove("org_units", u.id);
   await logAudit("OrgUnit", u.id, "DELETE", oldClean, null);
+  delete state.orgExpanded[u.id];
+
   closeModal();
 
+  const summary = [];
+  if (descUnits.length > 0) summary.push(`${descUnits.length} وحدة فرعية فارغة`);
+  if (emptyMalak.length > 0) summary.push(`${emptyMalak.length} بند ملاك فارغ`);
+  state.orgSaveBanner = `تم حذف "${u.unitType}: ${u.name}"${summary.length ? ` مع (${summary.join(" و ")})` : ""} ومزامنة البيانات.`;
+
   const currentEntry = state.history[state.historyIndex];
-  if (currentEntry && currentEntry.view === "org-detail" && currentEntry.params?.id === u.id) {
-    if (u.parentId) navigate("org-detail", { id: u.parentId });
+  if (currentEntry && currentEntry.view === "org-detail" && deletedSet.has(currentEntry.params?.id)) {
+    if (u.parentId && unitMap.has(u.parentId)) navigate("org-detail", { id: u.parentId });
     else navigate("organization");
   } else {
     await renderCurrent();
@@ -1950,6 +2125,7 @@ function renderOrgDetail(root, snap, orgId) {
   const directRows = computeDirectJobRows(u);
   const lead = pickOrgLeadership(u, directRows);
   const descendantRows = descendants.flatMap((d) => computeDirectJobRows(d).map((r) => ({ ...r, unit: d })));
+  const showDeleteBtn = canEdit() && (u.allEmployees.length === 0 || (u.directOccupied === 0 && u.directRequired === 0));
 
   state.orgMalakRows = {};
   let rowSeq = 0;
@@ -2041,8 +2217,10 @@ function renderOrgDetail(root, snap, orgId) {
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;" class="no-print">
         ${parent ? `<button class="btn btn-primary" style="flex:1;" onclick="navigate('org-detail', { id:'${esc(parent.id)}' })">🏛️ الوحدة الأم: ${esc(parent.name)}</button>` : `<button class="btn btn-primary" style="flex:1;" onclick="navigate('organization')">🏛️ كل الوحدات الإدارية</button>`}
+        ${u.unitType === "دائرة" && parent && canEdit() ? `<button class="btn btn-primary" onclick="moveOrgUnitOutside('${esc(u.id)}')">⬆️ نقل للخارج</button>` : ""}
         ${canEdit() ? `<button class="btn btn-amber" onclick="openOrgUnitModal('${esc(u.id)}')">✏️ تعديل الوحدة / تغيير التبعية</button>` : ""}
         ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, '${esc(u.id)}')">➕ إضافة وحدة فرعية</button>` : ""}
+        ${showDeleteBtn ? `<button class="btn btn-red" onclick="deleteOrgUnit('${esc(u.id)}')">🗑️ حذف الوحدة</button>` : ""}
         <button class="btn btn-light" onclick="window.print()">🖨️ طباعة / PDF</button>
       </div>
     </div>
@@ -2139,7 +2317,10 @@ function renderOrgDetail(root, snap, orgId) {
     ${state.orgTab === "malak" ? `
       <div class="card" style="overflow-x:auto;">
         <div class="flex-between" style="margin-bottom:8px;">
-          <h3 style="margin:0; font-size:14px;">ملاك الوحدة المباشر (${u.directOccupied}/${u.directRequired})</h3>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h3 style="margin:0; font-size:14px;">ملاك الوحدة المباشر (${u.directOccupied}/${u.directRequired})</h3>
+            ${showDeleteBtn ? `<button class="btn btn-red no-print" style="padding:4px 9px; font-size:11px;" onclick="deleteOrgUnit('${esc(u.id)}')">🗑️ حذف الوحدة</button>` : ""}
+          </div>
           ${canEdit() ? `<button class="btn btn-primary no-print" style="padding:5px 10px;" onclick="openNewAdminMalakModal('${esc(u.id)}')">➕ إضافة بند ملاك</button>` : ""}
         </div>
         <table>
