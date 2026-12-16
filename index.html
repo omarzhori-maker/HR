@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Export Libraries (html2canvas + jsPDF) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <!-- Firebase Compat SDK v10.14.1 -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -114,6 +117,196 @@
 
     .slot-emp-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 12px; background: #FAFBFD; margin-bottom: 7px; }
     .slot-emp-num { width: 24px; height: 24px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* ================= Off-Screen Export Structure Styles ================= */
+    .exp-sheet, .exp-sheet * {
+      box-sizing: border-box;
+      letter-spacing: 0 !important;
+      font-family: "Cairo", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif !important;
+    }
+    .exp-sheet {
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 1440px;
+      background: #FFFFFF;
+      color: #0F172A;
+      direction: rtl;
+      text-align: right;
+      padding: 28px 32px 36px;
+      z-index: -1;
+    }
+    .exp-header {
+      background: linear-gradient(135deg, #0B3B66 0%, #0F4C81 55%, #0B5ED7 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .exp-header-title { font-size: 23px; font-weight: 800; margin: 4px 0 0; line-height: 1.4; }
+    .exp-header-sub { font-size: 13px; color: #BAE6FD; font-weight: 700; }
+    .exp-header-meta {
+      text-align: left;
+      background: rgba(255,255,255,.13);
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.7;
+      min-width: 240px;
+    }
+    .exp-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .exp-pill-blue { background: #DBEAFE; color: #1E40AF; }
+    .exp-pill-green { background: #DCFCE7; color: #166534; }
+    .exp-pill-amber { background: #FEF3C7; color: #92400E; }
+    .exp-pill-red { background: #FEE2E2; color: #991B1B; }
+    .exp-pill-purple { background: #F3E8FF; color: #6B21A8; }
+    .exp-pill-dark { background: #E2E8F0; color: #0F172A; }
+
+    .exp-root-box {
+      max-width: 560px;
+      margin: 0 auto;
+      border: 2.5px solid #0B5ED7;
+      background: #EFF6FF;
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 3px 10px rgba(11,94,215,.08);
+    }
+    .exp-stem-v {
+      width: 3px;
+      height: 22px;
+      background: #93C5FD;
+      margin: 0 auto;
+    }
+    .exp-hbar {
+      height: 3px;
+      background: #93C5FD;
+      margin: 0 40px 14px;
+      border-radius: 999px;
+    }
+    .exp-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .exp-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .exp-grid-auto {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    .exp-unit-card {
+      border: 1.5px solid #CBD5E1;
+      border-radius: 14px;
+      background: #FFFFFF;
+      padding: 12px 14px;
+      box-shadow: 0 1px 4px rgba(15,23,42,.04);
+    }
+    .exp-unit-card.depth-0 {
+      border: 2px solid #0B5ED7;
+      background: #F8FAFC;
+    }
+    .exp-unit-card.depth-1 {
+      border-color: #93C5FD;
+      background: #FFFFFF;
+    }
+    .exp-unit-card.depth-2 {
+      border-color: #CBD5E1;
+      background: #FAFBFD;
+    }
+    .exp-unit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #E2E8F0;
+      margin-bottom: 8px;
+    }
+    .exp-jobs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .exp-job-box {
+      border: 1px solid #E2E8F0;
+      background: #FFFFFF;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .exp-emp-list {
+      margin: 6px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .exp-emp-list li {
+      font-size: 11px;
+      color: #1E293B;
+      padding: 2px 0;
+      border-top: 1px dashed #F1F5F9;
+      font-weight: 600;
+    }
+    .exp-emp-list li:first-child { border-top: none; }
+    .exp-tree-children {
+      margin-top: 10px;
+      padding-right: 16px;
+      margin-right: 10px;
+      border-right: 3px solid #93C5FD;
+    }
+    .exp-tree-child-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .exp-tree-child-wrap:last-child { margin-bottom: 0; }
+    .exp-branch-tick {
+      width: 14px;
+      height: 3px;
+      background: #93C5FD;
+      position: absolute;
+      right: -16px;
+      top: 22px;
+    }
+    .exp-section-banner {
+      background: #F1F5F9;
+      border-right: 5px solid #0F4C81;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0F4C81;
+      margin: 22px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .exp-footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid #CBD5E1;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #64748B;
+    }
 
     @media print {
       .topbar, .bottom-nav, .no-print { display: none !important; }
@@ -1610,7 +1803,6 @@ function renderOrganization(root, snap) {
       .filter(Boolean)
       .filter((ch) => unitOrDescMatches(ch));
 
-    // الدوائر التي لها شعب داخل الإدارة تُعرض كصناديق مجمّعة حتى لا تختلط شعبها مع دوائر أخرى
     const groupedBlocks = directChildren.filter((ch) => ch.unitType === "دائرة" && (ch.childIds || []).length > 0);
     const gridCards = directChildren.filter((ch) => !(ch.unitType === "دائرة" && (ch.childIds || []).length > 0));
 
@@ -1661,7 +1853,8 @@ function renderOrganization(root, snap) {
     ${saveBannerHtml}
     <div class="card" style="background:var(--primary-dark); color:#fff; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <div><div style="font-size:11px; opacity:.8;">الوحدة الأم</div><h2 style="margin:2px 0 0; font-size:16px;">${esc(branch?.name || "إدارة الفرع")}</h2></div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
+        <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="openExportStructureModal('branch')">📥 تنزيل الهيكلية الكاملة (PDF / صورة)</button>
         ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, null)">➕ إضافة وحدة إدارية</button>` : ""}
         <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="navigate('sectors')">المراكز (${activeCentersCount})</button>
       </div>
@@ -2217,6 +2410,7 @@ function renderOrgDetail(root, snap, orgId) {
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;" class="no-print">
         ${parent ? `<button class="btn btn-primary" style="flex:1;" onclick="navigate('org-detail', { id:'${esc(parent.id)}' })">🏛️ الوحدة الأم: ${esc(parent.name)}</button>` : `<button class="btn btn-primary" style="flex:1;" onclick="navigate('organization')">🏛️ كل الوحدات الإدارية</button>`}
+        <button class="btn btn-dark" onclick="openExportStructureModal('org', '${esc(u.id)}')">📥 تنزيل الهيكلية (PDF / صورة)</button>
         ${u.unitType === "دائرة" && parent && canEdit() ? `<button class="btn btn-primary" onclick="moveOrgUnitOutside('${esc(u.id)}')">⬆️ نقل للخارج</button>` : ""}
         ${canEdit() ? `<button class="btn btn-amber" onclick="openOrgUnitModal('${esc(u.id)}')">✏️ تعديل الوحدة / تغيير التبعية</button>` : ""}
         ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, '${esc(u.id)}')">➕ إضافة وحدة فرعية</button>` : ""}
@@ -3149,6 +3343,7 @@ function renderCenterDetail(root, snap, centerId) {
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;" class="no-print">
         <button class="btn ${c.hasCoordinates?"btn-primary":"btn-amber"}" style="flex:1;" onclick="navigate('map', { focusCenterId:'${esc(c.id)}' })">📍 ${c.hasCoordinates ? "عرض على الخريطة" : "إضافة/تعديل الإحداثيات"}</button>
+        <button class="btn btn-dark" onclick="openExportStructureModal('center', '${esc(c.id)}')">📥 تنزيل هيكلية المركز (PDF / صورة)</button>
         <button class="btn btn-light" onclick="window.print()">🖨️ طباعة / PDF</button>
       </div>
     </div>
@@ -4095,6 +4290,690 @@ async function importUnifiedFile(file) {
 async function clearInternalDb() {
   if (!confirm("تأكيد مسح كافة البيانات (محلياً وسحابياً إذا كنت متصلاً)؟")) return;
   await dbApi.clearAll(); renderCurrent();
+}
+
+/* ============================================================================
+   8. محرك تنزيل الهيكلية الكاملة (PDF / صورة PNG عالية الدقة)
+   ============================================================================ */
+function openExportStructureModal(mode, targetId = "") {
+  const snap = state.cache || {};
+  let titleText = "الهيكلية الكاملة للفرع";
+  if (mode === "org") {
+    const u = (snap.orgUnits || []).find((x) => x.id === targetId);
+    titleText = u ? `${u.unitType}: ${u.name}` : "الوحدة الإدارية";
+  } else if (mode === "center") {
+    const c = (snap.centers || []).find((x) => x.id === targetId);
+    titleText = c ? c.name : "المركز";
+  }
+
+  openModal(`
+    <h3 style="margin:0 0 6px; font-size:15px;">📥 تنزيل الهيكلية (PDF / صورة)</h3>
+    <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">الهدف: <b style="color:var(--primary-dark);">${esc(titleText)}</b></div>
+
+    <div class="modal-section">
+      <div class="form-group">
+        <label class="form-label">صيغة الملف المطلوب</label>
+        <div class="grid-2" style="gap:8px;">
+          <label style="display:flex; align-items:center; gap:8px; padding:10px; border:1px solid var(--border); border-radius:12px; background:#fff; cursor:pointer; font-size:12px; font-weight:700;">
+            <input type="radio" name="expFormat" value="png" checked />
+            <span>🖼️ صورة عالية الدقة (PNG)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; padding:10px; border:1px solid var(--border); border-radius:12px; background:#fff; cursor:pointer; font-size:12px; font-weight:700;">
+            <input type="radio" name="expFormat" value="pdf" />
+            <span>📄 ملف PDF متكامل</span>
+          </label>
+        </div>
+      </div>
+
+      ${mode === "branch" ? `
+        <div class="form-group">
+          <label class="form-label">نطاق التصدير في الهيكلية العامة</label>
+          <select id="expBranchScope" class="select" onchange="onExpBranchScopeChange(this.value)">
+            <option value="admin" selected>الإدارة والهيكلية الإدارية كاملة</option>
+            <option value="specific_admin">حسب إدارة محددة</option>
+            <option value="specific_dept">حسب دائرة محددة (مثل دائرة الموارد)</option>
+            <option value="centers">القطاعات والمراكز فقط</option>
+            <option value="all">كامل الفرع (الإدارة + القطاعات والمراكز)</option>
+          </select>
+        </div>
+
+        <div id="expSpecificUnitWrap" class="form-group" style="display:none; background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px;">
+          <label id="expSpecificUnitLabel" class="form-label">اختر الوحدة</label>
+          <input id="expSpecificUnitSearch" class="input" style="margin-bottom:6px; padding:7px 10px; font-size:12px;" placeholder="🔍 بحث سريع بالاسم (مثال: الموارد)..." oninput="filterExportSpecificUnits(this.value)" />
+          <select id="expSpecificUnitId" class="select"></select>
+          <div id="expSpecificUnitEmpty" style="display:none; font-size:11px; color:var(--red); font-weight:700; margin-top:6px;"></div>
+        </div>
+      ` : ""}
+
+      <label style="display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:10px; background:#EFF6FF; border:1px solid #BFDBFE; cursor:pointer; font-size:12px; font-weight:700; color:#1E3A8A;">
+        <input type="checkbox" id="expShowEmployees" checked />
+        <span>إظهار أسماء الموظفين الفعليين الشاغلين للوظائف داخل الشجرة</span>
+      </label>
+    </div>
+
+    <div id="expProgressBox" style="display:none; background:#FEF3C7; color:#92400E; padding:10px; border-radius:12px; font-size:12px; font-weight:700; margin-bottom:10px; text-align:center;">
+      ⏳ جاري تجهيز ورسم الهيكلية وتحويلها للملف... يرجى الانتظار.
+    </div>
+
+    <div class="flex-between">
+      <button type="button" class="btn btn-light" onclick="closeModal()">إلغاء</button>
+      <button type="button" id="expStartBtn" class="btn btn-primary" onclick="executeStructureExport('${esc(mode)}', '${esc(targetId)}')">📥 بدء التنزيل</button>
+    </div>
+  `);
+}
+
+function onExpBranchScopeChange(scopeVal) {
+  const wrap = document.getElementById("expSpecificUnitWrap");
+  const labelEl = document.getElementById("expSpecificUnitLabel");
+  const searchEl = document.getElementById("expSpecificUnitSearch");
+  const startBtn = document.getElementById("expStartBtn");
+  if (!wrap) return;
+
+  if (scopeVal === "specific_admin" || scopeVal === "specific_dept") {
+    const unitType = scopeVal === "specific_admin" ? "إدارة" : "دائرة";
+    wrap.style.display = "block";
+    if (labelEl) {
+      labelEl.textContent = scopeVal === "specific_admin"
+        ? "اختر الإدارة المطلوب تصدير هيكليتها:"
+        : "اختر الدائرة المطلوب تصدير هيكليتها:";
+    }
+    if (searchEl) searchEl.value = "";
+    populateExportSpecificUnits(unitType, "");
+  } else {
+    wrap.style.display = "none";
+    if (startBtn) startBtn.disabled = false;
+  }
+}
+
+function filterExportSpecificUnits(query) {
+  const scopeVal = document.getElementById("expBranchScope")?.value || "";
+  if (scopeVal !== "specific_admin" && scopeVal !== "specific_dept") return;
+  const unitType = scopeVal === "specific_admin" ? "إدارة" : "دائرة";
+  populateExportSpecificUnits(unitType, query);
+}
+
+function populateExportSpecificUnits(unitType, query = "") {
+  const selectEl = document.getElementById("expSpecificUnitId");
+  const emptyEl = document.getElementById("expSpecificUnitEmpty");
+  const startBtn = document.getElementById("expStartBtn");
+  if (!selectEl) return;
+
+  const allUnits = state.cache?.orgUnits || [];
+  const unitMap = new Map(allUnits.map((u) => [u.id, u]));
+  const normType = normalizeArabic(unitType);
+  const normQuery = normalizeArabic(query);
+
+  const typeUnits = allUnits
+    .filter((u) => normalizeArabic(u.unitType) === normType)
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+
+  const filtered = normQuery
+    ? typeUnits.filter((u) => {
+        const p = u.parentId ? unitMap.get(u.parentId) : null;
+        return normalizeArabic(u.name).includes(normQuery)
+          || (p && normalizeArabic(p.name).includes(normQuery));
+      })
+    : typeUnits;
+
+  if (!filtered.length) {
+    selectEl.innerHTML = `<option value="">— لا توجد نتائج —</option>`;
+    if (emptyEl) {
+      emptyEl.style.display = "block";
+      emptyEl.textContent = typeUnits.length
+        ? `لا توجد ${unitType} مطابقة لعبارة البحث.`
+        : `لا توجد وحدات من نوع "${unitType}" مسجلة حالياً.`;
+    }
+    if (startBtn) startBtn.disabled = true;
+    return;
+  }
+
+  if (emptyEl) emptyEl.style.display = "none";
+  if (startBtn) startBtn.disabled = false;
+
+  selectEl.innerHTML = filtered.map((u) => {
+    const p = u.parentId ? unitMap.get(u.parentId) : null;
+    const parentHint = p ? ` (${p.unitType}: ${p.name})` : "";
+    return `<option value="${esc(u.id)}">${esc(u.name)}${esc(parentHint)} — [${u.occupied}/${u.required}]</option>`;
+  }).join("");
+}
+
+function getExportPillClass(rate, vacant) {
+  if (vacant < 0) return "exp-pill-purple";
+  if (rate >= 80) return "exp-pill-green";
+  if (rate >= 50) return "exp-pill-amber";
+  return "exp-pill-red";
+}
+
+function formatExportStatusText(req, occ, ovr = 0) {
+  const vac = req - occ - ovr;
+  if (vac > 0) return { cls: "exp-pill-red", text: `شاغر ${vac}` };
+  if (vac < 0) return { cls: "exp-pill-purple", text: `فائض ${Math.abs(vac)}` };
+  return { cls: "exp-pill-green", text: "مكتمل" };
+}
+
+function buildOrgUnitExportHtml(unit, unitMap, showEmployees, depth = 0, visited = new Set()) {
+  if (!unit || visited.has(unit.id)) return "";
+  const nextVisited = new Set(visited);
+  nextVisited.add(unit.id);
+
+  const directRows = computeDirectJobRows(unit);
+  const lead = pickOrgLeadership(unit, directRows);
+  const pillCls = getExportPillClass(unit.rate, unit.vacant);
+  const vacLabel = unit.vacant > 0 ? `شاغر ${unit.vacant}` : unit.vacant < 0 ? `فائض ${Math.abs(unit.vacant)}` : "مكتمل";
+  const children = (unit.childIds || []).map((cid) => unitMap.get(cid)).filter(Boolean);
+  const depthClass = depth === 0 ? "depth-0" : depth === 1 ? "depth-1" : "depth-2";
+
+  const leadHolderHtml = showEmployees
+    ? `<span style="color:#0F172A;">${esc(lead.holder)}</span>`
+    : `<span style="color:#475569;">${lead.emps.length ? `مشغول (${lead.emps.length})` : "شاغر"}</span>`;
+
+  const jobsHtml = directRows.length ? `
+    <div class="exp-jobs-grid">
+      ${directRows.map((r) => {
+        const req = Number(r.requiredCount) || 0;
+        const ovr = Number(r.workLocationOverride) || 0;
+        const occ = r.occ;
+        const st = formatExportStatusText(req, occ, ovr);
+        const empList = r.emps || [];
+        return `
+          <div class="exp-job-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <div style="font-size:12px; font-weight:800; color:#0F172A;">
+                ${esc(r.jobTitle)}
+                ${r.jobLevel ? `<span style="font-size:10px; color:#64748B; font-weight:600;">(م${esc(r.jobLevel)})</span>` : ""}
+              </div>
+              <span class="exp-pill ${st.cls}" style="font-size:10px;">${occ}/${req} • ${st.text}</span>
+            </div>
+            ${showEmployees ? (
+              empList.length
+                ? `<ul class="exp-emp-list">${empList.map((e) => `<li>• ${esc(e.fullName)} <span style="color:#64748B;">(#${esc(e.centralId)})</span></li>`).join("")}</ul>`
+                : (req > 0 ? `<div style="margin-top:5px; font-size:11px; font-weight:700; color:#991B1B; background:#FFF5F5; padding:3px 7px; border-radius:6px; display:inline-block;">شاغر (${req})</div>` : "")
+            ) : ""}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  ` : `<div style="font-size:11px; color:#64748B;">لا توجد وظائف مباشرة مسجلة في هذه الوحدة.</div>`;
+
+  let childrenHtml = "";
+  if (children.length) {
+    if (depth === 0) {
+      const gridCols = children.length === 1 ? "1fr" : children.length === 2 ? "repeat(2, 1fr)" : "repeat(auto-fit, minmax(390px, 1fr))";
+      childrenHtml = `
+        <div class="exp-stem-v"></div>
+        ${children.length > 1 ? `<div class="exp-hbar"></div>` : ""}
+        <div style="display:grid; grid-template-columns:${gridCols}; gap:14px; align-items:start;">
+          ${children.map((ch) => buildOrgUnitExportHtml(ch, unitMap, showEmployees, depth + 1, nextVisited)).join("")}
+        </div>
+      `;
+    } else {
+      childrenHtml = `
+        <div class="exp-tree-children">
+          ${children.map((ch) => `
+            <div class="exp-tree-child-wrap">
+              <div class="exp-branch-tick"></div>
+              ${buildOrgUnitExportHtml(ch, unitMap, showEmployees, depth + 1, nextVisited)}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+  }
+
+  const cardInner = `
+    <div class="exp-unit-card ${depthClass}">
+      <div class="exp-unit-head">
+        <div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="exp-pill exp-pill-blue">${esc(unit.unitType)}</span>
+            <span style="font-size:${depth === 0 ? "16px" : "14px"}; font-weight:800; color:#0F4C81;">${esc(unit.name)}</span>
+          </div>
+          <div style="font-size:11px; color:#475569; margin-top:4px;">
+            <b>${esc(lead.title)}:</b> ${leadHolderHtml}
+            ${unit.subRequired > 0 || unit.subOccupied > 0 ? `<span style="margin-right:8px; color:#64748B;">• مباشر: ${unit.directOccupied}/${unit.directRequired} • تابع: ${unit.subOccupied}/${unit.subRequired}</span>` : ""}
+          </div>
+        </div>
+        <div style="text-align:left;">
+          <span class="exp-pill ${pillCls}">${unit.occupied}/${unit.required} (${unit.rate}%) • ${vacLabel}</span>
+        </div>
+      </div>
+      ${jobsHtml}
+      ${depth > 0 ? childrenHtml : ""}
+    </div>
+  `;
+
+  if (depth === 0) {
+    return `${cardInner}${childrenHtml}`;
+  }
+  return cardInner;
+}
+
+function buildOrgExportHeaderAndTree(snap, rootUnit, showEmployees, exportDate) {
+  const branchName = snap.branches?.[0]?.name || "فرع الاتصالات";
+  const unitMap = new Map((snap.orgUnits || []).map((u) => [u.id, u]));
+  const vacLabel = rootUnit.vacant > 0 ? `شاغر: ${rootUnit.vacant}` : rootUnit.vacant < 0 ? `فائض: ${Math.abs(rootUnit.vacant)}` : "مكتمل";
+
+  return `
+    <div class="exp-header">
+      <div>
+        <div class="exp-header-sub">${esc(branchName)} • الهيكل التنظيمي التفصيلي</div>
+        <div class="exp-header-title">${esc(rootUnit.unitType)}: ${esc(rootUnit.name)}</div>
+        <div style="font-size:12px; color:#DBEAFE; margin-top:4px;">
+          يشمل جميع الوحدات الإدارية التابعة (${(rootUnit.descendantIds || []).length} وحدة فرعية)
+        </div>
+      </div>
+      <div class="exp-header-meta">
+        <div>📅 تاريخ التصدير: <b>${esc(exportDate)}</b></div>
+        <div>👥 المشغول / الملاك: <b>${rootUnit.occupied} / ${rootUnit.required}</b> (${rootUnit.rate}%)</div>
+        <div>📊 الوضع العام: <b>${esc(vacLabel)}</b></div>
+      </div>
+    </div>
+    ${buildOrgUnitExportHtml(rootUnit, unitMap, showEmployees, 0, new Set())}
+    <div class="exp-footer">
+      <span>نظام إدارة الموارد البشرية والملاك — ${esc(branchName)}</span>
+      <span>${showEmployees ? "عرض تفصيلي بأسماء الموظفين" : "عرض ملخص بالوظائف والأعداد"}</span>
+    </div>
+  `;
+}
+
+function buildCenterExportBodyHtml(center, showEmployees) {
+  const specEmps = new Map();
+  (center.employees || []).forEach((e) => {
+    const sp = matchSpecialty(e.jobTitle);
+    specEmps.set(sp, [...(specEmps.get(sp) || []), e]);
+  });
+
+  const quotaRows = computeCenterQuotaRows(center);
+  const teams = [
+    { name: "فريق التشغيل", leadSpec: "تشغيل", specs: ["قدرة", "مقسم"] },
+    { name: "فريق الشبكات", leadSpec: "شبكات", specs: ["تجربة", "تركيبات", "كوابل"] },
+    { name: "فريق خدمات الزبائن", leadSpec: "خدمات زبائن", specs: ["حسابات", "صندوق", "عقود", "خدمات", "حارس"] }
+  ];
+
+  const getSpecAggregate = (specName) => {
+    const normSp = normalizeArabic(specName);
+    const matchedQuotas = quotaRows.filter((r) => normalizeArabic(r.roleSpecialty) === normSp);
+    const req = matchedQuotas.reduce((s, r) => s + (Number(r.requiredCount) || 0), 0);
+    const emps = matchedQuotas.length ? matchedQuotas.flatMap((r) => r.emps || []) : (specEmps.get(specName) || []);
+    return { specName, req, occ: emps.length, emps };
+  };
+
+  const mgr = getSpecAggregate("رئيس مركز");
+  const mgrHolderHtml = showEmployees
+    ? (mgr.emps.length ? mgr.emps.map((e) => `${esc(e.fullName)} (#${esc(e.centralId)})`).join("، ") : `<span style="color:#991B1B;">شاغر</span>`)
+    : (mgr.emps.length ? `مشغول (${mgr.emps.length})` : `<span style="color:#991B1B;">شاغر</span>`);
+
+  const coveredSpecs = new Set(["رئيس مركز", "تشغيل", "شبكات", "خدمات زبائن", ...teams.flatMap((t) => t.specs)].map(normalizeArabic));
+  const extraRows = quotaRows.filter((r) => !coveredSpecs.has(normalizeArabic(r.roleSpecialty)));
+
+  return `
+    <div class="exp-root-box" style="text-align:center;">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:4px;">
+        <span class="exp-pill exp-pill-blue">رئيس المركز</span>
+        <span class="exp-pill ${mgr.occ > 0 ? "exp-pill-green" : "exp-pill-red"}">${mgr.occ}/${mgr.req || 1}</span>
+      </div>
+      <div style="font-size:15px; font-weight:800; color:#0F172A;">${mgrHolderHtml}</div>
+    </div>
+    <div class="exp-stem-v"></div>
+    <div class="exp-hbar"></div>
+    <div class="exp-grid-3">
+      ${teams.map((t) => {
+        const lead = getSpecAggregate(t.leadSpec);
+        const leadText = showEmployees
+          ? (lead.emps.length ? lead.emps.map((e) => `${esc(e.fullName)} (#${esc(e.centralId)})`).join("، ") : "بدون رئيس فريق")
+          : (lead.emps.length ? `مشغول (${lead.emps.length})` : "بدون رئيس فريق");
+        return `
+          <div class="exp-unit-card depth-1">
+            <div class="exp-unit-head" style="background:#F8FAFC; padding:8px 10px; border-radius:10px; border:1px solid #E2E8F0; margin-bottom:10px;">
+              <div>
+                <div style="font-size:14px; font-weight:800; color:#0F4C81;">${esc(t.name)}</div>
+                <div style="font-size:11px; color:#1E40AF; font-weight:700; margin-top:2px;">رئيس الفريق: ${leadText}</div>
+              </div>
+              <span class="exp-pill ${lead.occ >= Math.max(lead.req, 1) ? "exp-pill-green" : "exp-pill-red"}">${lead.occ}/${lead.req}</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:7px;">
+              ${t.specs.map((sp) => {
+                const agg = getSpecAggregate(sp);
+                const st = formatExportStatusText(agg.req, agg.occ, 0);
+                return `
+                  <div class="exp-job-box">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                      <span style="font-size:12px; font-weight:800;">${esc(sp)}</span>
+                      <span class="exp-pill ${st.cls}" style="font-size:10px;">${agg.occ}/${agg.req} • ${st.text}</span>
+                    </div>
+                    ${showEmployees ? (
+                      agg.emps.length
+                        ? `<ul class="exp-emp-list">${agg.emps.map((e) => `<li>• ${esc(e.fullName)} <span style="color:#64748B;">(#${esc(e.centralId)})</span></li>`).join("")}</ul>`
+                        : (agg.req > 0 ? `<div style="margin-top:4px; font-size:11px; font-weight:700; color:#991B1B;">شاغر (${agg.req})</div>` : "")
+                    ) : ""}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+    ${extraRows.length ? `
+      <div style="margin-top:14px; border-top:1px dashed #CBD5E1; padding-top:12px;">
+        <div style="font-size:13px; font-weight:800; color:#475569; margin-bottom:8px;">اختصاصات ووظائف إضافية في المركز:</div>
+        <div class="exp-jobs-grid">
+          ${extraRows.map((r) => {
+            const req = Number(r.requiredCount) || 0;
+            const st = formatExportStatusText(req, r.occ, 0);
+            return `
+              <div class="exp-job-box">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                  <span style="font-size:12px; font-weight:800;">${esc(r.roleSpecialty)}</span>
+                  <span class="exp-pill ${st.cls}" style="font-size:10px;">${r.occ}/${req} • ${st.text}</span>
+                </div>
+                ${showEmployees && r.emps.length ? `<ul class="exp-emp-list">${r.emps.map((e) => `<li>• ${esc(e.fullName)} <span style="color:#64748B;">(#${esc(e.centralId)})</span></li>`).join("")}</ul>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    ` : ""}
+  `;
+}
+
+function buildCenterExportHtml(snap, center, showEmployees, exportDate) {
+  const branchName = snap.branches?.[0]?.name || "فرع الاتصالات";
+  const vacLabel = center.vacant > 0 ? `شاغر: ${center.vacant}` : center.vacant < 0 ? `فائض: ${Math.abs(center.vacant)}` : "مكتمل";
+
+  return `
+    <div class="exp-header">
+      <div>
+        <div class="exp-header-sub">${esc(branchName)} • ${esc(center.sector?.name || "قطاع")}</div>
+        <div class="exp-header-title">هيكلية ${esc(center.name)}</div>
+        <div style="font-size:12px; color:#DBEAFE; margin-top:4px;">${esc(center.centerType || "مركز اتصالات")}</div>
+      </div>
+      <div class="exp-header-meta">
+        <div>📅 تاريخ التصدير: <b>${esc(exportDate)}</b></div>
+        <div>👥 المشغول / الملاك: <b>${center.occupied} / ${center.required}</b> (${center.rate}%)</div>
+        <div>📊 حالة الملاك: <b>${esc(vacLabel)}</b></div>
+      </div>
+    </div>
+    ${buildCenterExportBodyHtml(center, showEmployees)}
+    <div class="exp-footer">
+      <span>نظام إدارة الموارد البشرية والملاك — ${esc(branchName)}</span>
+      <span>${showEmployees ? "عرض تفصيلي بأسماء الموظفين" : "عرض ملخص بالاختصاصات والأعداد"}</span>
+    </div>
+  `;
+}
+
+function buildBranchExportHtml(snap, scope, showEmployees, exportDate) {
+  const branch = snap.branches?.[0];
+  const branchName = branch?.name || "فرع الاتصالات";
+  const unitMap = new Map((snap.orgUnits || []).map((u) => [u.id, u]));
+  const topUnits = (snap.orgUnits || []).filter((u) => !u.parentId || !unitMap.has(u.parentId));
+  const activeCenters = (snap.centers || []).filter((c) => !c.isMerged);
+
+  const hqReq = (snap.hqMalak || []).reduce((s, m) => s + (Number(m.requiredCount) || 0), 0);
+  const hqOcc = (snap.employees || []).filter((e) => e.assignmentScope === "إدارة الفرع").length;
+  const cReq = activeCenters.reduce((s, c) => s + c.required, 0);
+  const cOcc = activeCenters.reduce((s, c) => s + c.occupied, 0);
+
+  let totalReq = hqReq + cReq;
+  let totalOcc = (snap.employees || []).length;
+  let scopeLabel = "الهيكلية الكاملة للفرع (الإدارة + القطاعات والمراكز)";
+  if (scope === "admin") {
+    totalReq = hqReq;
+    totalOcc = hqOcc;
+    scopeLabel = "الهيكلية الكاملة لإدارة الفرع والوحدات الإدارية";
+  } else if (scope === "centers") {
+    totalReq = cReq;
+    totalOcc = cOcc;
+    scopeLabel = "الهيكلية الكاملة للقطاعات والمراكز";
+  }
+  const totalRate = totalReq > 0 ? Math.round((totalOcc / totalReq) * 100) : 0;
+
+  let adminSectionHtml = "";
+  if (scope === "admin" || scope === "all") {
+    adminSectionHtml = `
+      <div class="exp-section-banner">
+        <span>🏛️ أولاً: الهيكلية الإدارية للفرع (${snap.orgUnits.length} وحدة إدارية)</span>
+        <span class="exp-pill exp-pill-blue">الإشغال: ${hqOcc} / ${hqReq}</span>
+      </div>
+      <div class="exp-root-box" style="text-align:center; margin-bottom:0;">
+        <div style="font-size:11px; color:#1E40AF; font-weight:800;">الوحدة الأم</div>
+        <div style="font-size:18px; font-weight:800; color:#0F172A; margin-top:2px;">${esc(branchName)}</div>
+      </div>
+      <div class="exp-stem-v"></div>
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        ${topUnits.map((tu) => buildOrgUnitExportHtml(tu, unitMap, showEmployees, 0, new Set())).join("") || '<div style="text-align:center; color:#64748B;">لا توجد وحدات إدارية.</div>'}
+      </div>
+    `;
+  }
+
+  let centersSectionHtml = "";
+  if (scope === "centers" || scope === "all") {
+    centersSectionHtml = `
+      <div class="exp-section-banner">
+        <span>🗂️ ${scope === "all" ? "ثانياً: " : ""}القطاعات الجغرافية والمراكز (${activeCenters.length} مركز فعال)</span>
+        <span class="exp-pill exp-pill-green">الإشغال: ${cOcc} / ${cReq}</span>
+      </div>
+      ${(snap.sectors || []).map((sec) => {
+        const secCenters = activeCenters.filter((c) => c.sectorId === sec.id);
+        const sReq = secCenters.reduce((s, c) => s + c.required, 0);
+        const sOcc = secCenters.reduce((s, c) => s + c.occupied, 0);
+        const sRate = sReq > 0 ? Math.round((sOcc / sReq) * 100) : 0;
+
+        return `
+          <div style="border:1.5px solid #CBD5E1; border-radius:16px; padding:14px; margin-bottom:16px; background:#FAFBFD;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding-bottom:10px; border-bottom:2px solid #E2E8F0; margin-bottom:12px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="width:14px; height:14px; border-radius:50%; background:${esc(sec.colorCode)}; display:inline-block;"></span>
+                <span style="font-size:16px; font-weight:800; color:#0F172A;">${esc(sec.name)}</span>
+                <span style="font-size:12px; color:#64748B;">(${secCenters.length} مركز)</span>
+              </div>
+              <span class="exp-pill exp-pill-blue">إشغال القطاع: ${sOcc} / ${sReq} (${sRate}%)</span>
+            </div>
+            <div class="exp-grid-2">
+              ${secCenters.map((c) => {
+                const cBadge = getExportPillClass(c.rate, c.vacant);
+                const cQuotas = computeCenterQuotaRows(c);
+                const mgr = c.employees.find((e) => matchSpecialty(e.jobTitle) === "رئيس مركز");
+                return `
+                  <div class="exp-unit-card depth-1">
+                    <div class="exp-unit-head">
+                      <div>
+                        <div style="font-size:14px; font-weight:800; color:#0F4C81;">${esc(c.name)}</div>
+                        <div style="font-size:11px; color:#475569; margin-top:2px;">
+                          <b>رئيس المركز:</b> ${showEmployees ? (mgr ? esc(mgr.fullName) : '<span style="color:#991B1B;">شاغر</span>') : (mgr ? "مشغول" : "شاغر")}
+                        </div>
+                      </div>
+                      <span class="exp-pill ${cBadge}">${c.occupied}/${c.required} (${c.rate}%)</span>
+                    </div>
+                    <div class="exp-jobs-grid">
+                      ${cQuotas.map((q) => {
+                        const req = Number(q.requiredCount) || 0;
+                        const st = formatExportStatusText(req, q.occ, 0);
+                        return `
+                          <div class="exp-job-box">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                              <span style="font-size:11px; font-weight:800;">${esc(q.roleSpecialty)}</span>
+                              <span class="exp-pill ${st.cls}" style="font-size:10px;">${q.occ}/${req}</span>
+                            </div>
+                            ${showEmployees && q.emps.length ? `<ul class="exp-emp-list">${q.emps.map((e) => `<li>• ${esc(e.fullName)}</li>`).join("")}</ul>` : ""}
+                          </div>
+                        `;
+                      }).join("") || `<div style="font-size:11px; color:#64748B;">لا توجد بنود ملاك</div>`}
+                    </div>
+                  </div>
+                `;
+              }).join("") || `<div style="font-size:12px; color:#64748B;">لا توجد مراكز فعالة في هذا القطاع.</div>`}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    `;
+  }
+
+  return `
+    <div class="exp-header">
+      <div>
+        <div class="exp-header-sub">${esc(scopeLabel)}</div>
+        <div class="exp-header-title">${esc(branchName)}</div>
+      </div>
+      <div class="exp-header-meta">
+        <div>📅 تاريخ التصدير: <b>${esc(exportDate)}</b></div>
+        <div>👥 المشغول / الملاك: <b>${totalOcc} / ${totalReq}</b> (${totalRate}%)</div>
+        <div>🏛️ الوحدات: <b>${snap.orgUnits.length}</b> • 🏢 المراكز: <b>${activeCenters.length}</b></div>
+      </div>
+    </div>
+    ${adminSectionHtml}
+    ${centersSectionHtml}
+    <div class="exp-footer">
+      <span>نظام إدارة الموارد البشرية والملاك — ${esc(branchName)}</span>
+      <span>${showEmployees ? "عرض تفصيلي بأسماء الموظفين" : "عرض ملخص بالوظائف والأعداد"}</span>
+    </div>
+  `;
+}
+
+async function executeStructureExport(mode, targetId = "") {
+  const format = document.querySelector('input[name="expFormat"]:checked')?.value || "png";
+  const showEmployees = Boolean(document.getElementById("expShowEmployees")?.checked);
+  const branchScope = document.getElementById("expBranchScope")?.value || "admin";
+  const selectedUnitId = document.getElementById("expSpecificUnitId")?.value || "";
+
+  const progressBox = document.getElementById("expProgressBox");
+  const startBtn = document.getElementById("expStartBtn");
+  if (progressBox) progressBox.style.display = "block";
+  if (startBtn) { startBtn.disabled = true; startBtn.textContent = "⏳ جاري التوليد..."; }
+
+  if (!window.html2canvas) {
+    alert("تعذر تحميل مكتبة التصوير (html2canvas). يرجى التحقق من الاتصال بالإنترنت وإعادة المحاولة.");
+    if (progressBox) progressBox.style.display = "none";
+    if (startBtn) { startBtn.disabled = false; startBtn.textContent = "📥 بدء التنزيل"; }
+    return;
+  }
+  if (format === "pdf" && !window.jspdf) {
+    alert("تعذر تحميل مكتبة PDF (jsPDF). يرجى التحقق من الاتصال بالإنترنت وإعادة المحاولة.");
+    if (progressBox) progressBox.style.display = "none";
+    if (startBtn) { startBtn.disabled = false; startBtn.textContent = "📥 بدء التنزيل"; }
+    return;
+  }
+
+  let offscreenEl = null;
+  try {
+    const snap = await loadSnapshot();
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10);
+    const exportDateAr = now.toLocaleDateString("ar-SY", { year: "numeric", month: "long", day: "numeric" });
+
+    let html = "";
+    let fileSubject = "الفرع";
+
+    if (mode === "org") {
+      const unit = (snap.orgUnits || []).find((u) => u.id === targetId);
+      if (!unit) throw new Error("الوحدة الإدارية غير موجودة.");
+      fileSubject = unit.name;
+      html = buildOrgExportHeaderAndTree(snap, unit, showEmployees, exportDateAr);
+    } else if (mode === "center") {
+      const center = (snap.centers || []).find((c) => c.id === targetId);
+      if (!center) throw new Error("المركز غير موجود.");
+      fileSubject = center.name;
+      html = buildCenterExportHtml(snap, center, showEmployees, exportDateAr);
+    } else if (branchScope === "specific_admin" || branchScope === "specific_dept") {
+      const unit = (snap.orgUnits || []).find((u) => u.id === selectedUnitId);
+      if (!unit) {
+        throw new Error(branchScope === "specific_admin"
+          ? "يرجى اختيار الإدارة المطلوب تصدير هيكليتها."
+          : "يرجى اختيار الدائرة المطلوب تصدير هيكليتها.");
+      }
+      const cleanUnitName = String(unit.name || "").trim();
+      fileSubject = normalizeArabic(cleanUnitName).startsWith(normalizeArabic(unit.unitType))
+        ? cleanUnitName
+        : `${unit.unitType}-${cleanUnitName}`;
+      html = buildOrgExportHeaderAndTree(snap, unit, showEmployees, exportDateAr);
+    } else {
+      const branchName = snap.branches?.[0]?.name || "إدارة-الفرع";
+      const scopeTag = branchScope === "admin" ? "الإدارة" : branchScope === "centers" ? "القطاعات-والمراكز" : "كامل-الفرع";
+      fileSubject = `${branchName}-${scopeTag}`;
+      html = buildBranchExportHtml(snap, branchScope, showEmployees, exportDateAr);
+    }
+
+    offscreenEl = document.createElement("div");
+    offscreenEl.className = "exp-sheet";
+    offscreenEl.innerHTML = html;
+    document.body.appendChild(offscreenEl);
+
+    await new Promise((r) => setTimeout(r, 120));
+
+    const elWidth = offscreenEl.scrollWidth || 1440;
+    const elHeight = offscreenEl.scrollHeight || 1000;
+    let scale = 2;
+    if (elHeight * scale > 14000) scale = 1.5;
+    if (elHeight * scale > 14000) scale = 1.15;
+
+    const canvas = await window.html2canvas(offscreenEl, {
+      scale,
+      backgroundColor: "#FFFFFF",
+      useCORS: true,
+      allowTaint: false,
+      logging: false,
+      width: elWidth,
+      height: elHeight,
+      windowWidth: elWidth,
+      windowHeight: elHeight
+    });
+
+    const safeSubject = String(fileSubject).replace(/[\\/:*?"<>|\s]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+    const baseName = `هيكلية-${safeSubject}-${dateStr}`;
+
+    if (format === "png") {
+      const dataUrl = canvas.toDataURL("image/png", 1.0);
+      const link = document.createElement("a");
+      link.download = `${baseName}.png`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } else {
+      const { jsPDF } = window.jspdf;
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      const pdfW = 297; // عرض أفقي مريح A4 Landscape
+      const pdfH = Math.max(210, (canvas.height * pdfW) / canvas.width);
+
+      if (pdfH <= 4800) {
+        const doc = new jsPDF({
+          orientation: pdfW > pdfH ? "l" : "p",
+          unit: "mm",
+          format: [pdfW, pdfH],
+          compress: true
+        });
+        doc.addImage(imgData, "JPEG", 0, 0, pdfW, pdfH, undefined, "FAST");
+        doc.save(`${baseName}.pdf`);
+      } else {
+        // تقسيم تلقائي بالوضع الأفقي Landscape في حال تجاوز الارتفاع الحد الأقصى لمواصفات PDF
+        const pageH = 210;
+        const doc = new jsPDF({ orientation: "l", unit: "mm", format: "a4", compress: true });
+        let heightLeft = pdfH;
+        let position = 0;
+        doc.addImage(imgData, "JPEG", 0, position, pdfW, pdfH, undefined, "FAST");
+        heightLeft -= pageH;
+        while (heightLeft > 0) {
+          position -= pageH;
+          doc.addPage();
+          doc.addImage(imgData, "JPEG", 0, position, pdfW, pdfH, undefined, "FAST");
+          heightLeft -= pageH;
+        }
+        doc.save(`${baseName}.pdf`);
+      }
+    }
+
+    closeModal();
+  } catch (err) {
+    console.error("Export error:", err);
+    alert("حدث خطأ أثناء تصدير الهيكلية: " + (err.message || err));
+  } finally {
+    if (offscreenEl && offscreenEl.parentNode) offscreenEl.parentNode.removeChild(offscreenEl);
+    const btn = document.getElementById("expStartBtn");
+    const box = document.getElementById("expProgressBox");
+    if (box) box.style.display = "none";
+    if (btn) { btn.disabled = false; btn.textContent = "📥 بدء التنزيل"; }
+  }
 }
 
 function openModal(html) { document.getElementById("modalBody").innerHTML = html; document.getElementById("modalHost").style.display = "flex"; }
