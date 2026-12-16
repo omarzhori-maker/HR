@@ -75,7 +75,14 @@
     th { color: var(--muted); font-weight: 700; }
 
     #leafletMap { width: 100%; height: 52vh; border-radius: 16px; z-index: 10; border: 1px solid var(--border); }
-    .custom-marker-badge { color: #fff; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; white-space: nowrap; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+    .custom-marker-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #FFFFFF; color: #0F172A;
+      padding: 2px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; line-height: 1.3;
+      white-space: nowrap; width: max-content;
+      box-shadow: 0 2px 6px rgba(15,23,42,.25);
+    }
 
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #fff; padding: 5px; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 12px; }
     .tab-btn { border: none; background: transparent; padding: 8px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -1372,7 +1379,15 @@ function initMapWidget(centers, focusId) {
   withC.forEach((c) => {
     const occCol = c.rate >= 80 ? "#198754" : c.rate >= 50 ? "#FD7E14" : "#DC3545";
     const col = mapUiState.colorMode === "occupancy" ? occCol : c.sector.colorCode;
-    const icon = L.divIcon({ className: "", html: `<div class="custom-marker-badge" style="background:${col};">${esc(c.name)} (${c.rate}%)</div>` });
+    const shortName = c.name.replace(/^مركز\s*(اتصالات|هاتف)?\s*/g, "").trim() || c.name;
+    const icon = L.divIcon({
+      className: "",
+      iconSize: null,
+      html: `<div class="custom-marker-badge" style="border: 2px solid ${col};">
+               <span style="width:8px; height:8px; border-radius:50%; background:${col}; flex-shrink:0;"></span>
+               <span>${esc(shortName)}</span>
+             </div>`
+    });
     L.marker([c.latitude, c.longitude], { icon }).addTo(map).bindPopup(`<div dir="rtl"><b>${esc(c.name)}</b><br>${esc(c.sector.name)}<br>الإشغال: ${c.occupied}/${c.required} (${c.rate}%)<br><a href="#" onclick="event.preventDefault(); navigate('center-detail',{id:'${esc(c.id)}'})">فتح ملف المركز</a></div>`);
   });
   state.mapInstance = map;
