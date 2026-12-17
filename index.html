@@ -11,10 +11,8 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <!-- Export Libraries (html2canvas + jsPDF) -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <!-- Firebase Compat SDK v10.14.1 -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -144,7 +142,6 @@
     .slot-emp-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 12px; background: #FAFBFD; margin-bottom: 7px; }
     .slot-emp-num { width: 24px; height: 24px; border-radius: 8px; background: var(--primary); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
-    /* ================= Off-Screen Export Structure & Reports Styles ================= */
     .exp-sheet, .exp-sheet * {
       box-sizing: border-box;
       letter-spacing: 0 !important;
@@ -309,7 +306,7 @@
 
   <nav class="bottom-nav">
     <button class="bnav-item" data-view="dashboard" onclick="navigate('dashboard')"><span class="bnav-icon">📊</span><span>الرئيسية</span></button>
-    <button class="bnav-item" data-view="organization" onclick="navigate('organization')"><span class="bnav-icon">🏛️</span><span>الإدارة</span></button>
+    <button class="bnav-item" data-view="organization" onclick="navigate('organization')"><span class="bnav-icon">🏛️</span><span>الدوائر</span></button>
     <button class="bnav-item" data-view="sectors" onclick="navigate('sectors')"><span class="bnav-icon">🗂️</span><span>المراكز</span></button>
     <button class="bnav-item" data-view="stations" onclick="navigate('stations')"><span class="bnav-icon">📡</span><span>المحطات</span></button>
     <button class="bnav-item" data-view="map" onclick="navigate('map')"><span class="bnav-icon">🗺️</span><span>الخريطة</span></button>
@@ -319,9 +316,6 @@
   </nav>
 
 <script>
-/* ============================================================================
-   0. إعدادات Firebase الافتراضية والبيانات المرجعية لجدول الحراس والسعات (حمص)
-   ============================================================================ */
 const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyBhR6mCRaMGYsBcHgoUq2T9SPBPGKhbJI8",
   authDomain: "hr-homs.firebaseapp.com",
@@ -333,7 +327,6 @@ const DEFAULT_FIREBASE_CONFIG = {
 };
 const DEFAULT_AUTH_DOMAIN = "hr-homs.local";
 
-/* جدول توزيع ملاك الحراس وسعة المراكز المرجعي لفرع اتصالات حمص (83 منشأة) */
 const REFERENCE_GUARDS_DATA = [
   { rawName:"المستوع الغربي برابو", cap:"", sug:25, occ50:6, occCo:0, extra:0 },
   { rawName:"المستودع الشرقي زيدل", cap:"", sug:25, occ50:8, occCo:0, extra:0 },
@@ -420,9 +413,6 @@ const REFERENCE_GUARDS_DATA = [
   { rawName:"مركز مهين", cap:2272, sug:2, occ50:0, occCo:0, extra:0 }
 ];
 
-/* ============================================================================
-   1. قاعدة البيانات الهجينة: IndexedDB (محلي سريع) + Cloud Firestore (مزامنة لحظية)
-   ============================================================================ */
 const DB_NAME = "TelecomHR_HybridDB";
 const DB_VERSION = 2;
 const STORES = [
@@ -441,9 +431,7 @@ const FS_MAP = {
   audit_logs: "hr_audit_logs"
 };
 
-const cloud = {
-  app: null, auth: null, fs: null, user: null, connected: false, unsubs: [], renderTimer: null
-};
+const cloud = { app: null, auth: null, fs: null, user: null, connected: false, unsubs: [], renderTimer: null };
 
 const localDb = {
   db: null,
@@ -544,7 +532,6 @@ const dbApi = {
       const existingSnap = await colRef.get();
       const newIds = new Set(cleanItems.map((x) => String(x.id)));
       const toDelete = existingSnap.docs.filter((d) => !newIds.has(d.id));
-
       for (let i = 0; i < toDelete.length; i += 400) {
         const b = cloud.fs.batch();
         toDelete.slice(i, i + 400).forEach((d) => b.delete(d.ref));
@@ -581,9 +568,6 @@ function makeId(prefix) {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-/* ============================================================================
-   2. الاتصال بـ Firebase والمزامنة اللحظية بين الأجهزة (onSnapshot)
-   ============================================================================ */
 function getSavedFirebaseConfig() {
   try {
     const raw = localStorage.getItem("hr_firebase_config");
@@ -595,11 +579,7 @@ async function initFirebaseIfConfigured() {
   const cfg = getSavedFirebaseConfig();
   if (!cfg || !window.firebase) { updateSyncBadge(); return; }
   try {
-    if (!firebase.apps.length) {
-      cloud.app = firebase.initializeApp(cfg);
-    } else {
-      cloud.app = firebase.app();
-    }
+    cloud.app = !firebase.apps.length ? firebase.initializeApp(cfg) : firebase.app();
     cloud.auth = firebase.auth();
     cloud.fs = firebase.firestore();
     cloud.fs.enablePersistence({ synchronizeTabs: true }).catch(() => {});
@@ -727,16 +707,10 @@ async function firebaseSignIn() {
   const pass = document.getElementById("fbPass").value;
   const errEl = document.getElementById("fbAuthErr");
   const btn = document.getElementById("fbSignInBtn");
-
-  if (!rawUser || !pass) {
-    errEl.textContent = "يرجى إدخال اسم المستخدم وكلمة المرور.";
-    return;
-  }
-
+  if (!rawUser || !pass) { errEl.textContent = "يرجى إدخال اسم المستخدم وكلمة المرور."; return; }
   const email = rawUser.includes("@") ? rawUser : `${rawUser}@${DEFAULT_AUTH_DOMAIN}`;
   errEl.textContent = "";
   if (btn) { btn.disabled = true; btn.textContent = "جاري التحقق..."; }
-
   try {
     await cloud.auth.signInWithEmailAndPassword(email, pass);
     closeModal();
@@ -752,9 +726,6 @@ async function firebaseSignOut() {
   closeModal();
 }
 
-/* ============================================================================
-   3. الصلاحيات وسجل التصفح (Back / Forward / Breadcrumbs)
-   ============================================================================ */
 const state = {
   role: localStorage.getItem("hr_role") || "HR_ADMIN",
   history: [],
@@ -783,11 +754,17 @@ function canManageData() { return state.role === "HR_ADMIN"; }
 function changeRole(role) { state.role = role; localStorage.setItem("hr_role", role); renderCurrent(); }
 
 const VIEW_LABELS = {
-  "dashboard": "الإحصائيات العامة", "organization": "الإدارة والهيكلية",
-  "org-detail": "ملف الوحدة الإدارية 360°",
-  "sectors": "القطاعات والمراكز", "stations": "المحطات", "center-detail": "ملف المركز / المحطة 360°",
-  "map": "الخريطة التفاعلية", "employees": "الموظفون", "reports": "التقارير والتدقيق",
-  "balancer": "موازن الكادر الذكي", "data-hub": "مركز البيانات الموحد"
+  "dashboard": "الإحصائيات العامة",
+  "organization": "الدوائر والهيكلية",
+  "org-detail": "ملف الوحدة التنظيمية 360°",
+  "sectors": "القطاعات والمراكز",
+  "stations": "المحطات",
+  "center-detail": "ملف المركز / المحطة 360°",
+  "map": "الخريطة التفاعلية",
+  "employees": "الموظفون",
+  "reports": "التقارير والتدقيق",
+  "balancer": "موازن الكادر الذكي",
+  "data-hub": "مركز البيانات الموحد"
 };
 
 function navigate(view, params = {}, pushHistory = true) {
@@ -837,7 +814,7 @@ function updateNavUI(entry) {
       else crumbs.push({ label: "القطاعات والمراكز", view: "sectors", params: {} });
       crumbs.push({ label: detailCenter ? detailCenter.name : (VIEW_LABELS[entry.view] || entry.view), view: entry.view, params: entry.params });
     } else if (entry.view === "org-detail") {
-      crumbs.push({ label: "الإدارة والهيكلية", view: "organization", params: {} });
+      crumbs.push({ label: "الدوائر والهيكلية", view: "organization", params: {} });
       const unitMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, u]));
       const chain = [];
       let cur = unitMap.get(entry.params?.id);
@@ -861,9 +838,6 @@ function updateNavUI(entry) {
   ).join("");
 }
 
-/* ============================================================================
-   4. أدوات التطبيع العربي، تصحيح أسماء المنشآت، ومحلل CSV / Excel
-   ============================================================================ */
 function esc(str) {
   return String(str ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 }
@@ -876,12 +850,11 @@ function cleanOrgText(text) {
 }
 function stripOrgPrefix(name) {
   return normalizeArabic(name)
-    .replace(/^(اداره|دائره|شعبه|فريق|قسم|وحده|مكتب)\s+/g, "")
+    .replace(/^(اداره|دائره|شعبه|فريق|قسم|وحده|مكتب|قياده الفرع)\s+/g, "")
     .trim();
 }
 function sanitizeFacilityDisplayName(rawName) {
   let s = String(rawName || "").trim().replace(/\s+/g, " ");
-  // إصلاح الأخطاء الإملائية المعروفة وتكرار الكلمات
   s = s.replace(/المستوع/g, "المستودع");
   s = s.replace(/(\b[\u0600-\u06FF]+)\s+\1\b/g, "$1");
   return s.trim();
@@ -909,7 +882,7 @@ function makeOrgCompositeKey(unitType, parentName, unitName) {
 function inferOrgUnitType(name, fallback = "وحدة") {
   const n = normalizeArabic(cleanOrgText(name));
   if (!n) return fallback;
-  if (n.includes("مدير الفرع") || n.startsWith("اداره ") || n === "اداره") return "إدارة";
+  if (n.includes("مدير الفرع")) return "قيادة الفرع";
   if (n.startsWith("دائره ") || n === "دائره" || n.startsWith("الدائره ")) return "دائرة";
   if (n.startsWith("شعبه ") || n === "شعبه" || n.startsWith("الشعبه ")) return "شعبة";
   if (n.startsWith("فريق ") || n === "فريق" || n.startsWith("الفريق ")) return "فريق";
@@ -1066,7 +1039,6 @@ function findSheetAndObjects(wb, preferredSheetNames = [], requiredColGroups = [
     preferredSheetNames.forEach((n) => { if (wb.Sheets[n]) candidates.push(n); });
     wb.SheetNames.forEach((n) => { if (!candidates.includes(n)) candidates.push(n); });
   }
-
   for (const sName of candidates) {
     const aoa = sheetToAoa(wb, sName);
     if (!aoa || aoa.length < 2) continue;
@@ -1079,10 +1051,7 @@ function findSheetAndObjects(wb, preferredSheetNames = [], requiredColGroups = [
           return rowNorms.some((h) => h === nAlias || h.includes(nAlias));
         })
       );
-      if (allMatched) {
-        headerIdx = i;
-        break;
-      }
+      if (allMatched) { headerIdx = i; break; }
     }
     if (headerIdx !== -1) {
       const headers = (aoa[headerIdx] || []).map((h) => cleanOrgText(h));
@@ -1096,13 +1065,19 @@ function findSheetAndObjects(wb, preferredSheetNames = [], requiredColGroups = [
   return sheetToObjects(wb, preferredSheetNames[0]);
 }
 
-/* ============================================================================
-   5. تحميل اللقطة والحسابات الديناميكية (مع فصل المراكز عن المحطات)
-   ============================================================================ */
 async function loadSnapshot() {
   const [branches, orgUnits, hqMalak, sectors, centers, centerQuotas, employees, transfers, audits] = await Promise.all(
     STORES.map((s) => dbApi.getAll(s))
   );
+
+  // ترحيل تلقائي لأي سجلات قديمة تحمل تصنيف "إدارة" لتتوافق مع الهيكلية الجديدة
+  orgUnits.forEach((u) => {
+    if (u.unitType === "إدارة") {
+      const n = normalizeArabic(u.name);
+      u.unitType = (n.includes("دائره") || n.startsWith("الدائره")) ? "دائرة" : "قيادة الفرع";
+    }
+  });
+
   sectors.sort((a, b) => a.sectorNumber - b.sectorNumber);
   const sectorMap = new Map(sectors.map((s) => [s.id, s]));
 
@@ -1143,23 +1118,9 @@ async function loadSnapshot() {
     }
 
     return {
-      ...c,
-      isStation,
-      operationalStatus,
-      capacityDisplay,
-      guardQuota,
-      guardEmps,
-      extraGuardEmps,
-      effectiveExtraGuards,
-      guardOccupied,
-      sector: sec,
-      quotas,
-      employees: emps,
-      required,
-      occupied,
-      vacant,
-      rate,
-      alerts
+      ...c, isStation, operationalStatus, capacityDisplay,
+      guardQuota, guardEmps, extraGuardEmps, effectiveExtraGuards, guardOccupied,
+      sector: sec, quotas, employees: emps, required, occupied, vacant, rate, alerts
     };
   });
 
@@ -1259,9 +1220,6 @@ async function logAudit(entityType, entityId, action, oldValue, newValue) {
   });
 }
 
-/* ============================================================================
-   6. محلل ملف الحراس وسعات المراكز + أداة الفحص والتصحيح الآلي
-   ============================================================================ */
 function parseGuardsWorkbookToRows(wb) {
   if (!wb) return [];
   let sheetAoa = null;
@@ -1278,10 +1236,7 @@ function parseGuardsWorkbookToRows(wb) {
           return n.includes("اسم المنشاه") || n.includes("الملاك المقترح");
         })
       );
-      if (headerIdx !== -1) {
-        sheetAoa = aoa;
-        break;
-      }
+      if (headerIdx !== -1) { sheetAoa = aoa; break; }
     }
     if (!sheetAoa) sheetAoa = sheetToAoa(wb, wb.SheetNames[0]);
   }
@@ -1334,11 +1289,7 @@ function parseGuardsWorkbookToRows(wb) {
       facilityType: classifyFacilityType(rawName),
       cap,
       operationalStatus: inferOperationalStatus(cap, "في الخدمة"),
-      sug,
-      occ50,
-      occCo,
-      extra,
-      total
+      sug, occ50, occCo, extra, total
     });
   }
   return parsed;
@@ -1355,15 +1306,11 @@ function getNormalizedGuardsRows(customRows = null) {
     const extra = Number(r.extra) || 0;
     return {
       branch: r.branch || "فرع حمص",
-      rawName,
-      cleanName,
-      facilityType,
+      rawName, cleanName, facilityType,
       cap: r.cap ?? "",
       operationalStatus: r.operationalStatus || inferOperationalStatus(r.cap, "في الخدمة"),
       sug: Number(r.sug) || 0,
-      occ50,
-      occCo,
-      extra,
+      occ50, occCo, extra,
       total: Number(r.total ?? (occ50 + occCo + extra)) || (occ50 + occCo + extra)
     };
   });
@@ -1421,7 +1368,7 @@ function buildGuardsAuditComparison(snap, customRows = null) {
       const dbOcc = dbGuardEmps.length + Math.max(dbExtraEmps.length, Number(unit?.guardExtraAssigned) || 0);
 
       const issues = [];
-      if (!unit) issues.push("منشأة غير موجودة بالإدارة");
+      if (!unit) issues.push("منشأة غير موجودة بالدوائر");
       else {
         if (sanitizeFacilityDisplayName(unit.name) !== unit.name) issues.push("تصحيح إملائي بالاسم");
         if (dbMalak !== row.sug) issues.push(`فرق ملاك (${dbMalak} ≠ ${row.sug})`);
@@ -1432,12 +1379,7 @@ function buildGuardsAuditComparison(snap, customRows = null) {
         ...row,
         matchedId: unit?.id || null,
         matchedDbName: unit?.name || "—",
-        dbCap: "—",
-        dbMalak,
-        dbOcc,
-        dbGuardEmps,
-        gap,
-        issues,
+        dbCap: "—", dbMalak, dbOcc, dbGuardEmps, gap, issues,
         isSynced: issues.length === 0
       });
     } else {
@@ -1460,17 +1402,11 @@ function buildGuardsAuditComparison(snap, customRows = null) {
         ...row,
         matchedId: ctr?.id || null,
         matchedDbName: ctr?.name || "—",
-        dbCap,
-        dbMalak,
-        dbOcc,
-        dbGuardEmps: ctr?.guardEmps || [],
-        gap,
-        issues,
+        dbCap, dbMalak, dbOcc, dbGuardEmps: ctr?.guardEmps || [], gap, issues,
         isSynced: issues.length === 0
       });
     }
   }
-
   return results;
 }
 
@@ -1542,12 +1478,8 @@ async function applyGuardsRowsToDb(rowsInput, progressCb) {
         existingMalak.requiredCount = row.sug;
       } else {
         nextHqMalak.push({
-          id: makeId("jpm"),
-          orgUnitId: unit.id,
-          jobTitle: "حارس",
-          requiredCount: row.sug,
-          workLocationOverride: 0,
-          jobLevel: null
+          id: makeId("jpm"), orgUnitId: unit.id, jobTitle: "حارس",
+          requiredCount: row.sug, workLocationOverride: 0, jobLevel: null
         });
       }
     } else {
@@ -1557,21 +1489,13 @@ async function applyGuardsRowsToDb(rowsInput, progressCb) {
       if (!ctr) {
         ctr = {
           id: makeId("ctr"),
-          branchId,
-          sectorId: defaultSectorId,
-          name: row.cleanName,
-          centerType: targetType,
-          capacity: row.cap,
-          operationalStatus: row.operationalStatus,
-          guardSuggested: row.sug,
-          guardOccupied50: row.occ50,
-          guardOccupiedCompany: row.occCo,
-          guardExtraAssigned: row.extra,
-          latitude: null,
-          longitude: null,
-          hasCoordinates: false,
-          isMerged: false,
-          mergedIntoCenterId: null,
+          branchId, sectorId: defaultSectorId,
+          name: row.cleanName, centerType: targetType,
+          capacity: row.cap, operationalStatus: row.operationalStatus,
+          guardSuggested: row.sug, guardOccupied50: row.occ50,
+          guardOccupiedCompany: row.occCo, guardExtraAssigned: row.extra,
+          latitude: null, longitude: null, hasCoordinates: false,
+          isMerged: false, mergedIntoCenterId: null,
           notes: "تمت الإضافة تلقائياً من جدول الحراس والسعات"
         };
         nextCenters.push(ctr);
@@ -1596,11 +1520,7 @@ async function applyGuardsRowsToDb(rowsInput, progressCb) {
         existingQ.roleCategory = existingQ.roleCategory || "خدمات";
       } else {
         nextQuotas.push({
-          id: makeId("cmq"),
-          centerId: ctr.id,
-          roleCategory: "خدمات",
-          roleSpecialty: "حارس",
-          requiredCount: row.sug
+          id: makeId("cmq"), centerId: ctr.id, roleCategory: "خدمات", roleSpecialty: "حارس", requiredCount: row.sug
         });
       }
     }
@@ -1619,9 +1539,6 @@ async function applyGuardsRowsToDb(rowsInput, progressCb) {
   return { processed: rows.length, created: createdCount, updated: updatedCount, fixedNames };
 }
 
-/* ============================================================================
-   7. مزامنة الملف الموحد والجداول الخام والتحديث المنفرد لملف العاملين
-   ============================================================================ */
 async function syncBundleEverywhere(bundle, progressCb) {
   const branches = bundle.branches.map((b) => ({ id: `br_${b.code}`, code: b.code, name: b.name }));
   const sectors = bundle.sectors.map((s) => ({
@@ -1641,7 +1558,12 @@ async function syncBundleEverywhere(bundle, progressCb) {
 
     const cleanName = canonicalizeSubOrDeptName(u.name);
     const cleanParent = canonicalizeSubOrDeptName(u.parentName || "");
-    const compKey = u.key || makeOrgCompositeKey(u.unitType, cleanParent, cleanName);
+    let cleanUnitType = u.unitType;
+    if (cleanUnitType === "إدارة") {
+      const n = normalizeArabic(cleanName);
+      cleanUnitType = (n.includes("دائره") || n.startsWith("الدائره")) ? "دائرة" : "قيادة الفرع";
+    }
+    const compKey = u.key || makeOrgCompositeKey(cleanUnitType, cleanParent, cleanName);
     const npKey = `${normalizeOrgMatchKey(cleanParent)}::${normalizeOrgMatchKey(cleanName)}`;
     const normKey = normalizeOrgMatchKey(cleanName);
 
@@ -1649,7 +1571,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
     if (npKey && !orgNameParentToId.has(npKey)) orgNameParentToId.set(npKey, id);
     if (normKey) {
       if (!orgNameToIds.has(normKey)) orgNameToIds.set(normKey, []);
-      orgNameToIds.get(normKey).push({ id, unitType: u.unitType, parentName: cleanParent });
+      orgNameToIds.get(normKey).push({ id, unitType: cleanUnitType, parentName: cleanParent });
     }
 
     return {
@@ -1658,7 +1580,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
       rawParentId: u.parentId ? String(u.parentId) : "",
       parentKey: u.parentKey || "",
       parentName: cleanParent,
-      unitType: u.unitType,
+      unitType: cleanUnitType,
       name: cleanName,
       guardSuggested: u.guardSuggested ?? null,
       guardOccupied50: u.guardOccupied50 ?? null,
@@ -1672,7 +1594,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
     const candidates = orgNameToIds.get(normalizeOrgMatchKey(nameText)) || [];
     const filtered = candidates.filter((c) => c.id !== excludeId);
     if (!filtered.length) return null;
-    const rank = (t) => (t === "إدارة" ? 4 : t === "دائرة" ? 3 : t === "شعبة" ? 2 : 1);
+    const rank = (t) => (t === "دائرة" ? 4 : t === "قيادة الفرع" ? 3 : t === "شعبة" ? 2 : 1);
     filtered.sort((a, b) => rank(b.unitType) - rank(a.unitType));
     return filtered[0].id;
   };
@@ -1800,7 +1722,6 @@ async function syncBundleEverywhere(bundle, progressCb) {
   await logAudit("MasterData", "ALL", "IMPORT", null, { centers: centers.length, employees: employees.length });
 }
 
-/* محلل موحد لتحديد موقع الموظف وبناء الوحدات الإدارية بدقة دون تصادم الشعب المتشابهة */
 function createOrgUnitRegistry(initialUnits = []) {
   const units = [...initialUnits];
 
@@ -1842,7 +1763,7 @@ function createOrgUnitRegistry(initialUnits = []) {
 
     let parentObj = null;
     if (parentKey) parentObj = units.find((u) => u.key === parentKey) || null;
-    if (!parentObj && cleanParent) parentObj = findUnitByNameInList(cleanParent, ["إدارة", "دائرة", "شعبة", "وحدة", "مكتب", "مركز"]);
+    if (!parentObj && cleanParent) parentObj = findUnitByNameInList(cleanParent, ["دائرة", "شعبة", "وحدة", "مكتب", "مركز", "قيادة الفرع"]);
 
     const resolvedParentName = parentObj ? parentObj.name : cleanParent;
     const resolvedParentKey = parentObj ? parentObj.key : parentKey;
@@ -1877,22 +1798,21 @@ function resolveEmployeeOrgUnit(deptRaw, subRaw, teamRaw, jobTitleRaw, registry)
   let team = canonicalizeSubOrDeptName(teamRaw);
   const jobTitle = cleanOrgText(jobTitleRaw);
 
-  // كلمة "دعم" في عمود الشعبة/المركز تعني موظفاً مباشراً في الوحدة الأم وليست شعبة
   if (normalizeArabic(sub) === "دعم") sub = "";
   if (normalizeArabic(team) === "دعم") team = "";
 
   // 1. الحالة الجذرية: مدير الفرع (بدون دائرة وبدون شعبة)
   if (!dept && !sub && !team) {
     if (normalizeArabic(jobTitle).includes("مدير") || !registry.units.length) {
-      return registry.ensureUnit("إدارة", "مدير الفرع", "");
+      return registry.ensureUnit("قيادة الفرع", "مدير الفرع", "");
     }
-    const existingDir = registry.findUnitByNameInList("مدير الفرع", ["إدارة"]);
-    return existingDir || registry.ensureUnit("إدارة", "مدير الفرع", "");
+    const existingDir = registry.findUnitByNameInList("مدير الفرع", ["قيادة الفرع"]);
+    return existingDir || registry.ensureUnit("قيادة الفرع", "مدير الفرع", "");
   }
 
-  // 2. حالة شعبة الآليات وفريقيها (تتبع مدير الفرع)
+  // 2. حالة شعبة الآليات وفريقيها (تتبع قيادة الفرع أو المستوى الأول)
   if (normalizeArabic(dept).includes("الاليات")) {
-    const dirUnit = registry.findUnitByNameInList("مدير الفرع", ["إدارة"]) || registry.ensureUnit("إدارة", "مدير الفرع", "");
+    const dirUnit = registry.findUnitByNameInList("مدير الفرع", ["قيادة الفرع"]) || registry.ensureUnit("قيادة الفرع", "مدير الفرع", "");
     const existingMech = registry.findUnitByNameInList(dept, ["شعبة", "دائرة", "وحدة"], dirUnit.name, dirUnit.key)
       || registry.findUnitByNameInList(dept, ["شعبة"]);
     const mechUnit = existingMech || registry.ensureUnit("شعبة", dept, dirUnit.name, dirUnit.key);
@@ -1904,11 +1824,11 @@ function resolveEmployeeOrgUnit(deptRaw, subRaw, teamRaw, jobTitleRaw, registry)
     return mechUnit;
   }
 
-  // 3. بقية الدوائر والوحدات الإدارية (الخدمات العامة، القانونية، التدقيق، التشغيل، المعلوماتية، المبيعات، مركز الاتصال cc، مكتب الجاهزية...)
+  // 3. بقية الدوائر والوحدات المستقلة في المستوى الأول
   let deptUnit = null;
   if (dept) {
     const deptType = inferOrgUnitType(dept, "وحدة");
-    deptUnit = registry.findUnitByNameInList(dept, [deptType, "دائرة", "إدارة", "شعبة", "مركز", "مكتب", "وحدة"])
+    deptUnit = registry.findUnitByNameInList(dept, [deptType, "دائرة", "شعبة", "مركز", "مكتب", "وحدة", "قيادة الفرع"])
       || registry.ensureUnit(deptType, dept, "");
   }
 
@@ -1927,14 +1847,13 @@ function resolveEmployeeOrgUnit(deptRaw, subRaw, teamRaw, jobTitleRaw, registry)
 
   if (deptUnit) return deptUnit;
 
-  // حالة احتياطية إذا وردت الشعبة فقط بدون الدائرة
   if (sub) {
     const existingSub = registry.findUnitByNameInList(sub, ["شعبة", "فريق", "دائرة", "وحدة"]);
     if (existingSub) return existingSub;
     return registry.ensureUnit(inferOrgUnitType(sub, "شعبة"), sub, "");
   }
 
-  return registry.ensureUnit("إدارة", "مدير الفرع", "");
+  return registry.ensureUnit("قيادة الفرع", "مدير الفرع", "");
 }
 
 function isGeographicCenterRow(deptRaw, subRaw) {
@@ -1991,16 +1910,15 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
       let targetUnit = null;
       if (isMechanicsDiv) {
         const directorName = normalizeArabic(colAdmin).includes("مدير") ? colAdmin : "مدير الفرع";
-        const d1 = orgRegistry.ensureUnit("إدارة", directorName, "");
+        const d1 = orgRegistry.ensureUnit("قيادة الفرع", directorName, "");
         const divName = colDiv || "شعبة الآليات";
         const d3 = orgRegistry.ensureUnit("شعبة", divName, d1.name, d1.key);
         targetUnit = colTeam ? orgRegistry.ensureUnit("فريق", colTeam, d3.name, d3.key) : d3;
       } else {
-        const d1 = colAdmin ? orgRegistry.ensureUnit("إدارة", colAdmin, "") : null;
-        const d2 = colDept ? orgRegistry.ensureUnit(inferOrgUnitType(colDept, "دائرة"), colDept, d1 ? d1.name : "", d1 ? d1.key : "") : d1;
+        const d2 = colDept ? orgRegistry.ensureUnit(inferOrgUnitType(colDept, "دائرة"), colDept, "") : null;
         const d3 = colDiv ? orgRegistry.ensureUnit(inferOrgUnitType(colDiv, "شعبة"), colDiv, d2 ? d2.name : "", d2 ? d2.key : "") : d2;
         const d4 = colTeam ? orgRegistry.ensureUnit(inferOrgUnitType(colTeam, "فريق"), colTeam, d3 ? d3.name : "", d3 ? d3.key : "") : d3;
-        targetUnit = d4 || d3 || d2 || d1;
+        targetUnit = d4 || d3 || d2 || (colAdmin && normalizeArabic(colAdmin).includes("مدير") ? orgRegistry.ensureUnit("قيادة الفرع", colAdmin, "") : null);
       }
 
       if (targetUnit) {
@@ -2089,7 +2007,7 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
 
       if (matchedCenter) {
         if (dept) {
-          orgRegistry.findUnitByNameInList(dept, ["دائرة", "إدارة", "وحدة"])
+          orgRegistry.findUnitByNameInList(dept, ["دائرة", "وحدة", "قيادة الفرع"])
             || orgRegistry.ensureUnit(inferOrgUnitType(dept, "دائرة"), dept, "");
         }
         bundle.employees.push({
@@ -2113,12 +2031,8 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
   }
 
   bundle.orgUnits = orgRegistry.units.map((u) => ({
-    branchCode,
-    unitType: u.unitType,
-    name: u.name,
-    parentName: u.parentName || "",
-    parentKey: u.parentKey || "",
-    key: u.key
+    branchCode, unitType: u.unitType, name: u.name,
+    parentName: u.parentName || "", parentKey: u.parentKey || "", key: u.key
   }));
 
   await syncBundleEverywhere(bundle, progressCb);
@@ -2143,7 +2057,6 @@ async function importRawFiles({ coordsFile, employeesFile, sectorsFile, malakFil
   };
 }
 
-/* استيراد وتحديث هيكلية الإدارة وتوزيع الموظفين من ملف العاملين (ورقة2) فقط دون المساس بالمراكز والقطاعات والملاك */
 async function importEmployeesAndOrgOnly(file, progressCb) {
   if (!file) throw new Error("يرجى اختيار ملف العاملين (.xlsx أو .csv) أولاً.");
   if (progressCb) progressCb("جاري قراءة وتحليل ملف العاملين...");
@@ -2193,7 +2106,7 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
 
     if (isCenterRow || matchedCenter) {
       if (dept) {
-        orgRegistry.findUnitByNameInList(dept, ["دائرة", "إدارة", "وحدة"])
+        orgRegistry.findUnitByNameInList(dept, ["دائرة", "وحدة", "قيادة الفرع"])
           || orgRegistry.ensureUnit(inferOrgUnitType(dept, "دائرة"), dept, "");
       }
       if (!matchedCenter) {
@@ -2202,13 +2115,10 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
       }
       centerCount++;
       parsedEmployees.push({
-        centralId,
-        fullName,
-        contractType,
+        centralId, fullName, contractType,
         assignmentScope: "مركز",
         centerId: matchedCenter ? matchedCenter.id : null,
-        orgUnitKey: null,
-        jobTitle,
+        orgUnitKey: null, jobTitle,
         actualWorkLocation: prevEmp?.actualWorkLocation || (!matchedCenter ? cleanOrgText(sub) : ""),
         status: prevEmp?.status || "على رأس عمله",
         isExtraGuardAssigned: Boolean(prevEmp?.isExtraGuardAssigned)
@@ -2217,9 +2127,7 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
       const targetUnit = resolveEmployeeOrgUnit(dept, sub, team, jobTitle, orgRegistry);
       hqCount++;
       parsedEmployees.push({
-        centralId,
-        fullName,
-        contractType,
+        centralId, fullName, contractType,
         assignmentScope: "إدارة الفرع",
         centerId: null,
         orgUnitKey: targetUnit ? targetUnit.key : null,
@@ -2231,13 +2139,10 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     }
   }
 
-  if (!parsedEmployees.length) {
-    throw new Error("لم يتم استخراج أي موظف صالح من الملف.");
-  }
+  if (!parsedEmployees.length) throw new Error("لم يتم استخراج أي موظف صالح من الملف.");
 
-  if (progressCb) progressCb("جاري مطابقة الوحدات الإدارية والحفاظ على الملاك والحراسة...");
+  if (progressCb) progressCb("جاري مطابقة الوحدات التنظيمية والحفاظ على الملاك والحراسة...");
 
-  // مطابقة الوحدات الجديدة مع الوحدات القديمة للحفاظ على المعرفات وبيانات الحراسة
   const claimedOldIds = new Set();
   const usedNewIds = new Set();
   let seqId = 1;
@@ -2256,7 +2161,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
   const findMatchingOldUnit = (newU) => {
     const nk = normalizeOrgMatchKey(newU.name);
     const pk = normalizeOrgMatchKey(newU.parentName || "");
-    // 1. تطابق الاسم والوحدة الأم معاً
     let found = existingOrgUnits.find((ou) =>
       !claimedOldIds.has(ou.id)
       && normalizeOrgMatchKey(ou.name) === nk
@@ -2264,7 +2168,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     );
     if (found) return found;
 
-    // 2. تطابق الاسم مع تجاهل السابقة (شعبة/دائرة...) عندما تتطابق الوحدة الأم أو لا يوجد أب
     const sk = stripOrgPrefix(newU.name);
     found = existingOrgUnits.find((ou) =>
       !claimedOldIds.has(ou.id)
@@ -2273,7 +2176,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     );
     if (found) return found;
 
-    // 3. تطابق الاسم فقط إذا كان الاسم غير مكرر في الهيكلية القديمة (مثل تغيير أب الدائرة)
     if ((oldNameFreq.get(nk) || 0) === 1) {
       found = existingOrgUnits.find((ou) => !claimedOldIds.has(ou.id) && normalizeOrgMatchKey(ou.name) === nk);
       if (found) return found;
@@ -2315,7 +2217,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     return obj;
   });
 
-  // ربط parentId للوحدات المبنية من الملف
   builtUnits.forEach((u) => {
     if (u._parentKey && keyToNewUnit.has(u._parentKey)) {
       const p = keyToNewUnit.get(u._parentKey);
@@ -2327,7 +2228,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     }
   });
 
-  // الحفاظ على وحدات/منشآت الحراسة الموجودة مسبقاً التي لا توجد في ورقة الموظفين (مثل المستودع الغربي برابو، المستودع الشرقي زيدل، مبنى إدارة الفرع)
   const hrOrDirUnit = builtUnits.find((u) => normalizeArabic(u.name).includes("الموارد البشريه"))
     || builtUnits.find((u) => normalizeArabic(u.name).includes("مدير الفرع"))
     || null;
@@ -2350,7 +2250,7 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
       id,
       branchId: ou.branchId || branchId,
       parentId: mappedParentId,
-      unitType: ou.unitType || "منشأة",
+      unitType: ou.unitType === "إدارة" ? "منشأة" : (ou.unitType || "منشأة"),
       name: sanitizeFacilityDisplayName(ou.name),
       guardSuggested: ou.guardSuggested ?? null,
       guardOccupied50: ou.guardOccupied50 ?? null,
@@ -2373,7 +2273,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     return p ? p.name : "";
   };
 
-  // إعادة ربط بنود الملاك job_positions_malak الموجودة مسبقاً بالوحدات المطابقة في الهيكلية الجديدة
   let remappedMalakCount = 0;
   const updatedHqMalak = existingHqMalak.map((m) => {
     let targetId = oldIdToNewId.get(m.orgUnitId) || null;
@@ -2400,7 +2299,6 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
     return m;
   });
 
-  // تجهيز الموظفين النهائيين مع منع تكرار الرقم المركزي
   const empMap = new Map();
   parsedEmployees.forEach((pe) => {
     const empId = `emp_${String(pe.centralId).replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -2421,7 +2319,7 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
   });
   const finalEmployees = Array.from(empMap.values());
 
-  if (progressCb) progressCb("جاري حفظ هيكلية الإدارة وتوزيع الموظفين ومزامنتها...");
+  if (progressCb) progressCb("جاري حفظ هيكلية الدوائر وتوزيع الموظفين ومزامنتها...");
   await dbApi.batchSyncStore("org_units", cleanOrgUnits);
   await dbApi.batchSyncStore("job_positions_malak", updatedHqMalak);
   await dbApi.batchSyncStore("employees", finalEmployees);
@@ -2430,12 +2328,8 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
   const unmatchedCenterCount = unmatchedCentersList.reduce((s, x) => s + x.count, 0);
 
   await logAudit("EmployeesAndOrg", "STANDALONE_IMPORT", "IMPORT", null, {
-    orgUnits: cleanOrgUnits.length,
-    totalEmployees: finalEmployees.length,
-    hqEmployees: hqCount,
-    centerEmployees: centerCount,
-    unmatchedCenterCount,
-    remappedMalakCount
+    orgUnits: cleanOrgUnits.length, totalEmployees: finalEmployees.length,
+    hqEmployees: hqCount, centerEmployees: centerCount, unmatchedCenterCount, remappedMalakCount
   });
 
   return {
@@ -2463,9 +2357,6 @@ function findBestOrgMatch(dept, sub, jobTitle, orgUnits) {
   return orgUnits[0]?.name || null;
 }
 
-/* ============================================================================
-   8. الواجهات التفاعلية
-   ============================================================================ */
 async function renderView(entry) {
   const root = document.getElementById("appRoot");
   const snap = await loadSnapshot();
@@ -2474,8 +2365,8 @@ async function renderView(entry) {
 
   if (state.mapInstance) { state.mapInstance.remove(); state.mapInstance = null; state.mapTileLayer = null; state.userGpsMarker = null; }
   const titles = {
-    "dashboard":"لوحة الإحصائيات العامة", "organization":"هيكلية الفرع والإدارة",
-    "org-detail":"ملف الوحدة الإدارية 360°",
+    "dashboard":"لوحة الإحصائيات العامة", "organization":"الهيكلية التنظيمية والدوائر",
+    "org-detail":"ملف الوحدة التنظيمية 360°",
     "sectors":"القطاعات والمراكز والدمج", "stations":"إدارة المحطات الميكروية والهاتفية",
     "center-detail":"ملف المركز / المحطة 360°",
     "map":"الخريطة التفاعلية والإحداثيات", "employees":"إدارة الموظفين",
@@ -2579,13 +2470,13 @@ function renderDashboard(root, snap) {
   root.innerHTML = `
     ${authBanner}
     <div class="search-box">
-      <input id="globalSearchInput" class="input" placeholder="🔍 بحث شامل: اسم مركز أو محطة، اسم موظف أو رقمه المركزي، وحدة إدارية..." oninput="runGlobalSearch(this.value)" />
+      <input id="globalSearchInput" class="input" placeholder="🔍 بحث شامل: اسم مركز أو محطة، اسم موظف أو رقمه المركزي، دائرة أو وحدة..." oninput="runGlobalSearch(this.value)" />
       <div id="globalSearchResults" class="search-dropdown" style="display:none;"></div>
     </div>
 
     <div class="grid-4">
       ${kpiHtml("إجمالي الملاك الكلي", tOcc, tReq, "#0B5ED7")}
-      ${kpiHtml("إدارة الفرع", hqOcc, hqReq, "#0F4C81")}
+      ${kpiHtml("الدوائر ومقر الفرع", hqOcc, hqReq, "#0F4C81", "navigate('organization')")}
       ${kpiHtml(`المراكز (${activeCenters.length})`, cOcc, cReq, "#198754")}
       ${kpiHtml(`المحطات (${activeStations.length})`, sOcc, sReq, "#6F42C1", "navigate('stations')")}
     </div>
@@ -2735,7 +2626,7 @@ function renderOrganization(root, snap) {
   const unitMap = new Map(snap.orgUnits.map((u) => [u.id, u]));
   const topUnits = snap.orgUnits.filter((u) => !u.parentId || !unitMap.has(u.parentId));
 
-  const unitTypes = ["إدارة", "دائرة", "شعبة", "فريق", "مكتب", "مركز", "وحدة", "منشأة"];
+  const unitTypes = ["دائرة", "شعبة", "فريق", "مكتب", "مركز", "وحدة", "منشأة", "قيادة الفرع"];
   snap.orgUnits.forEach((u) => {
     if (u.unitType && !unitTypes.includes(u.unitType)) unitTypes.push(u.unitType);
   });
@@ -2764,7 +2655,7 @@ function renderOrganization(root, snap) {
 
     return `
       <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;" class="no-print">
-        ${canMoveOut ? `<button class="btn btn-primary" style="padding:${pad}; font-size:${fz};" title="نقل الدائرة إلى المستوى الخارجي" onclick="event.stopPropagation(); moveOrgUnitOutside('${esc(u.id)}')">⬆️ نقل للخارج</button>` : ""}
+        ${canMoveOut ? `<button class="btn btn-primary" style="padding:${pad}; font-size:${fz};" title="نقل الدائرة إلى المستوى الأول" onclick="event.stopPropagation(); moveOrgUnitOutside('${esc(u.id)}')">⬆️ نقل للخارج</button>` : ""}
         <button class="btn btn-green" style="padding:${pad}; font-size:11px;" title="إضافة وحدة فرعية" onclick="event.stopPropagation(); openOrgUnitModal(null,'${esc(u.id)}')">${compact ? "➕" : "➕ وحدة فرعية"}</button>
         <button class="btn btn-amber" style="padding:${pad}; font-size:11px;" title="تعديل الوحدة / تغيير التبعية" onclick="event.stopPropagation(); openOrgUnitModal('${esc(u.id)}')">${compact ? "✏️" : "✏️ تعديل / تبعية"}</button>
         ${canQuickDel ? `<button class="btn btn-red" style="padding:${pad}; font-size:11px;" title="حذف الوحدة الفارغة" onclick="event.stopPropagation(); deleteOrgUnit('${esc(u.id)}')">🗑️</button>` : ""}
@@ -2937,10 +2828,10 @@ function renderOrganization(root, snap) {
   root.innerHTML = `
     ${saveBannerHtml}
     <div class="card" style="background:var(--primary-dark); color:#fff; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-      <div><div style="font-size:11px; opacity:.8;">الوحدة الأم</div><h2 style="margin:2px 0 0; font-size:16px;">${esc(branch?.name || "إدارة الفرع")}</h2></div>
+      <div><div style="font-size:11px; opacity:.8;">الهيكلية التنظيمية</div><h2 style="margin:2px 0 0; font-size:16px;">${esc(branch?.name || "الفرع")}</h2></div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
         <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="openExportStructureModal('branch')">📥 تنزيل الهيكلية الكاملة (PDF / صورة)</button>
-        ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, null)">➕ إضافة وحدة إدارية</button>` : ""}
+        ${canEdit() ? `<button class="btn btn-green" onclick="openOrgUnitModal(null, null)">➕ إضافة دائرة / وحدة</button>` : ""}
         <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="navigate('sectors')">المراكز (${activeCentersCount})</button>
         <button class="btn" style="background:rgba(255,255,255,.2); color:#fff;" onclick="navigate('stations')">المحطات (${activeStationsCount})</button>
       </div>
@@ -2960,7 +2851,7 @@ function renderOrganization(root, snap) {
       </div>
     </div>
 
-    ${cardsHtml || '<div class="card" style="text-align:center; color:var(--muted);">لا توجد وحدات إدارية مطابقة للتصفية الحالية.</div>'}
+    ${cardsHtml || '<div class="card" style="text-align:center; color:var(--muted);">لا توجد وحدات مطابقة للتصفية الحالية.</div>'}
   `;
 }
 
@@ -2977,7 +2868,7 @@ async function moveOrgUnitOutside(unitId) {
   await logAudit("OrgUnit", u.id, "UPDATE", oldClean, updated);
 
   state.orgExpanded[u.id] = true;
-  state.orgSaveBanner = `تم نقل "${u.unitType}: ${u.name}" إلى المستوى الخارجي مع الإبقاء على جميع الشعب والوحدات التابعة لها.`;
+  state.orgSaveBanner = `تم نقل "${u.unitType}: ${u.name}" إلى المستوى الأول مع الإبقاء على جميع الشعب والوحدات التابعة لها.`;
   await renderCurrent();
 }
 
@@ -3002,27 +2893,27 @@ function openOrgUnitModal(unitId = null, defaultParentId = null) {
 
   let defaultType = "شعبة";
   if (existing) {
-    defaultType = existing.unitType || "شعبة";
+    defaultType = existing.unitType === "إدارة" ? "قيادة الفرع" : (existing.unitType || "شعبة");
   } else if (selectedParentId && unitMap.has(selectedParentId)) {
     const pType = unitMap.get(selectedParentId).unitType;
-    if (pType === "إدارة") defaultType = "دائرة";
+    if (pType === "قيادة الفرع") defaultType = "دائرة";
     else if (pType === "دائرة") defaultType = "شعبة";
     else defaultType = "فريق";
   } else {
-    defaultType = "إدارة";
+    defaultType = "دائرة";
   }
 
-  const knownTypes = ["إدارة", "دائرة", "شعبة", "فريق", "مكتب", "مركز", "وحدة", "منشأة"];
+  const knownTypes = ["دائرة", "شعبة", "فريق", "مكتب", "مركز", "وحدة", "منشأة", "قيادة الفرع"];
   if (defaultType && !knownTypes.includes(defaultType)) knownTypes.push(defaultType);
   const selectedBranchId = existing?.branchId || branches[0]?.id || "br_MAIN";
 
   openModal(`
     <h3 style="margin:0 0 12px; font-size:15px;">
-      ${existing ? `✏️ تعديل الوحدة / تغيير التبعية: ${esc(existing.name)}` : "➕ إضافة وحدة إدارية / فرعية جديدة"}
+      ${existing ? `✏️ تعديل الوحدة / تغيير التبعية: ${esc(existing.name)}` : "➕ إضافة دائرة / وحدة جديدة"}
     </h3>
     <div class="form-group">
-      <label class="form-label">اسم الوحدة الإدارية</label>
-      <input id="ouName" class="input" value="${esc(existing?.name || "")}" placeholder="مثال: مدير الفرع / شعبة الآليات / المستودع الغربي" />
+      <label class="form-label">اسم الوحدة</label>
+      <input id="ouName" class="input" value="${esc(existing?.name || "")}" placeholder="مثال: دائرة الموارد البشرية / شعبة الآليات / مكتب الجاهزية" />
     </div>
     <div class="grid-2">
       <div class="form-group">
@@ -3043,7 +2934,7 @@ function openOrgUnitModal(unitId = null, defaultParentId = null) {
     <div class="form-group">
       <label class="form-label">التبعية (الوحدة الأم المباشرة)</label>
       <select id="ouParent" class="select">
-        <option value="" ${!selectedParentId ? "selected" : ""}>— بدون (المستوى الخارجي / وحدة أم رئيسية) —</option>
+        <option value="" ${!selectedParentId ? "selected" : ""}>— بدون (المستوى الأول / وحدة رئيسية) —</option>
         ${candidateParents.map((p) => `<option value="${esc(p.id)}" ${p.id === selectedParentId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(p, unitMap))}</option>`).join("")}
       </select>
     </div>
@@ -3062,7 +2953,7 @@ async function saveOrgUnitModal(unitId = "") {
   const unitType = (document.getElementById("ouType")?.value || "شعبة").trim();
   const branchId = document.getElementById("ouBranch")?.value || "br_MAIN";
   const newParentId = document.getElementById("ouParent")?.value || null;
-  if (!name) return alert("يرجى إدخال اسم الوحدة الإدارية.");
+  if (!name) return alert("يرجى إدخال اسم الوحدة.");
 
   const snap = state.cache;
   if (unitId) {
@@ -3076,7 +2967,7 @@ async function saveOrgUnitModal(unitId = "") {
     await dbApi.put("org_units", updated);
     await logAudit("OrgUnit", updated.id, "UPDATE", oldClean, updated);
     if (newParentId) state.orgExpanded[newParentId] = true; else state.orgExpanded[updated.id] = true;
-    state.orgSaveBanner = `تم تحديث الوحدة "${name}" وتبعيتها الإدارية ومزامنة البيانات.`;
+    state.orgSaveBanner = `تم تحديث الوحدة "${name}" وتبعيتها التنظيمية ومزامنة البيانات.`;
   } else {
     const created = { id: makeId("org"), branchId, parentId: newParentId, unitType, name };
     await dbApi.put("org_units", created);
@@ -3287,7 +3178,7 @@ function openSlotEmployeesModal(kind, rowKey, sortBy = "name") {
 
 function renderOrgDetail(root, snap, orgId) {
   const u = snap.orgUnits.find((x) => x.id === orgId);
-  if (!u) { root.innerHTML = `<div class="card">الوحدة الإدارية غير موجودة.</div>`; return; }
+  if (!u) { root.innerHTML = `<div class="card">الوحدة غير موجودة.</div>`; return; }
 
   const unitMap = new Map(snap.orgUnits.map((x) => [x.id, x]));
   const parent = u.parentId ? unitMap.get(u.parentId) : null;
@@ -3358,7 +3249,7 @@ function renderOrgDetail(root, snap, orgId) {
           <span class="badge badge-blue">${esc(u.unitType)}</span>
           <h2 style="margin:6px 0 2px; font-size:18px;">${esc(u.name)}</h2>
           <small style="color:var(--muted);">
-            ${parent ? `تتبع لـ: <a style="color:var(--primary); font-weight:700;" onclick="navigate('org-detail',{id:'${esc(parent.id)}'})">${esc(parent.unitType)}: ${esc(parent.name)}</a>` : `${esc(branch?.name || "إدارة الفرع")} • وحدة أم رئيسية`}
+            ${parent ? `تتبع لـ: <a style="color:var(--primary); font-weight:700;" onclick="navigate('org-detail',{id:'${esc(parent.id)}'})">${esc(parent.unitType)}: ${esc(parent.name)}</a>` : `${esc(branch?.name || "الفرع")} • وحدة مستوى أول`}
           </small>
         </div>
         <span class="badge ${badge.cls}">${badge.text}</span>
@@ -3375,7 +3266,7 @@ function renderOrgDetail(root, snap, orgId) {
         <div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(u.rate,100)}%; background:${badge.color};"></div></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;" class="no-print">
-        ${parent ? `<button class="btn btn-primary" style="flex:1;" onclick="navigate('org-detail', { id:'${esc(parent.id)}' })">🏛️ الوحدة الأم: ${esc(parent.name)}</button>` : `<button class="btn btn-primary" style="flex:1;" onclick="navigate('organization')">🏛️ كل الوحدات الإدارية</button>`}
+        ${parent ? `<button class="btn btn-primary" style="flex:1;" onclick="navigate('org-detail', { id:'${esc(parent.id)}' })">🏛️ الوحدة الأم: ${esc(parent.name)}</button>` : `<button class="btn btn-primary" style="flex:1;" onclick="navigate('organization')">🏛️ كل الدوائر والوحدات</button>`}
         <button class="btn btn-dark" onclick="openExportStructureModal('org', '${esc(u.id)}')">📥 تنزيل الهيكلية (PDF / صورة)</button>
         ${u.unitType === "دائرة" && parent && canEdit() ? `<button class="btn btn-primary" onclick="moveOrgUnitOutside('${esc(u.id)}')">⬆️ نقل للخارج</button>` : ""}
         ${canEdit() ? `<button class="btn btn-amber" onclick="openOrgUnitModal('${esc(u.id)}')">✏️ تعديل الوحدة / تغيير التبعية</button>` : ""}
@@ -3545,7 +3436,7 @@ function openAdminMalakModal(rowKey, feedbackMsg = "") {
       <div id="amMalakFieldsWrap" style="${row.isExtra ? "opacity:.6;" : ""}">
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">الوحدة الإدارية</label>
+            <label class="form-label">الدائرة / الوحدة</label>
             <select id="amOrgUnit" class="select" onchange="autoCheckCreateMalak()">
               ${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id === row.orgUnitId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}
             </select>
@@ -3590,11 +3481,11 @@ function openAdminMalakModal(rowKey, feedbackMsg = "") {
               <div class="form-group">
                 <label class="form-label">نطاق العمل المستهدف</label>
                 <select id="amEmpScope" class="select" onchange="toggleAmEmpTargetScope(this.value)">
-                  <option value="إدارة الفرع" selected>إدارة الفرع</option>
+                  <option value="إدارة الفرع" selected>الدوائر ومقر الفرع</option>
                   <option value="مركز">مركز / محطة</option>
                 </select>
               </div>
-              <div id="amEmpUnitWrap" class="form-group"><label class="form-label">الوحدة الإدارية</label><select id="amEmpUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id === row.orgUnitId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
+              <div id="amEmpUnitWrap" class="form-group"><label class="form-label">الدائرة / الوحدة</label><select id="amEmpUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id === row.orgUnitId ? "selected" : ""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
               <div id="amEmpCenterWrap" class="form-group" style="display:none;"><label class="form-label">المركز / المحطة</label><select id="amEmpCenter" class="select">${centers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
             </div>
             <div class="form-group"><label class="form-label">المسمى الوظيفي الجديد (اختياري)</label><div style="display:flex; gap:6px;"><input id="amEmpJobTitle" class="input" placeholder="اتركه فارغاً للإبقاء على المسمى" /><button type="button" class="btn btn-light" style="white-space:nowrap;" onclick="copyMalakTitleToEmp()">نسخ مسمى الملاك</button></div></div>
@@ -3638,7 +3529,7 @@ function searchEmpsForMalakRow(rowKey, query) {
   const matches = (state.cache.employees || []).filter((e) => !currentIds.has(e.id) && (normalizeArabic(e.fullName).includes(normTerm) || String(e.centralId || "").includes(term))).slice(0, 12);
   if (!matches.length) { box.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:6px;">لا توجد نتائج مطابقة.</div>`; return; }
   box.innerHTML = matches.map((e) => {
-    const loc = e.assignmentScope === "مركز" ? (centerMap.get(e.centerId) || "مركز") : (unitMap.get(e.orgUnitId) || "إدارة الفرع");
+    const loc = e.assignmentScope === "مركز" ? (centerMap.get(e.centerId) || "مركز") : (unitMap.get(e.orgUnitId) || "الدوائر ومقر الفرع");
     return `<div class="flex-between" style="padding:7px 8px; border-bottom:1px solid #F1F5F9; font-size:12px; gap:8px;">
       <div><div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div><div style="font-size:11px; color:var(--muted);">${esc(loc)} • ${esc(e.jobTitle)}</div></div>
       <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:11px;" onclick="linkEmployeeToMalakRow('${esc(rowKey)}', '${esc(e.id)}')">➕ ربط بالشاغر</button>
@@ -3657,8 +3548,8 @@ async function linkEmployeeToMalakRow(rowKey, empId) {
   const allEmps = await dbApi.getAll("employees"), emp = allEmps.find((x) => x.id === empId); if (!emp) return;
   const unitNameMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
   const centerNameMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
-  const fromName = emp.assignmentScope === "مركز" ? (centerNameMap.get(emp.centerId) || "مركز") : (unitNameMap.get(emp.orgUnitId) || "إدارة الفرع");
-  const toName = unitNameMap.get(targetOrgId) || "إدارة الفرع";
+  const fromName = emp.assignmentScope === "مركز" ? (centerNameMap.get(emp.centerId) || "مركز") : (unitNameMap.get(emp.orgUnitId) || "الدوائر ومقر الفرع");
+  const toName = unitNameMap.get(targetOrgId) || "الدوائر ومقر الفرع";
 
   const updatedEmp = { ...emp, assignmentScope: "إدارة الفرع", orgUnitId: targetOrgId, centerId: null, jobTitle: targetJobTitle };
   await dbApi.put("employees", updatedEmp);
@@ -3691,8 +3582,8 @@ async function applyAmBulkEmployees(rowKey, silentIfEmpty = false) {
     const e = allEmps.find((x) => x.id === empId); if (!e) continue;
     const finalJob = newJobInput || e.jobTitle;
     if (e.assignmentScope === scope && (e.orgUnitId||null) === (newOrgId||null) && (e.centerId||null) === (newCenterId||null) && e.jobTitle === finalJob) continue;
-    const fromName = e.assignmentScope === "مركز" ? (centerNameMap.get(e.centerId) || "مركز") : (unitNameMap.get(e.orgUnitId) || "إدارة الفرع");
-    const toName = scope === "مركز" ? (centerNameMap.get(newCenterId) || "مركز") : (unitNameMap.get(newOrgId) || "إدارة الفرع");
+    const fromName = e.assignmentScope === "مركز" ? (centerNameMap.get(e.centerId) || "مركز") : (unitNameMap.get(e.orgUnitId) || "الدوائر ومقر الفرع");
+    const toName = scope === "مركز" ? (centerNameMap.get(newCenterId) || "مركز") : (unitNameMap.get(newOrgId) || "الدوائر ومقر الفرع");
     await dbApi.put("employees", { ...e, assignmentScope: scope, orgUnitId: newOrgId, centerId: newCenterId, jobTitle: finalJob });
     await dbApi.put("transfer_history", { id: makeId("tr"), employeeId: e.id, employeeName: e.fullName, fromLocation: fromName, toLocation: toName, oldJobTitle: e.jobTitle, newJobTitle: finalJob, reason, createdAt: new Date().toISOString() });
     updatedCount++;
@@ -3756,9 +3647,6 @@ async function deleteAdminMalak(rowKey) {
   closeModal(); await renderCurrent();
 }
 
-/* ============================================================================
-   9. القطاعات والمراكز (مفصولة عن المحطات) + صفحة المحطات المستقلة
-   ============================================================================ */
 let sectorFilterState = { sector: "all", coords: "all", mergeMode: false, selectedMerge: [], onlyAlerts: false };
 let stationFilterState = { status: "all", coords: "all", sector: "all", q: "" };
 
@@ -4423,9 +4311,9 @@ function openCenterMalakModal(rowKey, feedbackMsg = "") {
           <div class="emp-check-list">${emps.map((e) => `<label class="emp-check-row"><input type="checkbox" class="cm-emp-cb" value="${esc(e.id)}" onchange="updateCmSelCount()" /><div style="flex:1;"><div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div><div style="font-size:11px; color:var(--muted);">${esc(e.jobTitle)} • ${esc(e.contractType)}</div></div></label>`).join("")}</div>
           <div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px;">
             <div class="grid-2">
-              <div class="form-group"><label class="form-label">نطاق العمل المستهدف</label><select id="cmEmpScope" class="select" onchange="toggleCmEmpTargetScope(this.value)"><option value="مركز" selected>مركز / محطة</option><option value="إدارة الفرع">إدارة الفرع</option></select></div>
+              <div class="form-group"><label class="form-label">نطاق العمل المستهدف</label><select id="cmEmpScope" class="select" onchange="toggleCmEmpTargetScope(this.value)"><option value="مركز" selected>مركز / محطة</option><option value="إدارة الفرع">الدوائر ومقر الفرع</option></select></div>
               <div id="cmEmpCenterWrap" class="form-group"><label class="form-label">المركز المستهدف</label><select id="cmEmpCenter" class="select">${centers.map((c) => `<option value="${esc(c.id)}" ${c.id === row.centerId ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-              <div id="cmEmpUnitWrap" class="form-group" style="display:none;"><label class="form-label">الوحدة الإدارية</label><select id="cmEmpUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
+              <div id="cmEmpUnitWrap" class="form-group" style="display:none;"><label class="form-label">الدائرة / الوحدة</label><select id="cmEmpUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
             </div>
             <div class="form-group"><label class="form-label">المسمى الوظيفي الجديد (اختياري)</label><div style="display:flex; gap:6px;"><input id="cmEmpJobTitle" class="input" placeholder="اتركه فارغاً للإبقاء على المسمى" /><button type="button" class="btn btn-light" onclick="copyCenterMalakTitleToEmp()">نسخ مسمى الاختصاص</button></div></div>
             <div class="form-group" style="margin-bottom:8px;"><label class="form-label">سبب النقل / التعديل</label><input id="cmEmpReason" class="input" /></div>
@@ -4465,7 +4353,7 @@ function searchEmpsForCenterMalakRow(rowKey, query) {
   const matches = (state.cache.employees || []).filter((e) => !currentIds.has(e.id) && (normalizeArabic(e.fullName).includes(normTerm) || String(e.centralId || "").includes(term))).slice(0, 12);
   if (!matches.length) { box.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:6px;">لا توجد نتائج مطابقة.</div>`; return; }
   box.innerHTML = matches.map((e) => {
-    const loc = e.assignmentScope === "مركز" ? (centerMap.get(e.centerId) || "مركز") : (unitMap.get(e.orgUnitId) || "إدارة الفرع");
+    const loc = e.assignmentScope === "مركز" ? (centerMap.get(e.centerId) || "مركز") : (unitMap.get(e.orgUnitId) || "الدوائر ومقر الفرع");
     return `<div class="flex-between" style="padding:7px 8px; border-bottom:1px solid #F1F5F9; font-size:12px; gap:8px;">
       <div><div style="font-weight:800;">${esc(e.fullName)} <small style="color:var(--primary);">(#${esc(e.centralId)})</small></div><div style="font-size:11px; color:var(--muted);">${esc(loc)} • ${esc(e.jobTitle)}</div></div>
       <button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:11px;" onclick="linkEmployeeToCenterMalakRow('${esc(rowKey)}', '${esc(e.id)}')">➕ ربط بالشاغر</button>
@@ -4483,7 +4371,7 @@ async function linkEmployeeToCenterMalakRow(rowKey, empId) {
   const allEmps = await dbApi.getAll("employees"), emp = allEmps.find((x) => x.id === empId); if (!emp) return;
   const unitNameMap = new Map((state.cache.orgUnits || []).map((u) => [u.id, `${u.unitType}: ${u.name}`]));
   const centerNameMap = new Map((state.cache.centers || []).map((c) => [c.id, c.name]));
-  const fromName = emp.assignmentScope === "مركز" ? (centerNameMap.get(emp.centerId) || "مركز") : (unitNameMap.get(emp.orgUnitId) || "إدارة الفرع");
+  const fromName = emp.assignmentScope === "مركز" ? (centerNameMap.get(emp.centerId) || "مركز") : (unitNameMap.get(emp.orgUnitId) || "الدوائر ومقر الفرع");
   const toName = centerNameMap.get(targetCenterId) || "مركز";
   const targetJobTitle = getJobTitleForCenterQuota(targetCategory, targetSpecialty);
   const updatedEmp = { ...emp, assignmentScope: "مركز", centerId: targetCenterId, orgUnitId: null, jobTitle: targetJobTitle };
@@ -4513,8 +4401,8 @@ async function applyCmBulkEmployees(rowKey, silentIfEmpty = false) {
     const e = allEmps.find((x) => x.id === empId); if (!e) continue;
     const finalJob = newJobInput || e.jobTitle;
     if (e.assignmentScope === scope && (e.centerId||null) === (newCenterId||null) && (e.orgUnitId||null) === (newOrgId||null) && e.jobTitle === finalJob) continue;
-    const fromName = e.assignmentScope === "مركز" ? (centerNameMap.get(e.centerId) || "مركز") : (unitNameMap.get(e.orgUnitId) || "إدارة الفرع");
-    const toName = scope === "مركز" ? (centerNameMap.get(newCenterId) || "مركز") : (unitNameMap.get(newOrgId) || "إدارة الفرع");
+    const fromName = e.assignmentScope === "مركز" ? (centerNameMap.get(e.centerId) || "مركز") : (unitNameMap.get(e.orgUnitId) || "الدوائر ومقر الفرع");
+    const toName = scope === "مركز" ? (centerNameMap.get(newCenterId) || "مركز") : (unitNameMap.get(newOrgId) || "الدوائر ومقر الفرع");
     await dbApi.put("employees", { ...e, assignmentScope: scope, centerId: newCenterId, orgUnitId: newOrgId, jobTitle: finalJob });
     await dbApi.put("transfer_history", { id: makeId("tr"), employeeId: e.id, employeeName: e.fullName, fromLocation: fromName, toLocation: toName, oldJobTitle: e.jobTitle, newJobTitle: finalJob, reason, createdAt: new Date().toISOString() });
     updatedCount++;
@@ -4574,9 +4462,6 @@ async function deleteCenterMalak(rowKey) {
   closeModal(); await renderCurrent();
 }
 
-/* ============================================================================
-   10. الخريطة التفاعلية المطورة (4 طبقات + ملء الشاشة + GPS + بحث + حراسة)
-   ============================================================================ */
 let mapUiState = { filter: "all", entityFilter: "all", colorMode: "occupancy", tileLayer: "osm" };
 
 function renderMapPage(root, snap, params = {}) {
@@ -4699,8 +4584,7 @@ function locateUserOnMap() {
       if (!map || !window.L) return;
       if (state.userGpsMarker) map.removeLayer(state.userGpsMarker);
       const gpsIcon = L.divIcon({
-        className: "",
-        iconSize: null,
+        className: "", iconSize: null,
         html: `<div style="width:16px; height:16px; border-radius:50%; background:#0B5ED7; border:3px solid #fff; box-shadow:0 0 12px #0B5ED7;"></div>`
       });
       state.userGpsMarker = L.marker([latitude, longitude], { icon: gpsIcon }).addTo(map)
@@ -4748,8 +4632,7 @@ function initMapWidget(centers, focusId) {
     const col = mapUiState.colorMode === "occupancy" ? occCol : mapUiState.colorMode === "guards" ? guardCol : c.sector.colorCode;
     const shortName = c.name.replace(/^(مركز|محطة)\s*(اتصالات|هاتف)?\s*/g, "").trim() || c.name;
     const icon = L.divIcon({
-      className: "",
-      iconSize: null,
+      className: "", iconSize: null,
       html: `<div class="custom-marker-badge" style="border: 2px solid ${col};">
                <span style="width:8px; height:8px; border-radius:50%; background:${col}; flex-shrink:0;"></span>
                <span>${c.isStation ? "📡 " : ""}${esc(shortName)}</span>
@@ -4783,9 +4666,6 @@ async function saveCenterCoords(id, lat, lng) {
   if (c) { await dbApi.put("centers", { ...c, latitude: lat, longitude: lng, hasCoordinates: true }); await logAudit("Center", id, "UPDATE", { lat: c.latitude, lng: c.longitude }, { lat, lng }); state.pickingCenterId = null; renderCurrent(); }
 }
 
-/* ============================================================================
-   11. إدارة الموظفين (مع دعم التعديل والمكلف إضافياً بالحراسة)
-   ============================================================================ */
 let empFilter = { q: "", scope: "" };
 function renderEmployees(root, snap, params = {}) {
   if (params.q !== undefined) {
@@ -4803,7 +4683,9 @@ function renderEmployees(root, snap, params = {}) {
     <div class="card flex-between">
       <input class="input" style="flex:1; min-width:190px;" placeholder="بحث بالاسم أو الرقم المركزي أو الوظيفة..." value="${esc(empFilter.q)}" oninput="empFilter.q=this.value; renderCurrent();" />
       <select class="select" style="width:auto;" onchange="empFilter.scope=this.value; renderCurrent();">
-        <option value="">كل المواقع</option><option value="مركز" ${empFilter.scope==="مركز"?"selected":""}>المراكز والمحطات</option><option value="إدارة الفرع" ${empFilter.scope==="إدارة الفرع"?"selected":""}>إدارة الفرع</option>
+        <option value="">كل المواقع</option>
+        <option value="مركز" ${empFilter.scope==="مركز"?"selected":""}>المراكز والمحطات</option>
+        <option value="إدارة الفرع" ${empFilter.scope==="إدارة الفرع"?"selected":""}>الدوائر ومقر الفرع</option>
       </select>
       ${canEdit() ? `<button class="btn btn-primary" onclick="openAddEmpModal()">+ إضافة موظف</button>` : ""}
     </div>
@@ -4815,7 +4697,7 @@ function renderEmployees(root, snap, params = {}) {
             ${esc(e.fullName)} <span style="color:var(--primary); font-size:12px;">(#${esc(e.centralId)})</span>
             ${e.isExtraGuardAssigned ? `<span class="badge badge-amber" style="font-size:10px;">🛡️ مكلف بالحراسة إضافياً</span>` : ""}
           </div>
-          <small style="color:var(--muted);">${esc(centerMap.get(e.centerId) || unitMap.get(e.orgUnitId) || e.assignmentScope)} • <b>${esc(e.jobTitle)}</b> • ${esc(e.contractType)}</small>
+          <small style="color:var(--muted);">${esc(centerMap.get(e.centerId) || unitMap.get(e.orgUnitId) || (e.assignmentScope === "إدارة الفرع" ? "الدوائر ومقر الفرع" : e.assignmentScope))} • <b>${esc(e.jobTitle)}</b> • ${esc(e.contractType)}</small>
         </div>
         ${canEdit() ? `<div style="display:flex; gap:6px;"><button class="btn btn-amber" style="padding:6px 10px;" onclick="openEditEmpModal('${esc(e.id)}')">✏️ تعديل</button><button class="btn btn-light" onclick="openTransferModal('${esc(e.id)}')">نقل</button><button class="btn btn-red" onclick="deleteEmp('${esc(e.id)}')">حذف</button></div>` : ""}
       </div>`).join("")}
@@ -4832,11 +4714,11 @@ function openAddEmpModal() {
     <div class="form-group"><label class="form-label">نوع العقد</label><input id="aeContract" class="input" value="نظام العمل والعاملين - عقد غير محدد المدة" /></div>
     <div class="form-group"><label class="form-label">نطاق العمل</label>
       <select id="aeScope" class="select" onchange="document.getElementById('aeCenterWrap').style.display=this.value==='مركز'?'block':'none'; document.getElementById('aeUnitWrap').style.display=this.value==='إدارة الفرع'?'block':'none';">
-        <option value="مركز">مركز / محطة</option><option value="إدارة الفرع">إدارة الفرع</option>
+        <option value="مركز">مركز / محطة</option><option value="إدارة الفرع">الدوائر ومقر الفرع</option>
       </select>
     </div>
     <div id="aeCenterWrap" class="form-group"><label class="form-label">المركز / المحطة</label><select id="aeCenter" class="select">${centers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
-    <div id="aeUnitWrap" class="form-group" style="display:none;"><label class="form-label">الوحدة الإدارية</label><select id="aeUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
+    <div id="aeUnitWrap" class="form-group" style="display:none;"><label class="form-label">الدائرة / الوحدة</label><select id="aeUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}">${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
     <div class="form-group"><label class="form-label">الوظيفة</label><input id="aeJob" class="input" /></div>
     <label style="display:flex; align-items:center; gap:8px; padding:8px 10px; background:#FEF3C7; border-radius:10px; font-size:12px; font-weight:700; color:#92400E; margin-bottom:12px; cursor:pointer;">
       <input type="checkbox" id="aeExtraGuard" />
@@ -4904,11 +4786,11 @@ function openTransferModal(empId) {
     <h3 style="margin:0 0 10px; font-size:15px;">نقل الموظف: ${esc(e.fullName)}</h3>
     <div class="form-group"><label class="form-label">الانتقال إلى</label>
       <select id="trScope" class="select" onchange="document.getElementById('trCWrap').style.display=this.value==='مركز'?'block':'none'; document.getElementById('trUWrap').style.display=this.value==='إدارة الفرع'?'block':'none';">
-        <option value="مركز" ${e.assignmentScope==="مركز"?"selected":""}>مركز / محطة</option><option value="إدارة الفرع" ${e.assignmentScope==="إدارة الفرع"?"selected":""}>إدارة الفرع</option>
+        <option value="مركز" ${e.assignmentScope==="مركز"?"selected":""}>مركز / محطة</option><option value="إدارة الفرع" ${e.assignmentScope==="إدارة الفرع"?"selected":""}>الدوائر ومقر الفرع</option>
       </select>
     </div>
     <div id="trCWrap" class="form-group" style="display:${e.assignmentScope==="مركز"?"block":"none"};"><label class="form-label">المركز / المحطة الهدف</label><select id="trCenter" class="select">${centers.map((c) => `<option value="${esc(c.id)}" ${c.id===e.centerId?"selected":""}>${esc(c.name)}</option>`).join("")}</select></div>
-    <div id="trUWrap" class="form-group" style="display:${e.assignmentScope==="إدارة الفرع"?"block":"none"};"><label class="form-label">الوحدة الهدف</label><select id="trUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id===e.orgUnitId?"selected":""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
+    <div id="trUWrap" class="form-group" style="display:${e.assignmentScope==="إدارة الفرع"?"block":"none"};"><label class="form-label">الدائرة / الوحدة الهدف</label><select id="trUnit" class="select">${orgUnits.map((u) => `<option value="${esc(u.id)}" ${u.id===e.orgUnitId?"selected":""}>${esc(formatOrgUnitOptionLabel(u, unitMap))}</option>`).join("")}</select></div>
     <div class="form-group"><label class="form-label">المسمى الوظيفي الجديد</label><input id="trJob" class="input" value="${esc(e.jobTitle)}" /></div>
     <div class="form-group"><label class="form-label">سبب النقل</label><input id="trReason" class="input" /></div>
     <div class="flex-between"><button class="btn btn-light" onclick="closeModal()">إلغاء</button><button class="btn btn-primary" onclick="executeTransfer('${esc(e.id)}')">تثبيت النقل</button></div>
@@ -4922,8 +4804,8 @@ async function executeTransfer(empId, directTargetCenterId, directSpecialty, dir
   const newOrgId = scope === "إدارة الفرع" ? document.getElementById("trUnit").value : null;
   const newJob = directSpecialty || document.getElementById("trJob").value.trim();
   const reason = directReason || document.getElementById("trReason").value.trim();
-  const fromName = state.cache.centers.find((c) => c.id === e.centerId)?.name || state.cache.orgUnits.find((u) => u.id === e.orgUnitId)?.name || e.assignmentScope;
-  const toName = state.cache.centers.find((c) => c.id === newCenterId)?.name || state.cache.orgUnits.find((u) => u.id === newOrgId)?.name || scope;
+  const fromName = state.cache.centers.find((c) => c.id === e.centerId)?.name || state.cache.orgUnits.find((u) => u.id === e.orgUnitId)?.name || (e.assignmentScope === "إدارة الفرع" ? "الدوائر ومقر الفرع" : e.assignmentScope);
+  const toName = state.cache.centers.find((c) => c.id === newCenterId)?.name || state.cache.orgUnits.find((u) => u.id === newOrgId)?.name || (scope === "إدارة الفرع" ? "الدوائر ومقر الفرع" : scope);
 
   await dbApi.put("employees", { ...e, assignmentScope: scope, centerId: newCenterId, orgUnitId: newOrgId, jobTitle: newJob });
   await dbApi.put("transfer_history", { id: makeId("tr"), employeeId: e.id, employeeName: e.fullName, fromLocation: fromName, toLocation: toName, oldJobTitle: e.jobTitle, newJobTitle: newJob, reason, createdAt: new Date().toISOString() });
@@ -4934,16 +4816,8 @@ async function deleteEmp(id) {
   await dbApi.remove("employees", id); await logAudit("Employee", id, "DELETE", null, null); renderCurrent();
 }
 
-/* ============================================================================
-   12. صفحة «التقارير» المتكاملة + فحص وتصحيح ملاك الحراس (PDF / PNG / Excel)
-   ============================================================================ */
 let reportState = {
-  tab: "job",
-  jobQuery: "حارس",
-  jobScope: "all",
-  jobContract: "all",
-  centerId: "",
-  guardsFilter: "all"
+  tab: "job", jobQuery: "حارس", jobScope: "all", jobContract: "all", centerId: "", guardsFilter: "all"
 };
 
 function renderReports(root, snap, params = {}) {
@@ -5008,9 +4882,9 @@ function getFilteredJobReportRows(snap) {
   }).map((e, idx) => {
     const ctr = e.centerId ? centerMap.get(e.centerId) : null;
     const unit = e.orgUnitId ? unitMap.get(e.orgUnitId) : null;
-    const locationName = ctr ? ctr.name : unit ? `${unit.unitType}: ${unit.name}` : e.assignmentScope;
+    const locationName = ctr ? ctr.name : unit ? `${unit.unitType}: ${unit.name}` : (e.assignmentScope === "إدارة الفرع" ? "الدوائر ومقر الفرع" : e.assignmentScope);
     const capText = ctr ? ctr.capacityDisplay.text : "—";
-    const secName = ctr ? ctr.sector.name : "إدارة الفرع";
+    const secName = ctr ? ctr.sector.name : "الدوائر ومقر الفرع";
     const note = e.isExtraGuardAssigned ? "مكلف بالحراسة إضافة لعمله" : (e.actualWorkLocation || "—");
     return { seq: idx + 1, ...e, locationName, capText, secName, note, isStation: Boolean(ctr?.isStation) };
   });
@@ -5044,7 +4918,7 @@ function renderJobReportTab(host, snap) {
           <label class="form-label">النطاق / الموقع</label>
           <select class="select" onchange="reportState.jobScope=this.value; renderCurrent();">
             <option value="all" ${reportState.jobScope==="all"?"selected":""}>كامل الفرع</option>
-            <option value="hq" ${reportState.jobScope==="hq"?"selected":""}>إدارة الفرع فقط</option>
+            <option value="hq" ${reportState.jobScope==="hq"?"selected":""}>الدوائر ومقر الفرع فقط</option>
             <option value="centers" ${reportState.jobScope==="centers"?"selected":""}>المراكز فقط</option>
             <option value="stations" ${reportState.jobScope==="stations"?"selected":""}>المحطات فقط</option>
             ${snap.sectors.map((s) => `<option value="sector:${esc(s.id)}" ${reportState.jobScope===`sector:${s.id}`?"selected":""}>${esc(s.name)}</option>`).join("")}
@@ -5066,7 +4940,7 @@ function renderJobReportTab(host, snap) {
         <span class="badge badge-blue">إجمالي النتائج: ${rows.length}</span>
         <span class="badge badge-green">في المراكز: ${rows.filter(r=>r.assignmentScope==="مركز" && !r.isStation).length}</span>
         <span class="badge badge-purple">في المحطات: ${rows.filter(r=>r.isStation).length}</span>
-        <span class="badge badge-amber">في إدارة الفرع: ${rows.filter(r=>r.assignmentScope==="إدارة الفرع").length}</span>
+        <span class="badge badge-amber">في الدوائر ومقر الفرع: ${rows.filter(r=>r.assignmentScope==="إدارة الفرع").length}</span>
       </div>
     </div>
 
@@ -5113,14 +4987,9 @@ function buildCombinedGuardsReportRows(snap) {
       seq: seq++,
       id: u.id,
       name: u.guardFacilityName || u.name,
-      category: "إدارة الفرع",
+      category: "الدوائر ومقر الفرع",
       capacityText: "—",
-      suggested: sug,
-      occ50,
-      occCo,
-      extra,
-      total,
-      diff,
+      suggested: sug, occ50, occCo, extra, total, diff,
       guardNames: [...guardEmps.map((e) => e.fullName), ...extraEmps.map((e) => `${e.fullName} (مكلف)`)],
       onClick: `navigate('org-detail',{id:'${esc(u.id)}'})`
     });
@@ -5140,12 +5009,7 @@ function buildCombinedGuardsReportRows(snap) {
       name: c.name,
       category: c.isStation ? "محطة" : "مركز",
       capacityText: c.capacityDisplay.text,
-      suggested: sug,
-      occ50,
-      occCo,
-      extra,
-      total,
-      diff,
+      suggested: sug, occ50, occCo, extra, total, diff,
       guardNames: [...c.guardEmps.map((e) => e.fullName), ...c.extraGuardEmps.map((e) => `${e.fullName} (مكلف)`)],
       onClick: `navigate('center-detail',{id:'${esc(c.id)}'})`
     });
@@ -5159,7 +5023,7 @@ function renderGuardsMalakReportTab(host, snap) {
   const filtered = allRows.filter((r) => {
     if (reportState.guardsFilter === "deficit") return r.diff > 0;
     if (reportState.guardsFilter === "surplus") return r.diff < 0;
-    if (reportState.guardsFilter === "hq") return r.category === "إدارة الفرع";
+    if (reportState.guardsFilter === "hq") return r.category === "الدوائر ومقر الفرع";
     if (reportState.guardsFilter === "centers") return r.category === "مركز";
     if (reportState.guardsFilter === "stations") return r.category === "محطة";
     return true;
@@ -5189,7 +5053,7 @@ function renderGuardsMalakReportTab(host, snap) {
 
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn ${reportState.guardsFilter==="all"?"btn-primary":"btn-light"}" onclick="reportState.guardsFilter='all'; renderCurrent();">الكل (${allRows.length})</button>
-        <button class="btn ${reportState.guardsFilter==="hq"?"btn-primary":"btn-light"}" onclick="reportState.guardsFilter='hq'; renderCurrent();">إدارة الفرع</button>
+        <button class="btn ${reportState.guardsFilter==="hq"?"btn-primary":"btn-light"}" onclick="reportState.guardsFilter='hq'; renderCurrent();">الدوائر ومقر الفرع</button>
         <button class="btn ${reportState.guardsFilter==="centers"?"btn-primary":"btn-light"}" onclick="reportState.guardsFilter='centers'; renderCurrent();">المراكز</button>
         <button class="btn ${reportState.guardsFilter==="stations"?"btn-primary":"btn-light"}" onclick="reportState.guardsFilter='stations'; renderCurrent();">المحطات</button>
         <button class="btn ${reportState.guardsFilter==="deficit"?"btn-red":"btn-light"}" onclick="reportState.guardsFilter='deficit'; renderCurrent();">ذات عجز</button>
@@ -5225,10 +5089,7 @@ function renderGuardsMalakReportTab(host, snap) {
 
 function renderCenterReportTab(host, snap) {
   const centers = snap.centers || [];
-  if (!centers.length) {
-    host.innerHTML = `<div class="card">لا توجد مراكز أو محطات مسجلة.</div>`;
-    return;
-  }
+  if (!centers.length) { host.innerHTML = `<div class="card">لا توجد مراكز أو محطات مسجلة.</div>`; return; }
   const c = centers.find((x) => x.id === reportState.centerId) || centers[0];
   const quotaRows = computeCenterQuotaRows(c);
   const teams = [
@@ -5354,14 +5215,8 @@ function renderGuardsAuditTab(host, snap) {
       <table>
         <thead>
           <tr>
-            <th>اسم المنشأة (النظيف)</th>
-            <th>النوع</th>
-            <th>السعة/الحالة بالملف</th>
-            <th>ملاك الملف</th>
-            <th>ملاك النظام</th>
-            <th>مشغول الملف</th>
-            <th>مشغول النظام</th>
-            <th>حالة المطابقة</th>
+            <th>اسم المنشأة (النظيف)</th><th>النوع</th><th>السعة/الحالة بالملف</th>
+            <th>ملاك الملف</th><th>ملاك النظام</th><th>مشغول الملف</th><th>مشغول النظام</th><th>حالة المطابقة</th>
           </tr>
         </thead>
         <tbody>
@@ -5371,7 +5226,7 @@ function renderGuardsAuditTab(host, snap) {
                 <b>${esc(r.cleanName)}</b>
                 ${r.rawName !== r.cleanName ? `<br><small style="color:#B45309;">تصحيح من: "${esc(r.rawName)}"</small>` : ""}
               </td>
-              <td><span class="badge ${r.facilityType==="محطة"?"badge-purple":r.facilityType==="مركز"?"badge-blue":"badge-amber"}">${esc(r.facilityType)}</span></td>
+              <td><span class="badge ${r.facilityType==="محطة"?"badge-purple":r.facilityType==="مركز"?"badge-blue":"badge-amber"}">${esc(r.facilityType==="إدارة الفرع"?"الدوائر ومقر الفرع":r.facilityType)}</span></td>
               <td>${esc(formatCapacityValue(r.cap, r.operationalStatus).text)}</td>
               <td><b>${r.sug}</b></td>
               <td>${r.dbMalak}</td>
@@ -5425,9 +5280,6 @@ async function reconcileGuardsData() {
   }
 }
 
-/* ============================================================================
-   13. تصدير التقارير (PNG / PDF / Excel)
-   ============================================================================ */
 async function exportHtmlContentToFile(innerHtml, baseFileName, format) {
   if (!window.html2canvas) return alert("مكتبة html2canvas غير محملة. يرجى التحقق من الإنترنت.");
   if (format === "pdf" && !window.jspdf) return alert("مكتبة jsPDF غير محملة. يرجى التحقق من الإنترنت.");
@@ -5533,7 +5385,7 @@ async function exportGuardsReport(format) {
   const rows = allRows.filter((r) => {
     if (reportState.guardsFilter === "deficit") return r.diff > 0;
     if (reportState.guardsFilter === "surplus") return r.diff < 0;
-    if (reportState.guardsFilter === "hq") return r.category === "إدارة الفرع";
+    if (reportState.guardsFilter === "hq") return r.category === "الدوائر ومقر الفرع";
     if (reportState.guardsFilter === "centers") return r.category === "مركز";
     if (reportState.guardsFilter === "stations") return r.category === "محطة";
     return true;
@@ -5657,9 +5509,6 @@ async function exportCenterFullReport(centerId, format) {
   await exportHtmlContentToFile(html, `تقرير-${safeName}-${dateStr}`, format);
 }
 
-/* ============================================================================
-   14. موازن الكادر ومركز البيانات الموحد
-   ============================================================================ */
 function haversine(lat1, lon1, lat2, lon2) {
   const R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
   const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
@@ -5732,9 +5581,9 @@ function renderDataHub(root, snap) {
           <label class="form-label" style="color:#166534;">2. العاملين (ورقة2 — .xlsx / .csv)</label>
           <input id="rawEmps" type="file" accept=".xlsx,.csv" class="input" />
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-            <button type="button" class="btn btn-green" onclick="handleStandaloneEmployeesOrgImportClick()">👥 تحديث هيكلية الإدارة وتوزيع الموظفين من ملف العاملين فقط</button>
+            <button type="button" class="btn btn-green" onclick="handleStandaloneEmployeesOrgImportClick()">👥 تحديث هيكلية الدوائر وتوزيع الموظفين من ملف العاملين فقط</button>
           </div>
-          <small style="display:block; color:#166534; margin-top:5px;">يعيد بناء الإدارة من الملف ويوزع الموظفين مع الحفاظ التام على المراكز والقطاعات والإحداثيات وبنود الملاك والحراسة.</small>
+          <small style="display:block; color:#166534; margin-top:5px;">يعيد بناء الدوائر والوحدات من الملف ويوزع الموظفين مع الحفاظ التام على المراكز والقطاعات والإحداثيات وبنود الملاك والحراسة.</small>
         </div>
 
         <div class="form-group" style="grid-column: 1 / -1; background:#EFF6FF; padding:10px; border-radius:12px; border:1px dashed var(--primary);">
@@ -5775,14 +5624,14 @@ async function handleStandaloneEmployeesOrgImportClick() {
     return;
   }
   try {
-    showHubStatus("جاري قراءة ملف العاملين وبناء هيكلية الإدارة وتوزيع الموظفين...");
+    showHubStatus("جاري قراءة ملف العاملين وبناء هيكلية الدوائر وتوزيع الموظفين...");
     const res = await importEmployeesAndOrgOnly(file, (stepMsg) => showHubStatus(stepMsg));
     let html = `
-      <div style="font-weight:800; font-size:13px; margin-bottom:6px;">✅ تم تحديث هيكلية الإدارة وتوزيع الموظفين بنجاح ومزامنتها!</div>
+      <div style="font-weight:800; font-size:13px; margin-bottom:6px;">✅ تم تحديث هيكلية الدوائر وتوزيع الموظفين بنجاح ومزامنتها!</div>
       <div style="font-size:12px; line-height:1.7;">
-        • الوحدات الإدارية: <b>${res.orgUnits}</b> وحدة<br>
-        • إجمالي الموظفين الموزعين: <b>${res.totalEmployees}</b> موظف (في الإدارة: <b>${res.hqEmployees}</b> • في المراكز: <b>${res.centerEmployees}</b>)<br>
-        • بنود الملاك المعاد ربطها تلقائياً بالإدارة: <b>${res.remappedMalakCount}</b> بند
+        • الوحدات التنظيمية: <b>${res.orgUnits}</b> وحدة<br>
+        • إجمالي الموظفين الموزعين: <b>${res.totalEmployees}</b> موظف (في الدوائر ومقر الفرع: <b>${res.hqEmployees}</b> • في المراكز: <b>${res.centerEmployees}</b>)<br>
+        • بنود الملاك المعاد ربطها تلقائياً: <b>${res.remappedMalakCount}</b> بند
       </div>`;
     if (res.unmatchedCentersList && res.unmatchedCentersList.length) {
       html += `
@@ -5791,13 +5640,13 @@ async function handleStandaloneEmployeesOrgImportClick() {
           <div style="margin-top:4px;">${res.unmatchedCentersList.map((u) => `• ${esc(u.name)} (${u.count} موظف)`).join("<br>")}</div>
         </div>`;
     } else {
-      html += `<div style="margin-top:6px; font-size:12px; font-weight:700;">✔️ تمت مطابقة جميع الموظفين والوحدات والمراكز بنسبة 100% بدون أي سجلات غير مطابقة.</div>`;
+      html += `<div style="margin-top:6px; font-size:12px; font-weight:700;">✔️ تمت مطابقة جميع الموظفين والدوائر والمراكز بنسبة 100% بدون أي سجلات غير مطابقة.</div>`;
     }
     state.orgExpanded = {};
     await renderCurrent();
     showHubStatus(html, false, true);
   } catch (err) {
-    showHubStatus(err.message || "خطأ أثناء تحديث الإدارة والموظفين من ملف العاملين", true);
+    showHubStatus(err.message || "خطأ أثناء تحديث الدوائر والموظفين من ملف العاملين", true);
   }
 }
 
@@ -5832,7 +5681,7 @@ async function handleRawImportClick() {
       malakFile: document.getElementById("rawMalak").files[0],
       guardsFile: document.getElementById("rawGuards").files[0]
     }, (stepMsg) => showHubStatus(stepMsg));
-    showHubStatus(`تم الحفظ والمزامنة بنجاح! المراكز: ${res.centers}، المحطات: ${res.stations} (${res.withCoords} بإحداثيات)، الوحدات الإدارية: ${res.orgUnits}، الموظفين: ${res.employees}.`);
+    showHubStatus(`تم الحفظ والمزامنة بنجاح! المراكز: ${res.centers}، المحطات: ${res.stations} (${res.withCoords} بإحداثيات)، الوحدات التنظيمية: ${res.orgUnits}، الموظفين: ${res.employees}.`);
     setTimeout(() => renderCurrent(), 700);
   } catch (err) { showHubStatus(err.message || "خطأ في الاستيراد", true); }
 }
@@ -5908,15 +5757,12 @@ async function clearInternalDb() {
   await dbApi.clearAll(); renderCurrent();
 }
 
-/* ============================================================================
-   15. محرك تنزيل الهيكلية الكاملة (PDF / صورة PNG عالية الدقة)
-   ============================================================================ */
 function openExportStructureModal(mode, targetId = "") {
   const snap = state.cache || {};
   let titleText = "الهيكلية الكاملة للفرع";
   if (mode === "org") {
     const u = (snap.orgUnits || []).find((x) => x.id === targetId);
-    titleText = u ? `${u.unitType}: ${u.name}` : "الوحدة الإدارية";
+    titleText = u ? `${u.unitType}: ${u.name}` : "الوحدة التنظيمية";
   } else if (mode === "center") {
     const c = (snap.centers || []).find((x) => x.id === targetId);
     titleText = c ? c.name : "المركز";
@@ -5943,16 +5789,15 @@ function openExportStructureModal(mode, targetId = "") {
         <div class="form-group">
           <label class="form-label">نطاق التصدير في الهيكلية العامة</label>
           <select id="expBranchScope" class="select" onchange="onExpBranchScopeChange(this.value)">
-            <option value="admin" selected>الإدارة والهيكلية الإدارية كاملة</option>
-            <option value="specific_admin">حسب إدارة محددة</option>
-            <option value="specific_dept">حسب دائرة محددة (مثل دائرة الموارد)</option>
+            <option value="admin" selected>الهيكلية التنظيمية كاملة (الدوائر والوحدات)</option>
+            <option value="specific_dept">حسب دائرة محددة (مثل دائرة الموارد البشرية، دائرة التشغيل...)</option>
             <option value="centers">القطاعات والمراكز فقط</option>
             <option value="stations">المحطات فقط</option>
-            <option value="all">كامل الفرع (الإدارة + المراكز + المحطات)</option>
+            <option value="all">كامل الفرع (الدوائر + المراكز + المحطات)</option>
           </select>
         </div>
         <div id="expSpecificUnitWrap" class="form-group" style="display:none; background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px;">
-          <label id="expSpecificUnitLabel" class="form-label">اختر الوحدة</label>
+          <label id="expSpecificUnitLabel" class="form-label">اختر الدائرة</label>
           <input id="expSpecificUnitSearch" class="input" style="margin-bottom:6px; padding:7px 10px; font-size:12px;" placeholder="🔍 بحث سريع بالاسم..." oninput="filterExportSpecificUnits(this.value)" />
           <select id="expSpecificUnitId" class="select"></select>
           <div id="expSpecificUnitEmpty" style="display:none; font-size:11px; color:var(--red); font-weight:700; margin-top:6px;"></div>
@@ -5982,12 +5827,11 @@ function onExpBranchScopeChange(scopeVal) {
   const searchEl = document.getElementById("expSpecificUnitSearch");
   const startBtn = document.getElementById("expStartBtn");
   if (!wrap) return;
-  if (scopeVal === "specific_admin" || scopeVal === "specific_dept") {
-    const unitType = scopeVal === "specific_admin" ? "إدارة" : "دائرة";
+  if (scopeVal === "specific_dept") {
     wrap.style.display = "block";
-    if (labelEl) labelEl.textContent = scopeVal === "specific_admin" ? "اختر الإدارة المطلوبة:" : "اختر الدائرة المطلوبة:";
+    if (labelEl) labelEl.textContent = "اختر الدائرة المطلوبة:";
     if (searchEl) searchEl.value = "";
-    populateExportSpecificUnits(unitType, "");
+    populateExportSpecificUnits("دائرة", "");
   } else {
     wrap.style.display = "none";
     if (startBtn) startBtn.disabled = false;
@@ -5996,8 +5840,8 @@ function onExpBranchScopeChange(scopeVal) {
 
 function filterExportSpecificUnits(query) {
   const scopeVal = document.getElementById("expBranchScope")?.value || "";
-  if (scopeVal !== "specific_admin" && scopeVal !== "specific_dept") return;
-  populateExportSpecificUnits(scopeVal === "specific_admin" ? "إدارة" : "دائرة", query);
+  if (scopeVal !== "specific_dept") return;
+  populateExportSpecificUnits("دائرة", query);
 }
 
 function populateExportSpecificUnits(unitType, query = "") {
@@ -6009,7 +5853,7 @@ function populateExportSpecificUnits(unitType, query = "") {
   const filtered = normQuery ? typeUnits.filter((u) => normalizeArabic(u.name).includes(normQuery) || (u.parentId && normalizeArabic(unitMap.get(u.parentId)?.name || "").includes(normQuery))) : typeUnits;
   if (!filtered.length) {
     selectEl.innerHTML = `<option value="">— لا توجد نتائج —</option>`;
-    if (emptyEl) { emptyEl.style.display = "block"; emptyEl.textContent = `لا توجد وحدات مطابقة.`; }
+    if (emptyEl) { emptyEl.style.display = "block"; emptyEl.textContent = `لا توجد دوائر مطابقة.`; }
     if (startBtn) startBtn.disabled = true;
     return;
   }
@@ -6176,8 +6020,8 @@ function buildBranchExportHtml(snap, scope, showEmployees, exportDate) {
   const sReq = activeStations.reduce((s, c) => s + c.required, 0), sOcc = activeStations.reduce((s, c) => s + c.occupied, 0);
 
   let totalReq = hqReq + cReq + sReq, totalOcc = (snap.employees || []).length;
-  let scopeLabel = "الهيكلية الكاملة للفرع (الإدارة + المراكز + المحطات)";
-  if (scope === "admin") { totalReq = hqReq; totalOcc = hqOcc; scopeLabel = "الهيكلية الإدارية للفرع"; }
+  let scopeLabel = "الهيكلية الكاملة للفرع (الدوائر + المراكز + المحطات)";
+  if (scope === "admin") { totalReq = hqReq; totalOcc = hqOcc; scopeLabel = "الهيكلية التنظيمية للفرع (الدوائر والوحدات)"; }
   else if (scope === "centers") { totalReq = cReq; totalOcc = cOcc; scopeLabel = "القطاعات والمراكز الهاتفية"; }
   else if (scope === "stations") { totalReq = sReq; totalOcc = sOcc; scopeLabel = "المحطات الميكروية والهاتفية"; }
   const totalRate = totalReq > 0 ? Math.round((totalOcc / totalReq) * 100) : 0;
@@ -6185,8 +6029,8 @@ function buildBranchExportHtml(snap, scope, showEmployees, exportDate) {
   let adminSectionHtml = "";
   if (scope === "admin" || scope === "all") {
     adminSectionHtml = `
-      <div class="exp-section-banner"><span>🏛️ الهيكلية الإدارية للفرع (${snap.orgUnits.length} وحدة)</span><span class="exp-pill exp-pill-blue">الإشغال: ${hqOcc} / ${hqReq}</span></div>
-      <div class="exp-root-box" style="text-align:center; margin-bottom:0;"><div style="font-size:11px; color:#1E40AF; font-weight:800;">الوحدة الأم</div><div style="font-size:18px; font-weight:800;">${esc(branchName)}</div></div>
+      <div class="exp-section-banner"><span>🏛️ الهيكلية التنظيمية للفرع (${snap.orgUnits.length} وحدة)</span><span class="exp-pill exp-pill-blue">الإشغال: ${hqOcc} / ${hqReq}</span></div>
+      <div class="exp-root-box" style="text-align:center; margin-bottom:0;"><div style="font-size:11px; color:#1E40AF; font-weight:800;">الهيكلية التنظيمية</div><div style="font-size:18px; font-weight:800;">${esc(branchName)}</div></div>
       <div class="exp-stem-v"></div>
       <div style="display:flex; flex-direction:column; gap:16px;">${topUnits.map((tu) => buildOrgUnitExportHtml(tu, unitMap, showEmployees, 0, new Set())).join("")}</div>
     `;
@@ -6265,7 +6109,7 @@ async function executeStructureExport(mode, targetId = "") {
 
     if (mode === "org") {
       const unit = (snap.orgUnits || []).find((u) => u.id === targetId);
-      if (!unit) throw new Error("الوحدة الإدارية غير موجودة.");
+      if (!unit) throw new Error("الوحدة غير موجودة.");
       fileSubject = unit.name;
       html = buildOrgExportHeaderAndTree(snap, unit, showEmployees, exportDateAr);
     } else if (mode === "center") {
@@ -6273,13 +6117,13 @@ async function executeStructureExport(mode, targetId = "") {
       if (!center) throw new Error("المركز غير موجود.");
       fileSubject = center.name;
       html = buildCenterExportHtml(snap, center, showEmployees, exportDateAr);
-    } else if (branchScope === "specific_admin" || branchScope === "specific_dept") {
+    } else if (branchScope === "specific_dept") {
       const unit = (snap.orgUnits || []).find((u) => u.id === selectedUnitId);
-      if (!unit) throw new Error("يرجى اختيار الوحدة المطلوب تصديرها.");
+      if (!unit) throw new Error("يرجى اختيار الدائرة المطلوب تصديرها.");
       fileSubject = `${unit.unitType}-${unit.name}`;
       html = buildOrgExportHeaderAndTree(snap, unit, showEmployees, exportDateAr);
     } else {
-      const branchName = snap.branches?.[0]?.name || "إدارة-الفرع";
+      const branchName = snap.branches?.[0]?.name || "هيكلية-الفرع";
       fileSubject = `${branchName}-${branchScope}`;
       html = buildBranchExportHtml(snap, branchScope, showEmployees, exportDateAr);
     }
