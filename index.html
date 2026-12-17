@@ -3632,11 +3632,19 @@ function renderOrgDetail(root, snap, orgId) {
     const rowKey = r._rowKey;
     const req = Number(r.requiredCount) || 0, ovr = Number(r.workLocationOverride) || 0, occ = r.occ, vac = req - occ - ovr;
     const st = vac > 0 ? `<span class="badge badge-red">شاغر ${vac}</span>` : vac < 0 ? `<span class="badge badge-purple">فائض ${Math.abs(vac)}</span>` : `<span class="badge badge-green">مكتمل</span>`;
+    const locationSites = Array.from(new Set(
+      (r.emps || [])
+        .map((e) => String(e.locationSite || "").trim())
+        .filter(Boolean)
+    ));
+    const locationDisplay = locationSites.length
+      ? esc(locationSites.join("، "))
+      : (ovr > 0 ? esc(ovr) : "—");
     return `<tr class="slot-clickable" title="اضغط لعرض الموظفين أو إدارة الشاغر" onclick="handleOrgSlotClick('${rowKey}')">
       ${includeUnitCol ? `<td><a style="font-weight:700; color:var(--primary-dark);" onclick="event.stopPropagation(); navigate('org-detail',{id:'${esc(r.unit.id)}'})">${esc(r.unit.name)}</a><br><small style="color:var(--muted);">${esc(r.unit.unitType)}</small></td>` : ""}
       <td><b>${esc(r.jobTitle)}</b>${r.isExtra ? ` <span class="badge badge-purple" style="font-size:10px;">بدون بند ملاك</span>` : ""}</td>
       <td>${r.jobLevel ? esc(r.jobLevel) : "—"}</td>
-      <td>${ovr}</td>
+      <td>${locationDisplay}</td>
       <td>${req}</td>
       <td><b style="color:var(--primary);">${occ}</b></td>
       <td>${st}</td>
@@ -6355,7 +6363,7 @@ async function handleStandaloneEmployeesOrgImportClick() {
   try {
     showHubStatus("جاري قراءة ملف العاملين وبناء هيكلية الدوائر وتوزيع الموظفين...");
     const res = await importEmployeesAndOrgOnly(file, (stepMsg) => showHubStatus(stepMsg));
-    const html = buildEmployeeImportReportHtml(res, "تمت المزامنة الشاملة لهيكلية الدوائر وتوزيع الموظفين بنجاح!");
+    const html = buildEmployeeImportReportHtml(res, "تمت المزامنة الشاملة للهيكلية وتوزيع الموظفين بنجاح!");
     state.orgExpanded = {};
     await renderCurrent();
     showHubStatus(html, false, true);
