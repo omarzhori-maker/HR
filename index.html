@@ -43,6 +43,7 @@
 
     .container { max-width: 1020px; margin: 0 auto; padding: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.04); margin-bottom: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
@@ -67,6 +68,7 @@
     .badge-red { background: #FEE2E2; color: #991B1B; }
     .badge-purple { background: #F3E8FF; color: #6B21A8; }
     .badge-blue { background: #DBEAFE; color: #1E40AF; }
+    .badge-teal { background: #CCFBF1; color: #115E59; }
     .badge-light { background: #F1F5F9; color: #475569; }
     .progress-wrap { width: 100%; height: 9px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-top: 6px; }
     .progress-bar { height: 100%; transition: width .3s; }
@@ -88,6 +90,12 @@
     .slot-clickable { cursor: pointer; transition: background .15s, border-color .15s; }
     .slot-clickable:hover { background: #EFF6FF !important; }
     tr.slot-clickable:hover td { background: #EFF6FF; }
+
+    .quick-edit-box { display: inline-flex; align-items: center; gap: 3px; background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 2px; }
+    .quick-step-btn { border: none; background: #E2E8F0; color: var(--text); width: 24px; height: 24px; border-radius: 7px; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    .quick-step-btn:hover { background: var(--primary); color: #fff; }
+    .quick-lines-input { width: 64px; border: 1px solid transparent; background: #fff; border-radius: 7px; padding: 2px 4px; text-align: center; font-size: 12px; font-weight: 800; outline: none; }
+    .quick-lines-input:focus { border-color: var(--primary); }
 
     #leafletMap { width: 100%; height: 55vh; min-height: 330px; border-radius: 16px; z-index: 10; border: 1px solid var(--border); }
     .map-card-fs { position: fixed !important; inset: 0 !important; z-index: 950 !important; border-radius: 0 !important; margin: 0 !important; display: flex; flex-direction: column; padding: 10px !important; background: #fff; }
@@ -421,6 +429,177 @@ const REFERENCE_GUARDS_DATA = [
   { rawName:"مركز مهين", cap:2272, sug:2, occ50:0, occCo:0, extra:0 }
 ];
 
+// [parentCenterName, unitName, unitType, inService, totalCapacity, linesCount]
+const REFERENCE_STATION_UNITS_RAW = [
+  ["مركز اكراد داسنية","مركز اكراد داسنية","SDRE","IN",1552,100],
+  ["مركز اكراد داسنية","مركز اكراد داسنية","IMS","IN",768,314],
+  ["مركز اكراد داسنية","الغور الغربية","ONUOT-S","IN",896,13],
+  ["مركز اكراد داسنية","الحشمة","ONUOT-S","IN",464,76],
+  ["مركز اكراد داسنية","جبورين","ONUOT-S","IN",896,99],
+  ["مركز اكراد داسنية","تليل","ONUOT-S","IN",255,66],
+  ["مركز الحميمة","مركز الحميمة","ONUIN-S","IN",736,447],
+  ["مركز البريج","مركز البريج","SDRE","IN",1008,539],
+  ["مركز البويضة الغربية","مركز البويضة الغربية","SDRE","IN",2032,805],
+  ["مركز البويضة الغربية","مركز البويضة الغربية","IMS","IN",768,641],
+  ["مركز البويضة الغربية","زيتا (اكوم )","ONUOT-H","IN",1120,0],
+  ["مركز البياضة","مركز البياضة","RDLU","IN",4160,2520],
+  ["مركز البياضة","مركز البياضة","IMS","IN",768,370],
+  ["مركز البياضة","حازمية السعن","ONUOT-S","IN",896,94],
+  ["مركز الحواش","مركز الحواش","RDLU","IN",8403,4553],
+  ["مركز الحواش","المزينة1","ONUOT-H","IN",1000,822],
+  ["مركز الحواش","المزينة2","ONUOT-H","IN",1120,494],
+  ["مركز الحواش","عين الغارة","ONUOT-H","IN",960,350],
+  ["مركز الدرداء","مركز الدرداء","SDRE","IN",1264,959],
+  ["مركز الدمينة الشرقية","مركز الدمينة الشرقية","IMS","IN",2816,1053],
+  ["مركز القصير","مركز القصير","ONUIN-H","IN",3200,1895],
+  ["مركز الرستن","مركز الرستن","SDRE","IN",3135,2804],
+  ["مركز الرقامة","مركز الرقامة","SDRE","IN",3008,2232],
+  ["مركز الرقامة","الحازمية","PMP","IN",120,5],
+  ["مركز الرقامة","المظهرية1","ONUIN-S","IN",928,431],
+  ["مركز الرقامة","المظهرية 2","ONUIN-S","IN",512,109],
+  ["مركز الرقامة","المضابع","ONUOUT-H","IN",576,159],
+  ["مركز الريان","مركز الريان","RDLU","IN",3181,1898],
+  ["مركز الريان","الجديدة","ONUOT-S","IN",800,120],
+  ["مركز الزهراء","مركز الزهراء","AXE10","IN",38384,32652],
+  ["مركز الزهراء","فيروزة1","ONUOT-H","IN",736,502],
+  ["مركز الزهراء","فيروزة2","ONUOT-H","IN",736,418],
+  ["مركز الزهراء","فيروزة3","ONUOT-H","IN",800,430],
+  ["مركز الزهراء","فيروزة4","ONUOT-H","IN",960,433],
+  ["مركز الزهراء","فيروزة5","ONUOT-H","IN",992,371],
+  ["مركز الزهراء","فيروزة6","ONUOT-H","IN",1024,698],
+  ["مركز الغسانية","مركز الغسانية","IMS","IN",2816,1746],
+  ["مركز القبو","مركز القبو","SDRE","IN",2799,1115],
+  ["مركز القبو","مركز القبو","IMS","IN",3584,1401],
+  ["مركز القبو","الشرقلية","ONUOT-S","IN",896,297],
+  ["مركز القبو","القناقية","ONUOT-S","IN",896,87],
+  ["مركز القبو","الشنية","ONUOT-S","IN",896,7],
+  ["مركز القرنية","مركز القرنية","SDRE","IN",1536,418],
+  ["مركز القرنية","مركز القرنية","IMS","IN",768,511],
+  ["مركز القرنية","قادش","ONUOT-H","IN",416,115],
+  ["مركز القوتلي","مركز القوتلي","EWSD","IN",30278,13181],
+  ["مركز القوتلي","مركز القوتلي","AXE10","IN",26999,12099],
+  ["مركز القوتلي","المختارية","ONUOT-S","IN",798,21],
+  ["مركز القوتلي","كفر عبدة","ONUIN-S","IN",528,9],
+  ["مركز القوتلي","الـتيفور","ONUIN-S","IN",512,179],
+  ["مركز المحطة","مركز المحطة","EWSD","IN",50890,35250],
+  ["مركز المحطة","خربة غازي","ONUOT-H","IN",921,175],
+  ["مركز المحطة","زوربقرايا","ONUOT-H","IN",344,0],
+  ["مركز المحطة","السكن الشبابي1","ONUOT-H","IN",1120,499],
+  ["مركز المحطة","السكن الشبابي2","ONUOT-H","IN",1024,480],
+  ["مركز المحطة","ضاحية أميسا","ONU","IN",960,98],
+  ["مركز المحطة","كفر عايا","ONUOT-H","IN",992,137],
+  ["مركز المحطة","ضاحية قطينة","ONUIN-S","IN",336,7],
+  ["مركز القريتين","مركز القريتين","ONUIN-S","IN",1536,973],
+  ["مركز المخرم","مركز المخرم","EWSD","IN",4740,3127],
+  ["مركز المخرم","الجنينات","PMP","IN",240,3],
+  ["مركز المخرم","السنكري","PMP","IN",711,169],
+  ["مركز المخرم","أم السرج الشمالي","PMP","IN",480,8],
+  ["مركز المخرم","أم العمد","PMP","IN",720,501],
+  ["مركز المخرم","أم جباب","PMP","IN",240,6],
+  ["مركز المخرم","بويضة سلمية","PMP","IN",240,9],
+  ["مركز المخرم","تل أغر","PMP","IN",240,4],
+  ["مركز المشرفة","مركز المشرفة","ONUIN-S","IN",884,444],
+  ["مركز المشرفة","الجابرية","ONUOT-S","IN",768,196],
+  ["مركز المشرفة","المشرفة","IMS","IN",4602,3539],
+  ["مركز المشرفة","بادو","ONUOT-S","IN",512,88],
+  ["مركز المقعبرات","مركز المقعبرات","RDLU","IN",2952,1675],
+  ["مركز الناصرة","مركز الناصرة","EWSD","IN",9349,6183],
+  ["مركز الناصرة","عين العجوز","ONUOT-H","IN",864,252],
+  ["مركز الناصرة","تنورين","ONUOT-H","IN",928,781],
+  ["مركز الناصرة","قرب علي","ONUOT-H","IN",928,412],
+  ["مركز الحصن","مركز الحصن","ONUIN-H","IN",1488,999],
+  ["مركز حمص الجديدة","مركز حمص الجديدة","EWSD","IN",17732,7573],
+  ["مركز ام حارتين","مركز ام حارتين","SDRE","IN",2064,910],
+  ["مركز ام حارتين","مركز ام حارتين","IMS","IN",1792,738],
+  ["مركز ابو حكفة","مركز ابو حكفة","SDRE","IN",1600,714],
+  ["مركز ابو حكفة","تل عداي","PMP","IN",1080,80],
+  ["مركز تارين","مركز تارين","SDRE","IN",2064,1624],
+  ["مركز تدمر","مركز تدمر","ONUIN-H","IN",1024,462],
+  ["مركز تلحوش","مركز تلحوش","RDLU","IN",3116,2110],
+  ["مركز تلذهب","مركز تلذهب","SDRE","IN",3392,995],
+  ["مركز تل شنان","مركز تل شنان","SDRE","IN",2064,145],
+  ["مركز تل شنان","الهزة","ONUIN-S","IN",800,255],
+  ["مركز تل شنان","فطيم العرنوق","ONUOT-S","IN",608,135],
+  ["مركز تلبيسة","مركز تلبيسة","SDRE","IN",2241,1488],
+  ["مركز تلبيسة","تير معله2","ONUIN-S","IN",512,183],
+  ["مركز تلبيسة","الغنطو2","ONUIN-S","IN",512,2],
+  ["مركز تلبيسة","ديرفول","ONUIN-S","IN",768,182],
+  ["مركز عز الدين","مركز عز الدين","ONUIN-S","IN",318,59],
+  ["مركز تلدو","مركز تلدو","RDLU","IN",863,688],
+  ["مركز تلكلخ","مركز تلكلخ","EWSD","IN",12840,8269],
+  ["مركز تلكلخ","البرج المكسور","ONUOT-H","IN",719,536],
+  ["مركز تلكلخ","الشبرونية","ONUOT-H","IN",600,477],
+  ["مركز تلكلخ","العكاري","ONUOT-H","IN",696,153],
+  ["مركز تلكلخ","المشيرفة","ONUOT-H","IN",484,437],
+  ["مركز تلكلخ","سطح العفريت","ONUOT-H","IN",368,17],
+  ["مركز جب الجراح","مركز جب الجراح","RDLU","IN",1442,802],
+  ["مركز حاصور","مركز حاصور","RDLU","IN",3352,1269],
+  ["مركز حبنمرة","مركز حبنمرة","RDLU","IN",2960,1714],
+  ["مركز حديدة","مركز حديدة","RDLU","IN",4569,3009],
+  ["مركز حديدة","خنساء1","ONUOT-H","IN",928,69],
+  ["مركز حديدة","خنساء2","ONUOT-H","IN",448,2],
+  ["مركز وادي الذهب","مركز وادي الذهب","AXE10","IN",38662,33889],
+  ["مركز المدينة الصناعية","مركز المدينة الصناعية","AXE10","IN",10624,606],
+  ["مركز المدينة الصناعية","مركز المدينة الصناعية","ONUOT-H","IN",256,89],
+  ["مركز حسياء","مركز حسياء","RDLU","IN",3469,1337],
+  ["مركز حسياء","جندر","ONUOT-H","IN",992,124],
+  ["مركز خربة التين","مركز خربة التين","RDLU","IN",2995,1789],
+  ["مركز خربة التين","محطة التنونة","ONUOT-S","IN",896,3],
+  ["مركز خربة التين","الربوة1","ONUOT-S","IN",896,148],
+  ["مركز خربة التين","الربوة2","ONUOT-S","IN",896,182],
+  ["مركز خربة الحمام","مركز خربة الحمام","RDLU","IN",3408,859],
+  ["مركز دبين","مركز دبين","RDLU","IN",3307,1936],
+  ["مركز رام العنز","مركز رام العنز","RDLU","IN",2309,985],
+  ["مركز رام العنز","غزيلة1","ONUOT-H","IN",896,128],
+  ["مركز رام العنز","ام العظام","ONUOT-H","IN",720,0],
+  ["مركز رباح","مركز رباح","RDLU","IN",1848,1389],
+  ["مركز رباح","اوتان","ONUOT-H","IN",704,185],
+  ["مركز ربلة","مركز ربلة","SDRE","IN",3296,1695],
+  ["مركز سكرة","مركز سكرة","IMS","IN",2816,1187],
+  ["مركز شين","مركز شين","EWSD","IN",7628,6870],
+  ["مركز شين","المحفورة","ONUOT-H","IN",960,107],
+  ["مركز شين","جرنايا","ONUOT-H","IN",832,31],
+  ["مركز صدد","مركز صدد","SDRE","IN",3072,2433],
+  ["مركز صدد","الحفر","ONUOT-s-in","IN",705,405],
+  ["مركز صدد","بيضة شرقية1","PMP","IN",120,7],
+  ["مركز الصويري","مركز الصويري","SDRE","IN",2768,1815],
+  ["مركز ضاحية المجد","مركز ضاحية المجد","SDRE","IN",2819,426],
+  ["مركز ضاحية المجد","مجمعة وادي الحنه","ONU","IN",576,23],
+  ["مركز عيصون","مركز عيصون","SDRE","IN",2064,789],
+  ["مركز عيصون","الحايك","ONUOT-S","IN",896,92],
+  ["مركز عين النسر","مركز عين النسر","SDRE","IN",1504,230],
+  ["مركز عين النسر","مركز عين النسر","IMS","IN",768,625],
+  ["مركز عين النسر","الوريدة","PMP","IN",240,25],
+  ["مركز فاحل","مركز فاحل","RDLU","IN",2741,2231],
+  ["مركز الفرقلس","مركز الفرقلس","RDLU","IN",2692,1078],
+  ["مركز الفرقلس","الصابونية","PMP","IN",450,3],
+  ["مركز الفرقلس","الملاحة","PMP","IN",120,1],
+  ["مركز الفرقلس","أم التينة","PMP","IN",30,0],
+  ["مركز الفرقلس","حولايا","PMP","IN",120,0],
+  ["مركز قطينة","مركز قطينة","IMS","IN",4096,2388],
+  ["مركز قطينة","تل الشور","ONUOT-H","IN",800,173],
+  ["مركز كفرام","مركز كفرام","RDLU","IN",1864,519],
+  ["مركز كفرام","مركز كفرام","IMS","IN",1536,998],
+  ["مركز كفرنان","مركز كفرنان","SDRE","IN",1792,645],
+  ["مركز مهين","مركز مهين","","IN",2272,109]
+];
+
+function buildReferenceStationUnits() {
+  return REFERENCE_STATION_UNITS_RAW.map((row, idx) => ({
+    id: `su_${idx + 1}`,
+    parentCenterName: row[0],
+    unitName: row[1],
+    unitType: row[2],
+    inService: row[3] || "IN",
+    totalCapacity: Number(row[4]) || 0,
+    linesCount: Number(row[5]) || 0,
+    latitude: null,
+    longitude: null,
+    hasCoordinates: false,
+    notes: ""
+  }));
+}
+
 const EMP_EXTENDED_KEYS = [
   "hireDate", "workDescription", "notes", "facilityPath", "positionTitle",
   "educationDegree", "specialization", "levelCategory", "jobLevel",
@@ -433,10 +612,10 @@ const EMP_EXTENDED_KEYS = [
 ];
 
 const DB_NAME = "TelecomHR_HybridDB";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORES = [
   "branches", "org_units", "job_positions_malak", "sectors",
-  "centers", "center_malak_quotas", "employees", "transfer_history", "audit_logs"
+  "centers", "center_malak_quotas", "station_units", "employees", "transfer_history", "audit_logs"
 ];
 const FS_MAP = {
   branches: "hr_branches",
@@ -445,6 +624,7 @@ const FS_MAP = {
   sectors: "hr_sectors",
   centers: "hr_centers",
   center_malak_quotas: "hr_center_malak_quotas",
+  station_units: "hr_station_units",
   employees: "hr_employees",
   transfer_history: "hr_transfer_history",
   audit_logs: "hr_audit_logs"
@@ -461,8 +641,9 @@ const localDb = {
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
         STORES.forEach((name) => {
-          if (db.objectStoreNames.contains(name)) db.deleteObjectStore(name);
-          db.createObjectStore(name, { keyPath: "id" });
+          if (!db.objectStoreNames.contains(name)) {
+            db.createObjectStore(name, { keyPath: "id" });
+          }
         });
       };
       req.onsuccess = (e) => { this.db = e.target.result; resolve(this.db); };
@@ -752,9 +933,11 @@ const state = {
   cache: {},
   mapInstance: null,
   mapTileLayer: null,
+  mapMarkersLayer: null,
   mapFullscreen: false,
   userGpsMarker: null,
   pickingCenterId: null,
+  pickingUnitId: null,
   centerTab: "org",
   orgTab: "org",
   orgMalakRows: {},
@@ -777,7 +960,7 @@ const VIEW_LABELS = {
   "organization": "الدوائر والهيكلية",
   "org-detail": "ملف الوحدة التنظيمية 360°",
   "sectors": "القطاعات والمراكز",
-  "stations": "المحطات",
+  "stations": "المحطات والوحدات",
   "center-detail": "ملف المركز / المحطة 360°",
   "map": "الخريطة التفاعلية",
   "employees": "الموظفون",
@@ -829,7 +1012,7 @@ function updateNavUI(entry) {
   const crumbs = [{ label: "الرئيسية", view: "dashboard", params: {} }];
   if (entry.view !== "dashboard") {
     if (entry.view === "center-detail") {
-      if (isDetailStation) crumbs.push({ label: "المحطات", view: "stations", params: {} });
+      if (isDetailStation) crumbs.push({ label: "المحطات والوحدات", view: "stations", params: {} });
       else crumbs.push({ label: "القطاعات والمراكز", view: "sectors", params: {} });
       crumbs.push({ label: detailCenter ? detailCenter.name : (VIEW_LABELS[entry.view] || entry.view), view: entry.view, params: entry.params });
     } else if (entry.view === "org-detail") {
@@ -1090,17 +1273,9 @@ function extractEmployeeFieldsFromRow(r, headersSet, prevEmp = null) {
   const status = statusVal || prevEmp?.status || "على رأس عمله";
 
   return {
-    centralId,
-    fullName,
-    contractType,
-    jobTitle,
-    actualWorkLocation,
-    status,
+    centralId, fullName, contractType, jobTitle, actualWorkLocation, status,
     hireDate: pickField(["تاريخ المباشرة"], cleanExcelDate, prevEmp?.hireDate || ""),
-    workDescription,
-    notes,
-    facilityPath,
-    positionTitle,
+    workDescription, notes, facilityPath, positionTitle,
     educationDegree: pickField(["الشهادة العلمية", "الشهادة"], cleanOrgText, prevEmp?.educationDegree || ""),
     specialization,
     levelCategory: pickField(["السوية"], cleanOrgText, prevEmp?.levelCategory || ""),
@@ -1112,9 +1287,7 @@ function extractEmployeeFieldsFromRow(r, headersSet, prevEmp = null) {
     registrySlot: pickField(["الخانة"], cleanOrgText, prevEmp?.registrySlot || ""),
     selfId: hasCentCol ? pickField(["الرقم الذاتي"], cleanExcelTextId, prevEmp?.selfId || "") : (prevEmp?.selfId || ""),
     birthPlace: pickField(["مكان الولادة"], cleanOrgText, prevEmp?.birthPlace || ""),
-    firstName,
-    lastName,
-    fatherName,
+    firstName, lastName, fatherName,
     motherName: pickField(["اسم الأم", "اسم الام"], cleanOrgText, prevEmp?.motherName || ""),
     nationalId: pickField(["الرقم الوطني"], cleanExcelTextId, prevEmp?.nationalId || ""),
     privateId: pickField(["الرقم الخاص"], cleanExcelTextId, prevEmp?.privateId || ""),
@@ -1129,11 +1302,7 @@ function extractEmployeeFieldsFromRow(r, headersSet, prevEmp = null) {
     fixedSalary: pickField(["الاجر المقطوع", "الأجر المقطوع"], cleanOrgText, prevEmp?.fixedSalary || ""),
     gradeNumber: pickField(["الدرجة كرقم"], cleanOrgText, prevEmp?.gradeNumber || ""),
     maritalStatus: pickField(["الحالة الاجتماعية"], cleanOrgText, prevEmp?.maritalStatus || ""),
-    branchCol,
-    deptCol,
-    subCol,
-    teamCol,
-    rawJobCol
+    branchCol, deptCol, subCol, teamCol, rawJobCol
   };
 }
 
@@ -1162,7 +1331,7 @@ function findMatchingCenterForEmp(rawCenterName, centersList) {
 }
 function parseLocalizedNumber(val) {
   if (val === null || val === undefined || val === "") return NaN;
-  if (typeof val === "number") return val;
+  if (typeof val === "number") return isNaN(val) ? NaN : val;
   const s = String(val).trim().replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]).replace(/٫/g, ".").replace(/,/g, ".");
   if (s === "" || isNaN(Number(s))) return NaN;
   return Number(s);
@@ -1235,6 +1404,23 @@ async function readFileAsWorkbook(file) {
   if (!window.XLSX) throw new Error("يرجى الاتصال بالإنترنت لقراءة ملفات .xlsx أو استخدام CSV.");
   return XLSX.read(buf, { type: "array" });
 }
+function unmergeWorksheetToAoa(ws) {
+  if (!ws) return [];
+  const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+  const merges = ws["!merges"] || [];
+  merges.forEach((m) => {
+    const val = aoa[m.s.r] ? aoa[m.s.r][m.s.c] : "";
+    for (let r = m.s.r; r <= m.e.r; r++) {
+      if (!aoa[r]) aoa[r] = [];
+      for (let c = m.s.c; c <= m.e.c; c++) {
+        if (r !== m.s.r || c !== m.s.c) {
+          aoa[r][c] = val;
+        }
+      }
+    }
+  });
+  return aoa;
+}
 function sheetToAoa(wb, sheetName) {
   if (wb._matrix) return wb._matrix;
   const sName = sheetName && wb.Sheets[sheetName] ? sheetName : wb.SheetNames[0];
@@ -1296,7 +1482,7 @@ function findSheetAndObjects(wb, preferredSheetNames = [], requiredColGroups = [
 }
 
 async function loadSnapshot() {
-  const [branches, orgUnits, hqMalak, sectors, centers, centerQuotas, employees, transfers, audits] = await Promise.all(
+  const [branches, orgUnits, hqMalak, sectors, centers, centerQuotas, rawStationUnits, employees, transfers, audits] = await Promise.all(
     STORES.map((s) => dbApi.getAll(s))
   );
 
@@ -1355,6 +1541,77 @@ async function loadSnapshot() {
 
   const onlyCenters = centerComputed.filter((c) => !c.isStation);
   const stations = centerComputed.filter((c) => c.isStation);
+
+  const stationUnits = (rawStationUnits || []).map((u) => {
+    const cap = Math.max(0, Number(parseLocalizedNumber(u.totalCapacity)) || 0);
+    const lines = Math.max(0, Number(parseLocalizedNumber(u.linesCount)) || 0);
+    const inSvc = String(u.inService || "IN").trim().toUpperCase() === "OUT" ? "OUT" : "IN";
+    const lat = parseLocalizedNumber(u.latitude);
+    const lng = parseLocalizedNumber(u.longitude);
+    const hasCoordinates = !isNaN(lat) && !isNaN(lng) && u.latitude !== null && u.longitude !== null && u.latitude !== "" && u.longitude !== "";
+    const matchedCenter = findMatchingCenterForEmp(u.parentCenterName, centerComputed);
+    const centerId = matchedCenter ? matchedCenter.id : (u.centerId || null);
+    const sector = matchedCenter ? matchedCenter.sector : { id: "sec_0", name: "غير مصنف", sectorNumber: 0, colorCode: "#64748B" };
+    const rate = cap > 0 ? Math.round((lines / cap) * 100) : (lines > 0 ? 100 : 0);
+    return {
+      ...u,
+      parentCenterName: cleanOrgText(u.parentCenterName),
+      unitName: cleanOrgText(u.unitName),
+      unitType: cleanOrgText(u.unitType),
+      inService: inSvc,
+      totalCapacity: cap,
+      linesCount: lines,
+      remaining: cap - lines,
+      rate,
+      latitude: hasCoordinates ? lat : null,
+      longitude: hasCoordinates ? lng : null,
+      hasCoordinates,
+      centerId,
+      matchedCenter,
+      sector,
+      notes: cleanOrgText(u.notes)
+    };
+  });
+
+  const summaryMap = new Map();
+  stationUnits.forEach((u) => {
+    const key = normalizeArabic(u.parentCenterName) || u.parentCenterName;
+    if (!summaryMap.has(key)) {
+      summaryMap.set(key, {
+        key,
+        parentCenterName: u.parentCenterName,
+        centerId: u.centerId,
+        matchedCenter: u.matchedCenter,
+        sector: u.sector,
+        units: [],
+        unitsCount: 0,
+        inCount: 0,
+        outCount: 0,
+        coordsCount: 0,
+        totalCapacity: 0,
+        totalLines: 0
+      });
+    }
+    const grp = summaryMap.get(key);
+    grp.units.push(u);
+    grp.unitsCount += 1;
+    if (u.inService === "IN") grp.inCount += 1;
+    else grp.outCount += 1;
+    if (u.hasCoordinates) grp.coordsCount += 1;
+    grp.totalCapacity += u.totalCapacity;
+    grp.totalLines += u.linesCount;
+    if (!grp.centerId && u.centerId) {
+      grp.centerId = u.centerId;
+      grp.matchedCenter = u.matchedCenter;
+      grp.sector = u.sector;
+    }
+  });
+
+  const stationCentersSummary = Array.from(summaryMap.values()).map((g) => ({
+    ...g,
+    remaining: g.totalCapacity - g.totalLines,
+    rate: g.totalCapacity > 0 ? Math.round((g.totalLines / g.totalCapacity) * 100) : (g.totalLines > 0 ? 100 : 0)
+  }));
 
   const rawUnitMap = new Map(orgUnits.map((u) => [u.id, u]));
   const childrenMap = new Map();
@@ -1426,6 +1683,7 @@ async function loadSnapshot() {
   return {
     branches, orgUnits: unitComputed, hqMalak, sectors,
     centers: centerComputed, onlyCenters, stations,
+    stationUnits, stationCentersSummary,
     centerQuotas, employees, transfers, audits
   };
 }
@@ -1435,6 +1693,26 @@ function getOccBadge(rate, vacant) {
   if (rate >= 80) return { text: `جيد (${rate}%)`, cls: "badge-green", color: "#198754" };
   if (rate >= 50) return { text: `متوسط (${rate}%)`, cls: "badge-amber", color: "#FD7E14" };
   return { text: `عجز (${rate}%)`, cls: "badge-red", color: "#DC3545" };
+}
+
+function getUnitTypeBadgeClass(unitType) {
+  const t = String(unitType || "").toUpperCase();
+  if (t.includes("EWSD") || t.includes("AXE")) return "badge-blue";
+  if (t.includes("SDRE") || t.includes("IMS")) return "badge-teal";
+  if (t.includes("RDLU")) return "badge-purple";
+  if (t.includes("ONU")) return "badge-green";
+  if (t.includes("PMP")) return "badge-amber";
+  return "badge-light";
+}
+
+function getUnitTypeColorHex(unitType) {
+  const t = String(unitType || "").toUpperCase();
+  if (t.includes("EWSD") || t.includes("AXE")) return "#0B5ED7";
+  if (t.includes("SDRE") || t.includes("IMS")) return "#0D9488";
+  if (t.includes("RDLU")) return "#6F42C1";
+  if (t.includes("ONU")) return "#198754";
+  if (t.includes("PMP")) return "#FD7E14";
+  return "#64748B";
 }
 
 async function logAudit(entityType, entityId, action, oldValue, newValue) {
@@ -1449,6 +1727,226 @@ async function logAudit(entityType, entityId, action, oldValue, newValue) {
   });
 }
 
+async function importSubscribersExcel(file, progressCb) {
+  if (!file) throw new Error("يرجى اختيار ملف إحصائية المشتركين (.xlsx أو .csv) أولاً.");
+  if (progressCb) progressCb("جاري قراءة وفك دمج الخلايا من ملف الإحصائية...");
+  const wb = await readFileAsWorkbook(file);
+
+  let aoa = null;
+  if (wb._matrix) {
+    aoa = wb._matrix;
+  } else {
+    const preferred = ["احصائية عدد المشتركين في المراك", ...wb.SheetNames];
+    for (const sName of preferred) {
+      if (!wb.Sheets[sName]) continue;
+      const testAoa = unmergeWorksheetToAoa(wb.Sheets[sName]);
+      const hIdx = testAoa.findIndex((r) =>
+        r.some((c) => normalizeArabic(c).includes("اسم المركز او الوحده")) ||
+        (r.some((c) => normalizeArabic(c).includes("السعه الكليه")) && r.some((c) => normalizeArabic(c).includes("عدد الخطوط")))
+      );
+      if (hIdx !== -1) { aoa = testAoa; break; }
+    }
+    if (!aoa) aoa = unmergeWorksheetToAoa(wb.Sheets[wb.SheetNames[0]]);
+  }
+
+  let headerIdx = aoa.findIndex((r) =>
+    r.some((c) => normalizeArabic(c).includes("اسم المركز او الوحده")) ||
+    (r.some((c) => normalizeArabic(c).includes("السعه الكليه")) && r.some((c) => normalizeArabic(c).includes("عدد الخطوط")))
+  );
+  if (headerIdx === -1) headerIdx = 0;
+
+  const headers = (aoa[headerIdx] || []).map((h) => normalizeArabic(h));
+  const findCol = (aliases, fallback) => {
+    const idx = headers.findIndex((h) => aliases.some((a) => h === normalizeArabic(a) || h.includes(normalizeArabic(a))));
+    return idx !== -1 ? idx : fallback;
+  };
+
+  const colParent = findCol(["اسم المركز"], 0);
+  const colUnit = findCol(["اسم المركز او الوحده", "اسم الوحده"], 1);
+  const colType = findCol(["النوع"], 2);
+  const colSvc = findCol(["بالخدمه", "الحاله"], 3);
+  const colCap = findCol(["السعه الكليه"], 6);
+  const colLines = findCol(["عدد الخطوط"], 7);
+  const colLat = headers.findIndex((h) => h.includes("خط العرض") || h === "latitude");
+  const colLng = headers.findIndex((h) => h.includes("خط الطول") || h === "longitude");
+  const colNotes = headers.findIndex((h) => h.includes("ملاحظات"));
+
+  const [existingUnits, existingCenters] = await Promise.all([
+    dbApi.getAll("station_units"),
+    dbApi.getAll("centers")
+  ]);
+
+  const existingExactMap = new Map();
+  const existingLooseMap = new Map();
+  existingUnits.forEach((u) => {
+    const exactKey = `${normalizeArabic(u.parentCenterName)}::${normalizeArabic(u.unitName)}::${normalizeArabic(u.unitType)}`;
+    const looseKey = `${normalizeArabic(u.parentCenterName)}::${normalizeArabic(u.unitName)}`;
+    existingExactMap.set(exactKey, u);
+    if (!existingLooseMap.has(looseKey)) existingLooseMap.set(looseKey, u);
+  });
+
+  const parsedUnits = [];
+  let lastParentName = "";
+  let seq = 1;
+
+  for (let i = headerIdx + 1; i < aoa.length; i++) {
+    const r = aoa[i];
+    if (!r || !r.length) continue;
+
+    let parentCenterName = cleanOrgText(r[colParent] ?? "");
+    const unitName = cleanOrgText(r[colUnit] ?? "");
+    const unitType = cleanOrgText(r[colType] ?? "");
+    const rawSvc = cleanOrgText(r[colSvc] ?? "").toUpperCase();
+    const rawCap = parseLocalizedNumber(r[colCap]);
+    const rawLines = parseLocalizedNumber(r[colLines]);
+
+    if (!unitName || normalizeArabic(unitName) === "الاجمالي" || normalizeArabic(unitName) === "اجمالي") continue;
+    if (!parentCenterName) parentCenterName = lastParentName;
+    if (!parentCenterName) continue;
+    lastParentName = parentCenterName;
+
+    const exactKey = `${normalizeArabic(parentCenterName)}::${normalizeArabic(unitName)}::${normalizeArabic(unitType)}`;
+    const looseKey = `${normalizeArabic(parentCenterName)}::${normalizeArabic(unitName)}`;
+    const prev = existingExactMap.get(exactKey) || existingLooseMap.get(looseKey) || null;
+
+    let lat = prev?.latitude ?? null;
+    let lng = prev?.longitude ?? null;
+    if (colLat !== -1 && colLng !== -1) {
+      const pLat = parseLocalizedNumber(r[colLat]);
+      const pLng = parseLocalizedNumber(r[colLng]);
+      if (!isNaN(pLat) && !isNaN(pLng) && String(r[colLat]).trim() !== "" && String(r[colLng]).trim() !== "") {
+        lat = pLat; lng = pLng;
+      }
+    }
+    const hasCoordinates = lat !== null && lng !== null && !isNaN(Number(lat)) && !isNaN(Number(lng));
+    const notes = colNotes !== -1 && cleanOrgText(r[colNotes]) ? cleanOrgText(r[colNotes]) : (prev?.notes || "");
+
+    const matchedCenter = findMatchingCenterForEmp(parentCenterName, existingCenters);
+
+    parsedUnits.push({
+      id: prev?.id || `su_${seq}`,
+      parentCenterName,
+      centerId: matchedCenter ? matchedCenter.id : (prev?.centerId || null),
+      unitName,
+      unitType,
+      inService: rawSvc === "OUT" ? "OUT" : "IN",
+      totalCapacity: !isNaN(rawCap) ? Math.max(0, rawCap) : 0,
+      linesCount: !isNaN(rawLines) ? Math.max(0, rawLines) : 0,
+      latitude: hasCoordinates ? Number(lat) : null,
+      longitude: hasCoordinates ? Number(lng) : null,
+      hasCoordinates,
+      notes
+    });
+    seq++;
+  }
+
+  if (!parsedUnits.length) {
+    throw new Error("لم يتم العثور على وحدات صالحة في الملف (تأكد من أعمدة: اسم المركز، اسم المركز او الوحده، السعة الكلية، عدد الخطوط).");
+  }
+
+  localStorage.removeItem("hr_db_cleared");
+  if (progressCb) progressCb(`جاري حفظ ومزامنة ${parsedUnits.length} وحدة/محطة...`);
+  await dbApi.batchSyncStore("station_units", parsedUnits);
+  await logAudit("StationUnits", "EXCEL_IMPORT", "IMPORT", null, { count: parsedUnits.length });
+
+  return {
+    count: parsedUnits.length,
+    totalCapacity: parsedUnits.reduce((s, u) => s + u.totalCapacity, 0),
+    totalLines: parsedUnits.reduce((s, u) => s + u.linesCount, 0),
+    preservedCoords: parsedUnits.filter((u) => u.hasCoordinates).length
+  };
+}
+
+async function exportSubscribersExcel() {
+  if (!window.XLSX) return alert("يرجى الاتصال بالإنترنت لتصدير Excel.");
+  const snap = await loadSnapshot();
+  const units = snap.stationUnits || [];
+  if (!units.length) return alert("لا توجد بيانات وحدات للتصدير.");
+
+  const summaryGroups = [...(snap.stationCentersSummary || [])];
+  const aoa1 = [
+    ["اسم المركز", "اسم المركز او الوحدة", "النوع", "بالخدمة", "اجمالي سعة المركز", "اجمالي عدد الخطوط في المركز", "السعة الكلية", "عدد الخطوط", "خط العرض", "خط الطول", "ملاحظات"]
+  ];
+  const merges = [];
+  let rowIdx = 1;
+  let grandCap = 0;
+  let grandLines = 0;
+
+  summaryGroups.forEach((grp) => {
+    const startRow = rowIdx;
+    grp.units.forEach((u, idx) => {
+      grandCap += u.totalCapacity;
+      grandLines += u.linesCount;
+      aoa1.push([
+        idx === 0 ? grp.parentCenterName : "",
+        u.unitName,
+        u.unitType,
+        u.inService,
+        idx === 0 ? grp.totalCapacity : "",
+        idx === 0 ? grp.totalLines : "",
+        u.totalCapacity,
+        u.linesCount,
+        u.hasCoordinates ? u.latitude : "",
+        u.hasCoordinates ? u.longitude : "",
+        u.notes || ""
+      ]);
+      rowIdx++;
+    });
+    const endRow = rowIdx - 1;
+    if (endRow > startRow) {
+      merges.push({ s: { r: startRow, c: 0 }, e: { r: endRow, c: 0 } });
+      merges.push({ s: { r: startRow, c: 4 }, e: { r: endRow, c: 4 } });
+      merges.push({ s: { r: startRow, c: 5 }, e: { r: endRow, c: 5 } });
+    }
+  });
+  aoa1.push(["", "", "", "", grandCap, grandLines, grandCap, grandLines, "", "", ""]);
+
+  const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+  ws1["!merges"] = merges;
+
+  const sortedSummary = [...summaryGroups].sort((a, b) => a.totalCapacity - b.totalCapacity);
+  const centerEmpCount = (snap.employees || []).filter((e) => e.assignmentScope === "مركز").length;
+  const avgLinesPerWorker = centerEmpCount > 0 ? Math.round((grandLines / centerEmpCount) * 100) / 100 : 0;
+
+  const aoa2 = [
+    ["اسم المركز", "اجمالي سعة المركز", "اجمالي عدد الخطوط في المركز", "السعة المتبقية", "نسبة الإشغال %"]
+  ];
+  sortedSummary.forEach((g) => {
+    aoa2.push([g.parentCenterName, g.totalCapacity, g.totalLines, g.remaining, g.rate]);
+  });
+  aoa2.push(["الإجمالي", grandCap, grandLines, grandCap - grandLines, grandCap > 0 ? Math.round((grandLines / grandCap) * 100) : 0]);
+  aoa2.push([]);
+  aoa2.push([avgLinesPerWorker, "متوسط المشتركين لكل عامل"]);
+  aoa2.push(["عدد العاملين في المراكز", centerEmpCount]);
+
+  const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws1, "احصائية عدد المشتركين في المراك");
+  XLSX.utils.book_append_sheet(wb, ws2, "احصائلة العدد الاجمالي للمشتركي");
+  const dateStr = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `احصائية-المشتركين-والسعات-${dateStr}.xlsx`);
+}
+
+async function seedReferenceStationUnits(syncCloud = true) {
+  const refUnits = buildReferenceStationUnits();
+  const existingCenters = await dbApi.getAll("centers");
+  const linked = refUnits.map((u) => {
+    const mc = findMatchingCenterForEmp(u.parentCenterName, existingCenters);
+    return { ...u, centerId: mc ? mc.id : null };
+  });
+  localStorage.removeItem("hr_db_cleared");
+  if (syncCloud) {
+    await dbApi.batchSyncStore("station_units", linked);
+    await logAudit("StationUnits", "SEED_REFERENCE", "IMPORT", null, { count: linked.length });
+  } else {
+    await localDb.replaceStore("station_units", linked);
+  }
+  return linked.length;
+}
+
+// ==========================================
+// GUARD & ORG IMPORT LOGIC (PRESERVED)
+// ==========================================
 function parseGuardsWorkbookToRows(wb) {
   if (!wb) return [];
   let sheetAoa = null;
@@ -1789,8 +2287,8 @@ function buildEmployeeStoreRecord(base, prevEmp = null) {
 }
 
 async function syncBundleEverywhere(bundle, progressCb) {
-  const branches = bundle.branches.map((b) => ({ id: `br_${b.code}`, code: b.code, name: b.name }));
-  const sectors = bundle.sectors.map((s) => ({
+  const branches = (bundle.branches || []).map((b) => ({ id: `br_${b.code}`, code: b.code, name: b.name }));
+  const sectors = (bundle.sectors || []).map((s) => ({
     id: `sec_${s.sectorNumber}`, sectorNumber: Number(s.sectorNumber), name: s.name, colorCode: s.colorCode || "#0B5ED7"
   }));
 
@@ -1800,7 +2298,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
   const orgNameParentToId = new Map();
   const orgNameToIds = new Map();
 
-  const rawUnits = bundle.orgUnits.map((u) => {
+  const rawUnits = (bundle.orgUnits || []).map((u) => {
     let id = u.id && !usedOrgIds.has(String(u.id)) ? String(u.id) : `org_${orgIdx++}`;
     while (usedOrgIds.has(id)) id = `org_${orgIdx++}`;
     usedOrgIds.add(id);
@@ -1877,7 +2375,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
 
   let jpmIdx = 1;
   const jobPositionsMalak = [];
-  bundle.jobPositionsMalak.forEach((m) => {
+  (bundle.jobPositionsMalak || []).forEach((m) => {
     const orgUnitId = resolveOrgTargetId(m.orgUnitId, m.orgUnitKey, m.orgUnitName, m.orgUnitParentName || "");
     if (orgUnitId) {
       jobPositionsMalak.push({
@@ -1891,7 +2389,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
 
   let ctrIdx = 1;
   const centerKeyToId = new Map();
-  const rawCenters = bundle.centers.map((c) => {
+  const rawCenters = (bundle.centers || []).map((c) => {
     const id = `ctr_${ctrIdx++}`;
     const cleanCName = sanitizeFacilityDisplayName(c.name);
     const key = `${c.centerType === "محطة" ? "ST" : "CT"}::${normalizeCenterFuzzyKey(cleanCName)}`;
@@ -1928,7 +2426,7 @@ async function syncBundleEverywhere(bundle, progressCb) {
 
   let cmqIdx = 1;
   const centerMalakQuotas = [];
-  bundle.centerMalakQuotas.forEach((q) => {
+  (bundle.centerMalakQuotas || []).forEach((q) => {
     const centerId = centerKeyToId.get(normalizeCenterFuzzyKey(q.centerName));
     if (centerId) {
       centerMalakQuotas.push({
@@ -1937,8 +2435,29 @@ async function syncBundleEverywhere(bundle, progressCb) {
     }
   });
 
+  const stationUnits = (bundle.stationUnits || []).map((u, idx) => {
+    const lat = parseLocalizedNumber(u.latitude);
+    const lng = parseLocalizedNumber(u.longitude);
+    const hasCoords = !isNaN(lat) && !isNaN(lng) && u.latitude !== null && u.longitude !== null && u.latitude !== "" && u.longitude !== "";
+    const cId = u.parentCenterName ? (centerKeyToId.get(normalizeCenterFuzzyKey(u.parentCenterName)) || null) : null;
+    return {
+      id: u.id ? String(u.id) : `su_${idx + 1}`,
+      parentCenterName: cleanOrgText(u.parentCenterName),
+      centerId: cId,
+      unitName: cleanOrgText(u.unitName),
+      unitType: cleanOrgText(u.unitType),
+      inService: String(u.inService || "IN").toUpperCase() === "OUT" ? "OUT" : "IN",
+      totalCapacity: Number(parseLocalizedNumber(u.totalCapacity)) || 0,
+      linesCount: Number(parseLocalizedNumber(u.linesCount)) || 0,
+      latitude: hasCoords ? lat : null,
+      longitude: hasCoords ? lng : null,
+      hasCoordinates: hasCoords,
+      notes: cleanOrgText(u.notes)
+    };
+  });
+
   const empMap = new Map();
-  bundle.employees.forEach((e) => {
+  (bundle.employees || []).forEach((e) => {
     const centerId = e.centerName && !isAdminCenterUnitName(e.centerName)
       ? (centerKeyToId.get(`CT::${normalizeCenterFuzzyKey(e.centerName)}`) || centerKeyToId.get(normalizeCenterFuzzyKey(e.centerName)) || null)
       : null;
@@ -1963,12 +2482,16 @@ async function syncBundleEverywhere(bundle, progressCb) {
     ["job_positions_malak", jobPositionsMalak], ["centers", centers],
     ["center_malak_quotas", centerMalakQuotas], ["employees", employees]
   ];
+  if (bundle.stationUnits && bundle.stationUnits.length) {
+    steps.push(["station_units", stationUnits]);
+  }
   for (let s = 0; s < steps.length; s++) {
     const [storeName, arr] = steps[s];
     if (progressCb) progressCb(`جاري مزامنة (${storeName}): ${arr.length} سجل...`);
     await dbApi.batchSyncStore(storeName, arr);
   }
-  await logAudit("MasterData", "ALL", "IMPORT", null, { centers: centers.length, employees: employees.length });
+  localStorage.removeItem("hr_db_cleared");
+  await logAudit("MasterData", "ALL", "IMPORT", null, { centers: centers.length, employees: employees.length, stationUnits: stationUnits.length });
 }
 
 function createOrgUnitRegistry(initialUnits = []) {
@@ -2455,16 +2978,13 @@ async function importEmployeesUpsertOnly(file, progressCb) {
 
   return {
     mode: "upsert",
-    addedCount,
-    updatedCount,
+    addedCount, updatedCount,
     totalEmployees: finalEmployees.length,
     processedInFile: addedCount + updatedCount,
     orgUnits: existingOrgUnits.length + newUnitsToPersist.length,
     newOrgUnitsCount: newUnitsToPersist.length,
-    hqEmployees: hqCount,
-    centerEmployees: centerCount,
-    unmatchedCenterCount,
-    unmatchedCentersList
+    hqEmployees: hqCount, centerEmployees: centerCount,
+    unmatchedCenterCount, unmatchedCentersList
   };
 }
 
@@ -2732,15 +3252,11 @@ async function importEmployeesAndOrgOnly(file, progressCb) {
 
   return {
     mode: "sync",
-    addedCount,
-    updatedCount,
+    addedCount, updatedCount,
     orgUnits: cleanOrgUnits.length,
     totalEmployees: finalEmployees.length,
-    hqEmployees: hqCount,
-    centerEmployees: centerCount,
-    unmatchedCenterCount,
-    unmatchedCentersList,
-    remappedMalakCount
+    hqEmployees: hqCount, centerEmployees: centerCount,
+    unmatchedCenterCount, unmatchedCentersList, remappedMalakCount
   };
 }
 
@@ -2764,11 +3280,17 @@ async function renderView(entry) {
   state.cache = snap;
   updateNavUI(entry);
 
-  if (state.mapInstance) { state.mapInstance.remove(); state.mapInstance = null; state.mapTileLayer = null; state.userGpsMarker = null; }
+  if (state.mapInstance) {
+    state.mapInstance.remove();
+    state.mapInstance = null;
+    state.mapTileLayer = null;
+    state.mapMarkersLayer = null;
+    state.userGpsMarker = null;
+  }
   const titles = {
     "dashboard":"لوحة الإحصائيات العامة", "organization":"الهيكلية التنظيمية والدوائر",
     "org-detail":"ملف الوحدة التنظيمية 360°",
-    "sectors":"القطاعات والمراكز والدمج", "stations":"إدارة المحطات الميكروية والهاتفية",
+    "sectors":"القطاعات والمراكز والدمج", "stations":"المحطات ووحدات المشتركين والسعات",
     "center-detail":"ملف المركز / المحطة 360°",
     "map":"الخريطة التفاعلية والإحداثيات", "employees":"إدارة الموظفين",
     "reports":"التقارير والتدقيق",
@@ -2822,7 +3344,7 @@ function renderDashboard(root, snap) {
       <button class="btn btn-primary" onclick="openCloudAuthModal()">تسجيل الدخول</button>
     </div>` : "";
 
-  if (!snap.centers.length && !snap.employees.length) {
+  if (!snap.centers.length && !snap.employees.length && !snap.stationUnits.length) {
     root.innerHTML = `
       ${authBanner}
       <div class="card" style="text-align:center; padding:30px 16px;">
@@ -2849,6 +3371,9 @@ function renderDashboard(root, snap) {
   const hqOcc = snap.employees.filter((e) => e.assignmentScope === "إدارة الفرع").length;
   const tReq = cReq + sReq + hqReq, tOcc = snap.employees.length;
 
+  const suTotalCap = (snap.stationUnits || []).reduce((s, u) => s + u.totalCapacity, 0);
+  const suTotalLines = (snap.stationUnits || []).reduce((s, u) => s + u.linesCount, 0);
+
   const sectorStats = snap.sectors.map((s) => {
     const sc = activeCenters.filter((c) => c.sectorId === s.id);
     const req = sc.reduce((a, b) => a + b.required, 0), occ = sc.reduce((a, b) => a + b.occupied, 0);
@@ -2871,15 +3396,15 @@ function renderDashboard(root, snap) {
   root.innerHTML = `
     ${authBanner}
     <div class="search-box">
-      <input id="globalSearchInput" class="input" placeholder="🔍 بحث شامل: مركز، محطة، موظف (الاسم/المركزي/الوطني/الموبايل/الاختصاص)..." oninput="runGlobalSearch(this.value)" />
+      <input id="globalSearchInput" class="input" placeholder="🔍 بحث شامل: مركز، وحدة شبكة، محطة، موظف (الاسم/المركزي/الوطني/الموبايل)..." oninput="runGlobalSearch(this.value)" />
       <div id="globalSearchResults" class="search-dropdown" style="display:none;"></div>
     </div>
 
     <div class="grid-4">
       ${kpiHtml("إجمالي الملاك الكلي", tOcc, tReq, "#0B5ED7")}
       ${kpiHtml("الدوائر ومقر الفرع", hqOcc, hqReq, "#0F4C81", "navigate('organization')")}
-      ${kpiHtml(`المراكز (${activeCenters.length})`, cOcc, cReq, "#198754")}
-      ${kpiHtml(`المحطات (${activeStations.length})`, sOcc, sReq, "#6F42C1", "navigate('stations')")}
+      ${kpiHtml(`المراكز (${activeCenters.length})`, cOcc, cReq, "#198754", "navigate('sectors')")}
+      ${kpiHtml(`إشغال الشبكة (${snap.stationUnits.length} وحدة)`, suTotalLines, suTotalCap, "#6F42C1", "navigate('stations')")}
     </div>
 
     <div class="grid-3" style="margin-top:10px;">
@@ -2970,9 +3495,9 @@ function kpiHtml(title, occ, req, color, clickAttr = "") {
   const rate = req > 0 ? Math.round((occ / req) * 100) : 0, vac = req - occ;
   return `<div class="card ${clickAttr?"slot-clickable":""}" style="margin-bottom:0;" ${clickAttr ? `onclick="${clickAttr}"` : ""}>
     <div style="font-size:12px; font-weight:700; color:var(--muted);">${esc(title)}</div>
-    <div class="flex-between" style="margin-top:6px;"><div><b style="font-size:21px;">${occ}</b> <small>/ ${req}</small></div><span class="badge badge-blue">${rate}%</span></div>
+    <div class="flex-between" style="margin-top:6px;"><div><b style="font-size:19px;">${Number(occ).toLocaleString("en-US")}</b> <small>/ ${Number(req).toLocaleString("en-US")}</small></div><span class="badge badge-blue">${rate}%</span></div>
     <div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(rate,100)}%; background:${color};"></div></div>
-    <div style="font-size:11px; color:var(--muted); margin-top:6px;">${vac >= 0 ? `شاغر: ${vac}` : `فائض: ${Math.abs(vac)}`}</div>
+    <div style="font-size:11px; color:var(--muted); margin-top:6px;">${vac >= 0 ? `شاغر / متاح: ${Number(vac).toLocaleString("en-US")}` : `فائض: ${Number(Math.abs(vac)).toLocaleString("en-US")}`}</div>
   </div>`;
 }
 
@@ -2993,10 +3518,11 @@ function runGlobalSearch(q) {
   const term = q.trim();
   if (!term) { box.style.display = "none"; return; }
   const normTerm = normalizeArabic(term);
-  const { centers, employees, orgUnits } = state.cache;
+  const { centers, employees, orgUnits, stationUnits } = state.cache;
   const html = [
     ...centers.filter((c) => c.name.includes(term) || normalizeArabic(c.name).includes(normTerm)).slice(0,5).map((c) => `<div class="search-item" onclick="navigate('center-detail',{id:'${esc(c.id)}'})"><span>${c.isStation?"📡":"🏢"} <b>${esc(c.name)}</b></span><small>${c.occupied}/${c.required}</small></div>`),
-    ...employees.filter((e) => employeeMatchesSearchTerm(e, term, normTerm)).slice(0,7).map((e) => `<div class="search-item" onclick="navigate('employees',{q:'${esc(e.centralId)}'})"><span>👤 ${esc(e.fullName)} (${esc(e.centralId)})</span><small>${esc(e.jobTitle)}${e.mobile ? ` • ${esc(e.mobile)}` : ""}</small></div>`),
+    ...(stationUnits || []).filter((u) => normalizeArabic(`${u.unitName} ${u.parentCenterName} ${u.unitType}`).includes(normTerm)).slice(0,5).map((u) => `<div class="search-item" onclick="stationViewState.tab='units'; stationViewState.q='${esc(u.unitName)}'; navigate('stations')"><span>📶 <b>${esc(u.unitName)}</b> <small>(${esc(u.parentCenterName)})</small></span><small>${esc(u.unitType || "—")} • ${u.linesCount}/${u.totalCapacity}</small></div>`),
+    ...employees.filter((e) => employeeMatchesSearchTerm(e, term, normTerm)).slice(0,6).map((e) => `<div class="search-item" onclick="navigate('employees',{q:'${esc(e.centralId)}'})"><span>👤 ${esc(e.fullName)} (${esc(e.centralId)})</span><small>${esc(e.jobTitle)}${e.mobile ? ` • ${esc(e.mobile)}` : ""}</small></div>`),
     ...orgUnits.filter((u) => u.name.includes(term) || normalizeArabic(u.name).includes(normTerm)).slice(0,4).map((u) => `<div class="search-item" onclick="navigate('org-detail',{id:'${esc(u.id)}'})"><span>🏛️ ${esc(u.unitType)}: ${esc(u.name)}</span><small>${u.occupied}/${u.required}</small></div>`)
   ].join("");
   box.innerHTML = html || '<div style="padding:10px; font-size:12px; color:var(--muted);">لا توجد نتائج</div>';
@@ -4115,7 +4641,7 @@ function renderSectors(root, snap, params = {}) {
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <span style="font-size:12px; color:var(--muted);">المراكز الفعالة: <b>${totalActiveCenters}</b></span>
-        <button class="btn btn-purple" style="padding:5px 10px; font-size:11px;" onclick="navigate('stations')">📡 المحطات (${snap.stations.length})</button>
+        <button class="btn btn-purple" style="padding:5px 10px; font-size:11px;" onclick="stationViewState.tab='microwave'; navigate('stations')">📡 المحطات (${snap.stations.length})</button>
         ${visibleSecIds.length ? `<button id="secToggleAllBtn" class="btn btn-light" style="padding:5px 10px; font-size:11px;" onclick='toggleAllSectorAccordions(${JSON.stringify(visibleSecIds)})'>${anySecOpen ? "طي الكل" : "فتح الكل"}</button>` : ""}
         ${canEdit() ? `<button class="btn ${sectorFilterState.mergeMode?"btn-red":"btn-primary"}" onclick="sectorFilterState.mergeMode=!sectorFilterState.mergeMode; sectorFilterState.selectedMerge=[]; renderCurrent();">${sectorFilterState.mergeMode?"إلغاء الدمج":"🔗 دمج مراكز"}</button>` : ""}
       </div>
@@ -4192,7 +4718,527 @@ function renderSectors(root, snap, params = {}) {
   `;
 }
 
-function renderStations(root, snap) {
+// ==========================================
+// REDESIGNED STATIONS & SUBSCRIBER UNITS VIEW
+// ==========================================
+let stationViewState = {
+  tab: "units", // "units" | "summary" | "microwave"
+  viewMode: "accordion", // "accordion" | "flat"
+  q: "",
+  unitType: "all",
+  inService: "all",
+  parentCenter: "all",
+  sector: "all",
+  coords: "all",
+  occupancy: "all",
+  sortBy: "capacity",
+  sortDir: "asc",
+  expandedCenters: {}
+};
+
+function getFilteredStationUnits(snap) {
+  const qNorm = normalizeArabic(stationViewState.q);
+  return (snap.stationUnits || []).filter((u) => {
+    if (qNorm) {
+      const hay = normalizeArabic(`${u.parentCenterName} ${u.unitName} ${u.unitType} ${u.notes}`);
+      if (!hay.includes(qNorm)) return false;
+    }
+    if (stationViewState.unitType !== "all" && (u.unitType || "غير محدد") !== stationViewState.unitType) return false;
+    if (stationViewState.inService !== "all" && u.inService !== stationViewState.inService) return false;
+    if (stationViewState.parentCenter !== "all" && u.parentCenterName !== stationViewState.parentCenter) return false;
+    if (stationViewState.sector !== "all" && String(u.sector?.sectorNumber || 0) !== stationViewState.sector) return false;
+    if (stationViewState.coords === "with" && !u.hasCoordinates) return false;
+    if (stationViewState.coords === "without" && u.hasCoordinates) return false;
+    if (stationViewState.occupancy === "high" && u.rate <= 85) return false;
+    if (stationViewState.occupancy === "mid" && (u.rate < 50 || u.rate > 85)) return false;
+    if (stationViewState.occupancy === "low" && u.rate >= 50) return false;
+    return true;
+  });
+}
+
+function groupUnitsByParentCenter(units, snap) {
+  const map = new Map();
+  units.forEach((u) => {
+    const key = normalizeArabic(u.parentCenterName) || u.parentCenterName;
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        parentCenterName: u.parentCenterName,
+        centerId: u.centerId,
+        sector: u.sector,
+        units: [],
+        totalCapacity: 0,
+        totalLines: 0,
+        inCount: 0,
+        outCount: 0,
+        coordsCount: 0
+      });
+    }
+    const g = map.get(key);
+    g.units.push(u);
+    g.totalCapacity += u.totalCapacity;
+    g.totalLines += u.linesCount;
+    if (u.inService === "IN") g.inCount += 1;
+    else g.outCount += 1;
+    if (u.hasCoordinates) g.coordsCount += 1;
+  });
+  return Array.from(map.values()).map((g) => ({
+    ...g,
+    unitsCount: g.units.length,
+    remaining: g.totalCapacity - g.totalLines,
+    rate: g.totalCapacity > 0 ? Math.round((g.totalLines / g.totalCapacity) * 100) : (g.totalLines > 0 ? 100 : 0)
+  }));
+}
+
+function renderStations(root, snap, params = {}) {
+  if (params.tab) stationViewState.tab = params.tab;
+  if (params.parentCenter) stationViewState.parentCenter = params.parentCenter;
+
+  const allUnits = snap.stationUnits || [];
+  const allGroups = snap.stationCentersSummary || [];
+  const totalBranchCap = allUnits.reduce((s, u) => s + u.totalCapacity, 0);
+  const totalBranchLines = allUnits.reduce((s, u) => s + u.linesCount, 0);
+  const overallRate = totalBranchCap > 0 ? Math.round((totalBranchLines / totalBranchCap) * 1000) / 10 : 0;
+  const inCount = allUnits.filter((u) => u.inService === "IN").length;
+  const outCount = allUnits.filter((u) => u.inService === "OUT").length;
+  const coordsCount = allUnits.filter((u) => u.hasCoordinates).length;
+
+  const centerEmpCount = (snap.employees || []).filter((e) => e.assignmentScope === "مركز").length;
+  const avgLinesPerWorker = centerEmpCount > 0 ? Math.round(totalBranchLines / centerEmpCount) : 0;
+  const avgCapPerWorker = centerEmpCount > 0 ? Math.round(totalBranchCap / centerEmpCount) : 0;
+
+  const allTypes = Array.from(new Set(allUnits.map((u) => u.unitType || "غير محدد"))).sort();
+  const allParentNames = Array.from(new Set(allUnits.map((u) => u.parentCenterName))).sort((a, b) => a.localeCompare(b, "ar"));
+
+  const rateColor = overallRate >= 80 ? "#DC3545" : overallRate >= 50 ? "#FD7E14" : "#198754";
+
+  root.innerHTML = `
+    <div id="stationsKpisHost" class="grid-5" style="margin-bottom:12px;">
+      ${renderStationsKpisHtml(snap)}
+    </div>
+
+    <div class="card flex-between no-print">
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        ${canEdit() ? `
+          <label class="btn btn-primary" style="cursor:pointer;">
+            📊 استيراد إكسل الإحصائية (.xlsx)
+            <input type="file" accept=".xlsx,.csv" style="display:none;" onchange="handleStationsExcelImport(this.files[0])" />
+          </label>
+          <button class="btn btn-green" onclick="openStationUnitModal(null)">➕ إضافة وحدة / محطة</button>
+        ` : ""}
+        <button class="btn btn-dark" onclick="exportSubscribersExcel()">⬇️ تصدير إكسل بالورقتين</button>
+        ${(!allUnits.length && canEdit()) ? `<button class="btn btn-amber" onclick="handleSeedReferenceUnitsClick()">📥 تثبيت البيانات المرجعية (151 وحدة)</button>` : ""}
+      </div>
+      <div id="stationsMsgBox" style="font-size:12px; font-weight:700; color:var(--green);"></div>
+    </div>
+
+    <div class="tabs no-print">
+      <button class="tab-btn ${stationViewState.tab==="units"?"active":""}" onclick="stationViewState.tab='units'; renderCurrent();">📋 تفاصيل الوحدات حسب المركز (${allUnits.length})</button>
+      <button class="tab-btn ${stationViewState.tab==="summary"?"active":""}" onclick="stationViewState.tab='summary'; renderCurrent();">📊 ملخص إحصائية المراكز (${allGroups.length})</button>
+      <button class="tab-btn ${stationViewState.tab==="microwave"?"active":""}" onclick="stationViewState.tab='microwave'; renderCurrent();">📡 المحطات الميكروية والحراسة (${(snap.stations||[]).length})</button>
+    </div>
+
+    ${stationViewState.tab !== "microwave" ? `
+      <div class="card no-print">
+        <div class="grid-4" style="margin-bottom:8px;">
+          <input id="stationsSearchInput" class="input" placeholder="🔍 بحث: المركز الأم، الوحدة، النوع..." value="${esc(stationViewState.q)}" oninput="stationViewState.q=this.value; updateStationsDynamicArea();" />
+          <select class="select" onchange="stationViewState.unitType=this.value; updateStationsDynamicArea();">
+            <option value="all">كل الأنواع (${allTypes.length})</option>
+            ${allTypes.map((t) => `<option value="${esc(t)}" ${stationViewState.unitType===t?"selected":""}>${esc(t)}</option>`).join("")}
+          </select>
+          <select class="select" onchange="stationViewState.parentCenter=this.value; updateStationsDynamicArea();">
+            <option value="all">كل المراكز الأم (${allParentNames.length})</option>
+            ${allParentNames.map((n) => `<option value="${esc(n)}" ${stationViewState.parentCenter===n?"selected":""}>${esc(n)}</option>`).join("")}
+          </select>
+          <select class="select" onchange="stationViewState.sector=this.value; updateStationsDynamicArea();">
+            <option value="all">كل القطاعات</option>
+            ${snap.sectors.map((s) => `<option value="${s.sectorNumber}" ${stationViewState.sector==String(s.sectorNumber)?"selected":""}>${esc(s.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="flex-between">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <select class="select" style="width:auto; padding:6px 10px; font-size:12px;" onchange="stationViewState.inService=this.value; updateStationsDynamicArea();">
+              <option value="all" ${stationViewState.inService==="all"?"selected":""}>حالة الخدمة: الكل</option>
+              <option value="IN" ${stationViewState.inService==="IN"?"selected":""}>بالخدمة (IN)</option>
+              <option value="OUT" ${stationViewState.inService==="OUT"?"selected":""}>خارج الخدمة (OUT)</option>
+            </select>
+            <select class="select" style="width:auto; padding:6px 10px; font-size:12px;" onchange="stationViewState.coords=this.value; updateStationsDynamicArea();">
+              <option value="all" ${stationViewState.coords==="all"?"selected":""}>الإحداثيات: الكل</option>
+              <option value="with" ${stationViewState.coords==="with"?"selected":""}>📍 بإحداثيات</option>
+              <option value="without" ${stationViewState.coords==="without"?"selected":""}>⚠️ بدون إحداثيات</option>
+            </select>
+            <select class="select" style="width:auto; padding:6px 10px; font-size:12px;" onchange="stationViewState.occupancy=this.value; updateStationsDynamicArea();">
+              <option value="all" ${stationViewState.occupancy==="all"?"selected":""}>الإشغال: الكل</option>
+              <option value="high" ${stationViewState.occupancy==="high"?"selected":""}>🔴 ممتلئة (&gt; 85%)</option>
+              <option value="mid" ${stationViewState.occupancy==="mid"?"selected":""}>🟠 متوسطة (50–85%)</option>
+              <option value="low" ${stationViewState.occupancy==="low"?"selected":""}>🟢 شاغر كبير (&lt; 50%)</option>
+            </select>
+            <button class="btn btn-light" style="padding:6px 10px; font-size:11px;" onclick="resetStationFilters()">↺ مسح الفلاتر</button>
+          </div>
+          <div id="stationsToolbarRight"></div>
+        </div>
+      </div>
+      <div id="stationsDynamicHost"></div>
+    ` : `<div id="stationsDynamicHost"></div>`}
+  `;
+
+  updateStationsDynamicArea();
+}
+
+function renderStationsKpisHtml(snap) {
+  const allUnits = snap.stationUnits || [];
+  const allGroups = snap.stationCentersSummary || [];
+  const filteredUnits = getFilteredStationUnits(snap);
+  const isFiltered = filteredUnits.length !== allUnits.length;
+
+  const totalCap = allUnits.reduce((s, u) => s + u.totalCapacity, 0);
+  const totalLines = allUnits.reduce((s, u) => s + u.linesCount, 0);
+  const rate = totalCap > 0 ? Math.round((totalLines / totalCap) * 1000) / 10 : 0;
+  const inCount = allUnits.filter((u) => u.inService === "IN").length;
+  const outCount = allUnits.filter((u) => u.inService === "OUT").length;
+  const coordsCount = allUnits.filter((u) => u.hasCoordinates).length;
+
+  const centerEmpCount = (snap.employees || []).filter((e) => e.assignmentScope === "مركز").length;
+  const avgLinesPerWorker = centerEmpCount > 0 ? Math.round(totalLines / centerEmpCount) : 0;
+  const avgCapPerWorker = centerEmpCount > 0 ? Math.round(totalCap / centerEmpCount) : 0;
+  const rateColor = rate >= 85 ? "#DC3545" : rate >= 50 ? "#FD7E14" : "#0B5ED7";
+
+  const fCap = filteredUnits.reduce((s, u) => s + u.totalCapacity, 0);
+  const fLines = filteredUnits.reduce((s, u) => s + u.linesCount, 0);
+
+  return `
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">📶 إجمالي السعة الكلية للفرع</div>
+      <div style="font-size:21px; font-weight:800; color:var(--primary-dark); margin-top:4px;">${totalCap.toLocaleString("en-US")}</div>
+      <div style="font-size:11px; color:var(--muted);">${isFiltered ? `المصفّى: ${fCap.toLocaleString("en-US")}` : `عبر ${allGroups.length} مركزاً رئيسياً`}</div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">☎️ إجمالي الخطوط العاملة</div>
+      <div style="font-size:21px; font-weight:800; color:var(--green); margin-top:4px;">${totalLines.toLocaleString("en-US")}</div>
+      <div style="font-size:11px; color:var(--muted);">${isFiltered ? `المصفّى: ${fLines.toLocaleString("en-US")}` : `سعة متبقية: ${(totalCap - totalLines).toLocaleString("en-US")}`}</div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">📈 نسبة الإشغال العامة</div>
+      <div class="flex-between" style="margin-top:4px;">
+        <b style="font-size:21px; color:${rateColor};">${rate}%</b>
+        <span class="badge badge-blue">${allUnits.length} وحدة</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(rate, 100)}%; background:${rateColor};"></div></div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">🏢 المراكز والوحدات</div>
+      <div style="font-size:18px; font-weight:800; color:var(--text); margin-top:4px;">${allGroups.length} مركز • ${allUnits.length} وحدة</div>
+      <div style="font-size:11px; color:var(--muted); margin-top:2px;">
+        <span style="color:var(--green); font-weight:700;">IN: ${inCount}</span> •
+        <span style="color:var(--red); font-weight:700;">OUT: ${outCount}</span> •
+        <span style="color:var(--primary); font-weight:700;">📍 ${coordsCount}</span>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0;">
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">👥 متوسط المشتركين / عامل</div>
+      <div style="font-size:21px; font-weight:800; color:var(--purple); margin-top:4px;">${centerEmpCount > 0 ? avgLinesPerWorker.toLocaleString("en-US") : "—"}</div>
+      <div style="font-size:11px; color:var(--muted);">${centerEmpCount > 0 ? `السعة/عامل: ${avgCapPerWorker.toLocaleString("en-US")} (${centerEmpCount} عامل)` : "لم يُستورد موظفو المراكز بعد"}</div>
+    </div>
+  `;
+}
+
+function resetStationFilters() {
+  stationViewState.q = "";
+  stationViewState.unitType = "all";
+  stationViewState.inService = "all";
+  stationViewState.parentCenter = "all";
+  stationViewState.sector = "all";
+  stationViewState.coords = "all";
+  stationViewState.occupancy = "all";
+  renderCurrent();
+}
+
+function updateStationsDynamicArea() {
+  const snap = state.cache;
+  const kpiHost = document.getElementById("stationsKpisHost");
+  if (kpiHost && stationViewState.tab !== "microwave") {
+    kpiHost.innerHTML = renderStationsKpisHtml(snap);
+  }
+  const host = document.getElementById("stationsDynamicHost");
+  if (!host) return;
+
+  if (stationViewState.tab === "units") renderStationsUnitsTab(host, snap);
+  else if (stationViewState.tab === "summary") renderStationsSummaryTab(host, snap);
+  else renderMicrowaveStationsTab(host, snap);
+}
+
+function toggleStationCenterAccordion(key) {
+  stationViewState.expandedCenters[key] = !stationViewState.expandedCenters[key];
+  const body = document.getElementById(`suBody_${key}`);
+  const chev = document.getElementById(`suChev_${key}`);
+  const isOpen = Boolean(stationViewState.expandedCenters[key]);
+  if (body) body.style.display = isOpen ? "block" : "none";
+  if (chev) chev.textContent = isOpen ? "▾" : "◂";
+}
+
+function toggleAllStationCenterAccordions(keys) {
+  const anyClosed = keys.some((k) => !stationViewState.expandedCenters[k]);
+  keys.forEach((k) => {
+    stationViewState.expandedCenters[k] = anyClosed;
+    const body = document.getElementById(`suBody_${k}`);
+    const chev = document.getElementById(`suChev_${k}`);
+    if (body) body.style.display = anyClosed ? "block" : "none";
+    if (chev) chev.textContent = anyClosed ? "▾" : "◂";
+  });
+  const btn = document.getElementById("suToggleAllBtn");
+  if (btn) btn.textContent = anyClosed ? "طي الكل" : "فتح الكل";
+}
+
+function renderUnitTableRowHtml(u, includeParentCol = false) {
+  const typeBadgeCls = getUnitTypeBadgeClass(u.unitType);
+  const svcBadgeCls = u.inService === "IN" ? "badge-green" : "badge-red";
+  const occCls = u.rate >= 85 ? "badge-red" : u.rate >= 50 ? "badge-amber" : "badge-green";
+  const linesControl = canEdit() ? `
+    <div class="quick-edit-box" onclick="event.stopPropagation()">
+      <button type="button" class="quick-step-btn" title="إنقاص 1" onclick="quickStepUnitLines('${esc(u.id)}', -1)">-</button>
+      <input id="qLines_${esc(u.id)}" type="number" min="0" class="quick-lines-input" value="${u.linesCount}"
+             onkeydown="if(event.key==='Enter'){ event.preventDefault(); quickSaveUnitLines('${esc(u.id)}'); }"
+             onchange="quickSaveUnitLines('${esc(u.id)}')" />
+      <button type="button" class="quick-step-btn" title="زيادة 1" onclick="quickStepUnitLines('${esc(u.id)}', 1)">+</button>
+    </div>
+  ` : `<b>${u.linesCount.toLocaleString("en-US")}</b>`;
+
+  const coordCell = u.hasCoordinates
+    ? `<button type="button" class="btn btn-light" style="padding:3px 7px; font-size:10px; color:#166534; background:#DCFCE7;" title="${u.latitude}, ${u.longitude}" onclick="focusUnitOnMap('${esc(u.id)}')">📍 بإحداثيات</button>`
+    : `<button type="button" class="btn btn-amber" style="padding:3px 7px; font-size:10px;" onclick="pickUnitOnMap('${esc(u.id)}')">⚠️ تحديد الموقع</button>`;
+
+  return `
+    <tr>
+      ${includeParentCol ? `<td><b style="color:var(--primary-dark);">${esc(u.parentCenterName)}</b></td>` : ""}
+      <td><b>${esc(u.unitName)}</b>${u.notes ? `<br><small style="color:var(--muted);">${esc(u.notes)}</small>` : ""}</td>
+      <td><span class="badge ${typeBadgeCls}" style="font-size:10px;">${esc(u.unitType || "غير محدد")}</span></td>
+      <td><span class="badge ${svcBadgeCls}" style="font-size:10px;">${esc(u.inService)}</span></td>
+      <td><b>${u.totalCapacity.toLocaleString("en-US")}</b></td>
+      <td>${linesControl}</td>
+      <td><span class="badge ${occCls}" style="font-size:10px;">${u.rate}%</span></td>
+      <td>${coordCell}</td>
+      <td class="no-print">
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          ${canEdit() ? `<button type="button" class="btn btn-light" style="padding:4px 7px; font-size:11px;" title="تعديل شامل" onclick="openStationUnitModal('${esc(u.id)}')">✏️</button>` : ""}
+          <button type="button" class="btn btn-primary" style="padding:4px 7px; font-size:11px;" title="عرض/تحديد على الخريطة" onclick="${u.hasCoordinates ? `focusUnitOnMap('${esc(u.id)}')` : `pickUnitOnMap('${esc(u.id)}')`}">🗺️</button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function renderStationsUnitsTab(host, snap) {
+  const filteredUnits = getFilteredStationUnits(snap);
+  const groups = groupUnitsByParentCenter(filteredUnits, snap);
+  const groupKeys = groups.map((g) => g.key);
+  const anyOpen = groupKeys.some((k) => stationViewState.expandedCenters[k]);
+
+  const tbRight = document.getElementById("stationsToolbarRight");
+  if (tbRight) {
+    tbRight.innerHTML = `
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <span style="font-size:11px; color:var(--muted);">المعروض: <b>${filteredUnits.length}</b> وحدة (${groups.length} مركز)</span>
+        <button class="btn ${stationViewState.viewMode==="flat"?"btn-dark":"btn-light"}" style="padding:5px 10px; font-size:11px;" onclick="stationViewState.viewMode=stationViewState.viewMode==='accordion'?'flat':'accordion'; updateStationsDynamicArea();">
+          ${stationViewState.viewMode === "accordion" ? "📄 عرض كجدول صفحة واحدة مفتوح" : "🗂️ عرض كبطاقات مجمّعة (طي/فتح)"}
+        </button>
+        ${stationViewState.viewMode === "accordion" && groupKeys.length ? `
+          <button id="suToggleAllBtn" class="btn btn-light" style="padding:5px 10px; font-size:11px;" onclick='toggleAllStationCenterAccordions(${JSON.stringify(groupKeys)})'>${anyOpen ? "طي الكل" : "فتح الكل"}</button>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  if (!filteredUnits.length) {
+    host.innerHTML = `
+      <div class="card" style="text-align:center; padding:26px;">
+        <div style="font-size:32px; margin-bottom:8px;">📶</div>
+        <div style="font-weight:800; font-size:14px; margin-bottom:6px;">لا توجد وحدات مطابقة للتصفية الحالية</div>
+        <div style="font-size:12px; color:var(--muted);">جرّب تعديل كلمات البحث أو استيراد ملف الإحصائية أو تثبيت البيانات المرجعية.</div>
+      </div>`;
+    return;
+  }
+
+  if (stationViewState.viewMode === "flat") {
+    const fCap = filteredUnits.reduce((s, u) => s + u.totalCapacity, 0);
+    const fLines = filteredUnits.reduce((s, u) => s + u.linesCount, 0);
+    const fRate = fCap > 0 ? Math.round((fLines / fCap) * 100) : 0;
+
+    host.innerHTML = `
+      <div class="card" style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>المركز الأم</th><th>اسم الوحدة</th><th>النوع</th><th>الحالة</th>
+              <th>السعة الكلية</th><th>عدد الخطوط (تعديل فوري)</th><th>الإشغال</th><th>الإحداثيات</th><th class="no-print">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredUnits.map((u) => renderUnitTableRowHtml(u, true)).join("")}
+          </tbody>
+          <tfoot>
+            <tr style="background:#EFF6FF; font-weight:800;">
+              <td colspan="4">الإجمالي (${filteredUnits.length} وحدة)</td>
+              <td>${fCap.toLocaleString("en-US")}</td>
+              <td>${fLines.toLocaleString("en-US")}</td>
+              <td><span class="badge badge-blue">${fRate}%</span></td>
+              <td colspan="2">متبقي: ${(fCap - fLines).toLocaleString("en-US")}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  host.innerHTML = groups.map((g) => {
+    const isExpanded = Boolean(stationViewState.expandedCenters[g.key]);
+    const rateCls = g.rate >= 85 ? "badge-red" : g.rate >= 50 ? "badge-amber" : "badge-green";
+    return `
+      <div class="tree-node">
+        <div class="tree-head" role="button" tabindex="0" onclick="toggleStationCenterAccordion('${esc(g.key)}')">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="suChev_${esc(g.key)}" class="tree-chevron">${isExpanded ? "▾" : "◂"}</span>
+            <span style="width:10px; height:10px; border-radius:50%; background:${g.sector?.colorCode || "#0B5ED7"}; display:inline-block;"></span>
+            <b style="font-size:14px; color:var(--primary-dark);">${esc(g.parentCenterName)}</b>
+            <span class="badge badge-light">${g.unitsCount} ${g.unitsCount === 1 ? "وحدة" : "وحدات"}</span>
+            ${g.centerId ? `<button type="button" class="btn btn-light" style="padding:2px 7px; font-size:10px;" onclick="event.stopPropagation(); navigate('center-detail',{id:'${esc(g.centerId)}'})">ملف 360°</button>` : ""}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-blue">السعة: ${g.totalCapacity.toLocaleString("en-US")}</span>
+            <span class="badge badge-green">الخطوط: ${g.totalLines.toLocaleString("en-US")}</span>
+            <span class="badge ${rateCls}">إشغال ${g.rate}%</span>
+          </div>
+        </div>
+        <div id="suBody_${esc(g.key)}" class="tree-body" style="display:${isExpanded ? "block" : "none"}; overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>اسم الوحدة</th><th>النوع</th><th>الحالة</th><th>السعة الكلية</th>
+                <th>عدد الخطوط (تعديل فوري)</th><th>الإشغال</th><th>الإحداثيات</th><th class="no-print">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${g.units.map((u) => renderUnitTableRowHtml(u, false)).join("")}
+            </tbody>
+          </table>
+          ${canEdit() ? `
+            <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+              <button type="button" class="btn btn-light" style="padding:4px 10px; font-size:11px;" onclick="openStationUnitModal(null, '${esc(g.parentCenterName)}')">➕ إضافة وحدة تابعة لـ ${esc(g.parentCenterName)}</button>
+            </div>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function setSummarySort(col) {
+  if (stationViewState.sortBy === col) {
+    stationViewState.sortDir = stationViewState.sortDir === "asc" ? "desc" : "asc";
+  } else {
+    stationViewState.sortBy = col;
+    stationViewState.sortDir = col === "name" ? "asc" : "desc";
+  }
+  updateStationsDynamicArea();
+}
+
+function renderStationsSummaryTab(host, snap) {
+  const filteredUnits = getFilteredStationUnits(snap);
+  const groups = groupUnitsByParentCenter(filteredUnits, snap);
+
+  const tbRight = document.getElementById("stationsToolbarRight");
+  if (tbRight) {
+    tbRight.innerHTML = `
+      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+        <span style="font-size:11px; color:var(--muted);">ترتيب حسب:</span>
+        <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="stationViewState.sortBy=this.value; updateStationsDynamicArea();">
+          <option value="capacity" ${stationViewState.sortBy==="capacity"?"selected":""}>إجمالي السعة</option>
+          <option value="lines" ${stationViewState.sortBy==="lines"?"selected":""}>إجمالي الخطوط</option>
+          <option value="remaining" ${stationViewState.sortBy==="remaining"?"selected":""}>السعة المتبقية</option>
+          <option value="rate" ${stationViewState.sortBy==="rate"?"selected":""}>نسبة الإشغال %</option>
+          <option value="units" ${stationViewState.sortBy==="units"?"selected":""}>عدد الوحدات</option>
+          <option value="name" ${stationViewState.sortBy==="name"?"selected":""}>اسم المركز</option>
+        </select>
+        <button class="btn btn-light" style="padding:5px 9px; font-size:11px;" onclick="stationViewState.sortDir=stationViewState.sortDir==='asc'?'desc':'asc'; updateStationsDynamicArea();">
+          ${stationViewState.sortDir === "asc" ? "⬆️ تصاعدي" : "⬇️ تنازلي"}
+        </button>
+      </div>
+    `;
+  }
+
+  const dir = stationViewState.sortDir === "asc" ? 1 : -1;
+  groups.sort((a, b) => {
+    if (stationViewState.sortBy === "name") return a.parentCenterName.localeCompare(b.parentCenterName, "ar") * dir;
+    if (stationViewState.sortBy === "lines") return (a.totalLines - b.totalLines) * dir;
+    if (stationViewState.sortBy === "remaining") return (a.remaining - b.remaining) * dir;
+    if (stationViewState.sortBy === "rate") return (a.rate - b.rate) * dir;
+    if (stationViewState.sortBy === "units") return (a.unitsCount - b.unitsCount) * dir;
+    return (a.totalCapacity - b.totalCapacity) * dir;
+  });
+
+  const totCap = groups.reduce((s, g) => s + g.totalCapacity, 0);
+  const totLines = groups.reduce((s, g) => s + g.totalLines, 0);
+  const totRem = totCap - totLines;
+  const totRate = totCap > 0 ? Math.round((totLines / totCap) * 100) : 0;
+  const totUnitsCount = groups.reduce((s, g) => s + g.unitsCount, 0);
+
+  const sortArrow = (col) => stationViewState.sortBy === col ? (stationViewState.sortDir === "asc" ? " ▲" : " ▼") : "";
+
+  host.innerHTML = `
+    <div class="card" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th style="cursor:pointer;" onclick="setSummarySort('name')">اسم المركز${sortArrow('name')}</th>
+            <th style="cursor:pointer;" onclick="setSummarySort('units')">الوحدات${sortArrow('units')}</th>
+            <th style="cursor:pointer;" onclick="setSummarySort('capacity')">إجمالي سعة المركز${sortArrow('capacity')}</th>
+            <th style="cursor:pointer;" onclick="setSummarySort('lines')">إجمالي عدد الخطوط${sortArrow('lines')}</th>
+            <th style="cursor:pointer;" onclick="setSummarySort('remaining')">السعة المتبقية${sortArrow('remaining')}</th>
+            <th style="cursor:pointer;" onclick="setSummarySort('rate')">نسبة الإشغال %${sortArrow('rate')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${groups.map((g, idx) => {
+            const rCls = g.rate >= 85 ? "badge-red" : g.rate >= 50 ? "badge-amber" : "badge-green";
+            const rColor = g.rate >= 85 ? "#DC3545" : g.rate >= 50 ? "#FD7E14" : "#198754";
+            return `
+              <tr class="slot-clickable" onclick="stationViewState.tab='units'; stationViewState.parentCenter='${esc(g.parentCenterName)}'; stationViewState.expandedCenters['${esc(g.key)}']=true; renderCurrent();">
+                <td>${idx + 1}</td>
+                <td>
+                  <b style="color:var(--primary-dark);">${esc(g.parentCenterName)}</b>
+                  ${g.centerId ? ` <a style="font-size:10px; color:var(--primary);" onclick="event.stopPropagation(); navigate('center-detail',{id:'${esc(g.centerId)}'})">(360°)</a>` : ""}
+                </td>
+                <td><span class="badge badge-light">${g.unitsCount}</span></td>
+                <td><b>${g.totalCapacity.toLocaleString("en-US")}</b></td>
+                <td><b style="color:var(--green);">${g.totalLines.toLocaleString("en-US")}</b></td>
+                <td>${g.remaining.toLocaleString("en-US")}</td>
+                <td style="min-width:110px;">
+                  <div class="flex-between" style="gap:4px;">
+                    <span class="badge ${rCls}" style="font-size:10px;">${g.rate}%</span>
+                    <div class="progress-wrap" style="flex:1; margin-top:0; height:7px;"><div class="progress-bar" style="width:${Math.min(g.rate,100)}%; background:${rColor};"></div></div>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("") || `<tr><td colspan="7" style="text-align:center; color:var(--muted);">لا توجد بيانات مطابقة.</td></tr>`}
+        </tbody>
+        <tfoot>
+          <tr style="background:#EFF6FF; font-weight:800;">
+            <td>—</td>
+            <td>الإجمالي النهائي (${groups.length} مركز)</td>
+            <td>${totUnitsCount}</td>
+            <td>${totCap.toLocaleString("en-US")}</td>
+            <td>${totLines.toLocaleString("en-US")}</td>
+            <td>${totRem.toLocaleString("en-US")}</td>
+            <td><span class="badge badge-blue">${totRate}%</span></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+}
+
+function renderMicrowaveStationsTab(host, snap) {
   const allStations = snap.stations || [];
   const backboneCount = allStations.filter((s) => s.operationalStatus === "محطة محورية").length;
   const outCount = allStations.filter((s) => s.operationalStatus === "خارج الخدمة").length;
@@ -4211,51 +5257,51 @@ function renderStations(root, snap) {
     return true;
   });
 
-  root.innerHTML = `
+  host.innerHTML = `
     <div class="grid-4" style="margin-bottom:12px;">
       <div class="card" style="margin-bottom:0;">
-        <div style="font-size:11px; color:var(--muted); font-weight:700;">📡 إجمالي المحطات</div>
-        <div style="font-size:22px; font-weight:800; color:var(--primary-dark); margin-top:4px;">${allStations.length}</div>
-        <div style="font-size:11px; color:var(--muted);">محورية: ${backboneCount} • عاملة بسعة: ${activeLineCount}</div>
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">📡 المحطات الميكروية</div>
+        <div style="font-size:20px; font-weight:800; color:var(--primary-dark); margin-top:4px;">${allStations.length}</div>
+        <div style="font-size:11px; color:var(--muted);">محورية: ${backboneCount} • عاملة: ${activeLineCount}</div>
       </div>
       <div class="card" style="margin-bottom:0;">
         <div style="font-size:11px; color:var(--muted); font-weight:700;">🟢 في الخدمة / محورية</div>
-        <div style="font-size:22px; font-weight:800; color:var(--green); margin-top:4px;">${backboneCount + activeLineCount}</div>
+        <div style="font-size:20px; font-weight:800; color:var(--green); margin-top:4px;">${backboneCount + activeLineCount}</div>
         <div style="font-size:11px; color:var(--muted);">من أصل ${allStations.length} محطة</div>
       </div>
       <div class="card" style="margin-bottom:0;">
         <div style="font-size:11px; color:var(--muted); font-weight:700;">🔴 خارج الخدمة</div>
-        <div style="font-size:22px; font-weight:800; color:var(--red); margin-top:4px;">${outCount}</div>
+        <div style="font-size:20px; font-weight:800; color:var(--red); margin-top:4px;">${outCount}</div>
         <div style="font-size:11px; color:var(--muted);">محطات متوقفة</div>
       </div>
       <div class="card" style="margin-bottom:0;">
         <div style="font-size:11px; color:var(--muted); font-weight:700;">🛡️ ملاك الحراس والكادر</div>
-        <div style="font-size:22px; font-weight:800; color:var(--purple); margin-top:4px;">${totalGuardOcc} <small style="font-size:13px;">/ ${totalGuardReq}</small></div>
+        <div style="font-size:20px; font-weight:800; color:var(--purple); margin-top:4px;">${totalGuardOcc} <small style="font-size:12px;">/ ${totalGuardReq}</small></div>
         <div style="font-size:11px; color:var(--muted);">إجمالي الكادر: ${totalStaffOcc} / ${totalStaffReq}</div>
       </div>
     </div>
 
     <div class="card flex-between">
       <div style="display:flex; gap:6px; flex-wrap:wrap; flex:1;">
-        <input class="input" style="width:180px; padding:7px 10px;" placeholder="🔍 بحث باسم المحطة..." value="${esc(stationFilterState.q)}" oninput="stationFilterState.q=this.value; renderCurrent();" />
-        <select class="select" style="width:auto;" onchange="stationFilterState.status=this.value; renderCurrent();">
+        <input class="input" style="width:180px; padding:7px 10px;" placeholder="🔍 بحث باسم المحطة..." value="${esc(stationFilterState.q)}" oninput="stationFilterState.q=this.value; updateStationsDynamicArea();" />
+        <select class="select" style="width:auto;" onchange="stationFilterState.status=this.value; updateStationsDynamicArea();">
           <option value="all" ${stationFilterState.status==="all"?"selected":""}>كل الحالات التشغيلية</option>
           <option value="محطة محورية" ${stationFilterState.status==="محطة محورية"?"selected":""}>محطة محورية</option>
           <option value="في الخدمة" ${stationFilterState.status==="في الخدمة"?"selected":""}>عاملة بسعة خطوط</option>
           <option value="خارج الخدمة" ${stationFilterState.status==="خارج الخدمة"?"selected":""}>خارج الخدمة</option>
         </select>
-        <select class="select" style="width:auto;" onchange="stationFilterState.coords=this.value; renderCurrent();">
+        <select class="select" style="width:auto;" onchange="stationFilterState.coords=this.value; updateStationsDynamicArea();">
           <option value="all" ${stationFilterState.coords==="all"?"selected":""}>كل الإحداثيات</option>
           <option value="with" ${stationFilterState.coords==="with"?"selected":""}>بإحداثيات</option>
           <option value="without" ${stationFilterState.coords==="without"?"selected":""}>بدون إحداثيات</option>
         </select>
-        <select class="select" style="width:auto;" onchange="stationFilterState.sector=this.value; renderCurrent();">
+        <select class="select" style="width:auto;" onchange="stationFilterState.sector=this.value; updateStationsDynamicArea();">
           <option value="all">كل القطاعات</option>
           ${snap.sectors.map((s) => `<option value="${s.sectorNumber}" ${stationFilterState.sector==String(s.sectorNumber)?"selected":""}>${esc(s.name)}</option>`).join("")}
         </select>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        ${canEdit() ? `<button class="btn btn-primary" onclick="openAddStationModal()">➕ إضافة محطة</button>` : ""}
+        ${canEdit() ? `<button class="btn btn-primary" onclick="openAddStationModal()">➕ إضافة محطة ميكروية</button>` : ""}
         <button class="btn btn-light" onclick="navigate('reports', { tab:'guards' })">📄 تقرير الحراس</button>
       </div>
     </div>
@@ -4274,15 +5320,12 @@ function renderStations(root, snap) {
                 </div>
                 <span class="badge ${statusCls}">${esc(st.operationalStatus)}</span>
               </div>
-
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
                 <span class="badge ${st.capacityDisplay.cls}">السعة / النوع: ${esc(st.capacityDisplay.text)}</span>
                 <span class="badge ${b.cls}">الكادر: ${st.occupied}/${st.required} (${st.rate}%)</span>
                 <span class="badge ${st.guardOccupied >= st.guardQuota ? "badge-green" : "badge-amber"}">🛡️ الحراس: ${st.guardOccupied}/${st.guardQuota}</span>
               </div>
-
               <div class="progress-wrap"><div class="progress-bar" style="width:${Math.min(st.rate,100)}%; background:${b.color};"></div></div>
-
               <div class="flex-between" style="margin-top:10px; padding-top:8px; border-top:1px solid #F1F5F9; font-size:11px;">
                 <span style="color:var(--muted);">${st.hasCoordinates ? `📍 (${Number(st.latitude).toFixed(4)}, ${Number(st.longitude).toFixed(4)})` : "⚠️ بدون إحداثيات"}</span>
                 <div style="display:flex; gap:5px;">
@@ -4297,18 +5340,287 @@ function renderStations(root, snap) {
     ` : `
       <div class="card" style="text-align:center; padding:26px;">
         <div style="font-size:32px; margin-bottom:8px;">📡</div>
-        <div style="font-weight:800; font-size:14px; margin-bottom:6px;">لا توجد محطات مطابقة للتصفية الحالية</div>
-        <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">يمكنك استيراد المحطات تلقائياً من جدول الحراس والسعات في تبويب «البيانات» أو إضافة محطة يدوياً.</div>
+        <div style="font-weight:800; font-size:14px; margin-bottom:6px;">لا توجد محطات ميكروية مطابقة للتصفية الحالية</div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">يمكنك استيراد المحطات الميكروية تلقائياً من جدول الحراس والسعات في تبويب «البيانات» أو إضافتها يدوياً.</div>
         <button class="btn btn-primary" onclick="navigate('data-hub')">☁️ استيراد من مركز البيانات</button>
       </div>
     `}
   `;
 }
 
+async function quickStepUnitLines(unitId, delta) {
+  if (!canEdit()) return;
+  const input = document.getElementById(`qLines_${unitId}`);
+  const current = input ? (Number(input.value) || 0) : ((state.cache.stationUnits || []).find((x) => x.id === unitId)?.linesCount || 0);
+  const nextVal = Math.max(0, current + delta);
+  if (input) input.value = nextVal;
+  await persistQuickUnitLines(unitId, nextVal);
+}
+
+async function quickSaveUnitLines(unitId) {
+  if (!canEdit()) return;
+  const input = document.getElementById(`qLines_${unitId}`);
+  if (!input) return;
+  const val = Math.max(0, Number(parseLocalizedNumber(input.value)) || 0);
+  input.value = val;
+  await persistQuickUnitLines(unitId, val);
+}
+
+async function persistQuickUnitLines(unitId, newLinesCount) {
+  const rawList = await dbApi.getAll("station_units");
+  const existing = rawList.find((x) => x.id === unitId);
+  if (!existing) return;
+  const oldVal = Number(existing.linesCount) || 0;
+  if (oldVal === newLinesCount) return;
+
+  const updated = { ...existing, linesCount: newLinesCount };
+  await dbApi.put("station_units", updated);
+  await logAudit("StationUnit", unitId, "UPDATE", { unitName: existing.unitName, linesCount: oldVal }, { unitName: existing.unitName, linesCount: newLinesCount });
+
+  state.cache = await loadSnapshot();
+  updateStationsDynamicArea();
+  const msgEl = document.getElementById("stationsMsgBox");
+  if (msgEl) msgEl.textContent = `✅ حُفظ (${existing.unitName}: ${newLinesCount} خط)`;
+}
+
+function tryParseCoordPair(rawStr, latInputId, lngInputId) {
+  const s = String(rawStr || "").trim().replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
+  const m = s.match(/(-?\d+(?:\.\d+)?)\s*[,،;\s]\s*(-?\d+(?:\.\d+)?)/);
+  if (m) {
+    const latEl = document.getElementById(latInputId);
+    const lngEl = document.getElementById(lngInputId);
+    if (latEl) latEl.value = m[1];
+    if (lngEl) lngEl.value = m[2];
+    return true;
+  }
+  return false;
+}
+
+function fillModalCoordsFromGps(latInputId, lngInputId) {
+  if (!navigator.geolocation) return alert("متصفحك لا يدعم تحديد الموقع الجغرافي (GPS).");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const latEl = document.getElementById(latInputId);
+      const lngEl = document.getElementById(lngInputId);
+      if (latEl) latEl.value = pos.coords.latitude.toFixed(6);
+      if (lngEl) lngEl.value = pos.coords.longitude.toFixed(6);
+    },
+    (err) => alert("تعذر جلب موقعك الحالي: " + err.message),
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function openStationUnitModal(unitId = null, defaultParentCenter = "") {
+  const snap = state.cache || {};
+  const existing = unitId ? (snap.stationUnits || []).find((u) => u.id === unitId) : null;
+  const parentNames = Array.from(new Set([
+    ...(snap.stationUnits || []).map((u) => u.parentCenterName),
+    ...(snap.onlyCenters || []).map((c) => c.name),
+    defaultParentCenter
+  ].filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
+
+  const knownTypes = Array.from(new Set([
+    "SDRE", "IMS", "ONUOT-S", "ONUOT-H", "ONUIN-S", "ONUIN-H", "ONU", "ONUOUT-H", "ONUOT-s-in", "PMP", "RDLU", "EWSD", "AXE10",
+    ...(snap.stationUnits || []).map((u) => u.unitType).filter(Boolean)
+  ]));
+
+  const modalTitle = existing ? `✏️ تعديل الوحدة: ${esc(existing.unitName)}` : "➕ إضافة وحدة / محطة جديدة";
+
+  openModal(`
+    <h3 style="margin:0 0 10px; font-size:15px;">${modalTitle}</h3>
+
+    <div class="modal-section">
+      <div class="modal-section-title">📶 بيانات الوحدة والسعة</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">المركز الأم *</label>
+          <input id="suParent" list="suParentList" class="input" value="${esc(existing?.parentCenterName || defaultParentCenter || "")}" placeholder="مثال: مركز الزهراء" />
+          <datalist id="suParentList">${parentNames.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">اسم الوحدة *</label>
+          <input id="suName" class="input" value="${esc(existing?.unitName || "")}" placeholder="مثال: فيروزة1 / السكن الشبابي1" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">النوع (SDRE, IMS, ONUOT-S...)</label>
+          <input id="suType" list="suTypeList" class="input" value="${esc(existing?.unitType || "")}" placeholder="مثال: ONUOT-S" />
+          <datalist id="suTypeList">${knownTypes.map((t) => `<option value="${esc(t)}">`).join("")}</datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">حالة الخدمة</label>
+          <select id="suInService" class="select">
+            <option value="IN" ${(existing?.inService || "IN")==="IN"?"selected":""}>IN (بالخدمة)</option>
+            <option value="OUT" ${existing?.inService==="OUT"?"selected":""}>OUT (خارج الخدمة)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">السعة الكلية *</label>
+          <input id="suCap" type="number" min="0" class="input" value="${existing ? existing.totalCapacity : 0}" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">عدد الخطوط / المشتركين</label>
+          <input id="suLines" type="number" min="0" class="input" value="${existing ? existing.linesCount : 0}" />
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <div class="modal-section-title">
+        <span>📍 الإحداثيات الجغرافية (GPS)</span>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-green" style="padding:4px 9px; font-size:11px;" onclick="fillModalCoordsFromGps('suLat', 'suLng')">🎯 جلب موقعي الحالي (GPS)</button>
+          ${existing ? `<button type="button" class="btn btn-primary" style="padding:4px 9px; font-size:11px;" onclick="pickUnitOnMap('${esc(existing.id)}', true)">🗺️ تحديد على الخريطة</button>` : ""}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">لصق سريع لإحداثيات خرائط جوجل (مثال: 34.7312, 36.7123)</label>
+        <input id="suPastePair" class="input" dir="ltr" placeholder="34.7312, 36.7123" oninput="tryParseCoordPair(this.value, 'suLat', 'suLng')" />
+      </div>
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">خط العرض (Latitude)</label>
+          <input id="suLat" class="input" dir="ltr" value="${existing?.hasCoordinates ? existing.latitude : ""}" placeholder="34.7312" oninput="if(this.value.includes(',')||this.value.includes('،')) tryParseCoordPair(this.value, 'suLat', 'suLng')" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">خط الطول (Longitude)</label>
+          <input id="suLng" class="input" dir="ltr" value="${existing?.hasCoordinates ? existing.longitude : ""}" placeholder="36.7123" />
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">ملاحظات</label>
+      <input id="suNotes" class="input" value="${esc(existing?.notes || "")}" placeholder="ملاحظات اختيارية..." />
+    </div>
+
+    <div class="flex-between">
+      <div>${existing ? `<button type="button" class="btn btn-red" onclick="deleteStationUnit('${esc(existing.id)}')">🗑️ حذف الوحدة</button>` : ""}</div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-light" onclick="closeModal()">إلغاء</button>
+        <button type="button" class="btn btn-primary" onclick="saveStationUnitModal('${esc(existing?.id || "")}')">💾 حفظ التعديلات</button>
+      </div>
+    </div>
+  `);
+}
+
+async function saveStationUnitModal(unitId = "") {
+  const parentCenterName = cleanOrgText(document.getElementById("suParent")?.value || "");
+  const unitName = cleanOrgText(document.getElementById("suName")?.value || "");
+  const unitType = cleanOrgText(document.getElementById("suType")?.value || "");
+  const inService = document.getElementById("suInService")?.value === "OUT" ? "OUT" : "IN";
+  const totalCapacity = Math.max(0, Number(parseLocalizedNumber(document.getElementById("suCap")?.value)) || 0);
+  const linesCount = Math.max(0, Number(parseLocalizedNumber(document.getElementById("suLines")?.value)) || 0);
+  const rawLat = (document.getElementById("suLat")?.value || "").trim();
+  const rawLng = (document.getElementById("suLng")?.value || "").trim();
+  const lat = parseLocalizedNumber(rawLat);
+  const lng = parseLocalizedNumber(rawLng);
+  const hasCoordinates = rawLat !== "" && rawLng !== "" && !isNaN(lat) && !isNaN(lng);
+  const notes = cleanOrgText(document.getElementById("suNotes")?.value || "");
+
+  if (!parentCenterName || !unitName) return alert("يرجى إدخال اسم المركز الأم واسم الوحدة.");
+
+  const allCenters = await dbApi.getAll("centers");
+  const matchedCenter = findMatchingCenterForEmp(parentCenterName, allCenters);
+
+  if (unitId) {
+    const existing = (await dbApi.getAll("station_units")).find((x) => x.id === unitId);
+    if (!existing) return;
+    const updated = {
+      ...existing,
+      parentCenterName,
+      centerId: matchedCenter ? matchedCenter.id : (existing.centerId || null),
+      unitName, unitType, inService, totalCapacity, linesCount,
+      latitude: hasCoordinates ? lat : null,
+      longitude: hasCoordinates ? lng : null,
+      hasCoordinates, notes
+    };
+    await dbApi.put("station_units", updated);
+    await logAudit("StationUnit", unitId, "UPDATE", existing, updated);
+  } else {
+    const created = {
+      id: makeId("su"),
+      parentCenterName,
+      centerId: matchedCenter ? matchedCenter.id : null,
+      unitName, unitType, inService, totalCapacity, linesCount,
+      latitude: hasCoordinates ? lat : null,
+      longitude: hasCoordinates ? lng : null,
+      hasCoordinates, notes
+    };
+    await dbApi.put("station_units", created);
+    await logAudit("StationUnit", created.id, "CREATE", null, created);
+  }
+
+  localStorage.removeItem("hr_db_cleared");
+  closeModal();
+  await renderCurrent();
+}
+
+async function deleteStationUnit(unitId) {
+  if (!canEdit()) return;
+  const existing = (await dbApi.getAll("station_units")).find((x) => x.id === unitId);
+  if (!existing) return;
+  if (!confirm(`تأكيد حذف الوحدة "${existing.unitName}" التابعة لـ "${existing.parentCenterName}"؟`)) return;
+  await dbApi.remove("station_units", unitId);
+  await logAudit("StationUnit", unitId, "DELETE", existing, null);
+  closeModal();
+  await renderCurrent();
+}
+
+function focusUnitOnMap(unitId) {
+  state.pickingUnitId = null;
+  state.pickingCenterId = null;
+  mapUiState.entityFilter = mapUiState.entityFilter === "centers" || mapUiState.entityFilter === "stations" ? "all" : mapUiState.entityFilter;
+  navigate("map", { focusUnitId: unitId });
+}
+
+function pickUnitOnMap(unitId, fromModal = false) {
+  if (fromModal) closeModal();
+  state.pickingCenterId = null;
+  state.pickingUnitId = unitId;
+  if (mapUiState.entityFilter === "centers" || mapUiState.entityFilter === "stations") mapUiState.entityFilter = "all";
+  navigate("map", { focusUnitId: unitId });
+}
+
+async function handleStationsExcelImport(file) {
+  if (!file) return;
+  const msgEl = document.getElementById("stationsMsgBox");
+  if (msgEl) { msgEl.style.color = "#92400E"; msgEl.textContent = "⏳ جاري الاستيراد وفك الدمج..."; }
+  try {
+    const res = await importSubscribersExcel(file, (m) => {
+      if (msgEl) msgEl.textContent = m;
+    });
+    await renderCurrent();
+    const msgAfter = document.getElementById("stationsMsgBox");
+    if (msgAfter) {
+      msgAfter.style.color = "#166534";
+      msgAfter.textContent = `✅ تم استيراد ${res.count} وحدة (سعة ${res.totalCapacity.toLocaleString("en-US")} • خطوط ${res.totalLines.toLocaleString("en-US")} • حفظ ${res.preservedCoords} إحداثيات)`;
+    }
+  } catch (err) {
+    alert(err.message || "حدث خطأ أثناء استيراد ملف الإحصائية");
+    if (msgEl) { msgEl.style.color = "#991B1B"; msgEl.textContent = "❌ فشل الاستيراد"; }
+  }
+}
+
+async function handleSeedReferenceUnitsClick() {
+  const msgEl = document.getElementById("stationsMsgBox");
+  if (msgEl) { msgEl.style.color = "#92400E"; msgEl.textContent = "⏳ جاري تثبيت البيانات المرجعية..."; }
+  const count = await seedReferenceStationUnits(true);
+  await renderCurrent();
+  const msgAfter = document.getElementById("stationsMsgBox");
+  if (msgAfter) {
+    msgAfter.style.color = "#166534";
+    msgAfter.textContent = `✅ تم تثبيت ومزامنة ${count} وحدة مرجعية بنجاح.`;
+  }
+}
+
 function openAddStationModal() {
   const sectors = state.cache.sectors || [];
   openModal(`
-    <h3 style="margin:0 0 12px; font-size:15px;">📡 إضافة محطة جديدة</h3>
+    <h3 style="margin:0 0 12px; font-size:15px;">📡 إضافة محطة ميكروية جديدة</h3>
     <div class="form-group"><label class="form-label">اسم المحطة</label><input id="nsName" class="input" placeholder="مثال: محطة التنف الميكروية" /></div>
     <div class="grid-2">
       <div class="form-group"><label class="form-label">القطاع</label><select id="nsSector" class="select">${sectors.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select></div>
@@ -4365,7 +5677,7 @@ async function moveCenterSector(centerId, sectorId) {
 }
 async function executeCenterMerge() {
   const primaryId = document.getElementById("primaryMergeSelect").value;
-  if (!primaryId || sectorFilterState.selectedMerge.length < 2) return alert("يرجى اختيار مركزين على الأقل وتحديد الرئيسي.");
+  if (!primaryId || sectorFilterState.selectedMerge.length < 2) return alert("يرجى اختيار مركزين أو أكثر وتحديد الرئيسي.");
   const allCenters = await dbApi.getAll("centers"), allEmps = await dbApi.getAll("employees"), allQuotas = await dbApi.getAll("center_malak_quotas");
   for (const childId of sectorFilterState.selectedMerge) {
     if (childId === primaryId) continue;
@@ -4483,6 +5795,8 @@ function renderCenterDetail(root, snap, centerId) {
   const coveredSpecs = new Set(["رئيس مركز", "تشغيل", "شبكات", "خدمات زبائن", ...teams.flatMap((t) => t.specs)].map(normalizeArabic));
   const extraOrgRows = quotaRowsWithKeys.filter((r) => !coveredSpecs.has(normalizeArabic(r.roleSpecialty)));
 
+  const linkedUnits = (snap.stationUnits || []).filter((u) => u.centerId === c.id);
+
   const saveBannerHtml = state.centerSaveBanner ? `
     <div class="card flex-between no-print" style="background:#DCFCE7; border-color:#86EFAC; color:#166534;">
       <div style="font-size:12px; font-weight:700;">✅ ${esc(state.centerSaveBanner)}</div>
@@ -4509,6 +5823,12 @@ function renderCenterDetail(root, snap, centerId) {
         </div>
         <span class="badge ${badge.cls}">${badge.text}</span>
       </div>
+
+      ${linkedUnits.length ? `
+        <div style="margin-top:10px; padding:8px 10px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:11px;">
+          <span>📶 <b>وحدات المشتركين التابعة (${linkedUnits.length}):</b> إجمالي السعة <b>${linkedUnits.reduce((s,u)=>s+u.totalCapacity,0).toLocaleString("en-US")}</b> • المشتركين <b>${linkedUnits.reduce((s,u)=>s+u.linesCount,0).toLocaleString("en-US")}</b></span>
+          <button class="btn btn-primary" style="padding:3px 9px; font-size:11px;" onclick="stationViewState.tab='units'; stationViewState.parentCenter='${esc(linkedUnits[0].parentCenterName)}'; navigate('stations')">عرض الوحدات</button>
+        </div>` : ""}
 
       ${(c.guardQuota > 0 || c.guardSuggested > 0 || c.effectiveExtraGuards > 0) ? `
         <div style="margin-top:10px; padding:8px 10px; border-radius:12px; background:#F8FAFC; border:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap; font-size:11px;">
@@ -4883,73 +6203,199 @@ async function deleteCenterMalak(rowKey) {
   closeModal(); await renderCurrent();
 }
 
-let mapUiState = { filter: "all", entityFilter: "all", colorMode: "occupancy", tileLayer: "osm" };
+// ==========================================
+// ENHANCED INTERACTIVE MAP (CENTERS + STATION UNITS + MICROWAVE STATIONS)
+// ==========================================
+let mapUiState = {
+  filter: "all",       // all | with | without | in | out | available
+  entityFilter: "all", // all | centers | units | stations
+  unitType: "all",
+  parentCenter: "all",
+  drawParentLines: false,
+  colorMode: "occupancy", // occupancy | sector | guards | type
+  tileLayer: "osm",
+  missingSearch: ""
+};
+
+function getMapFilteredItems(snap) {
+  const activeCentersAndStations = (snap.centers || []).filter((c) => !c.isMerged);
+  const allUnits = snap.stationUnits || [];
+
+  const includeCenters = mapUiState.entityFilter === "all" || mapUiState.entityFilter === "centers";
+  const includeStations = mapUiState.entityFilter === "all" || mapUiState.entityFilter === "stations";
+  const includeUnits = mapUiState.entityFilter === "all" || mapUiState.entityFilter === "units";
+
+  const matchFilterStatus = (item, kind) => {
+    if (mapUiState.filter === "with") return Boolean(item.hasCoordinates);
+    if (mapUiState.filter === "without") return !item.hasCoordinates;
+    if (mapUiState.filter === "in") {
+      return kind === "unit" ? item.inService === "IN" : item.operationalStatus !== "خارج الخدمة";
+    }
+    if (mapUiState.filter === "out") {
+      return kind === "unit" ? item.inService === "OUT" : item.operationalStatus === "خارج الخدمة";
+    }
+    if (mapUiState.filter === "available") {
+      return kind === "unit" ? (item.inService === "IN" && item.linesCount < item.totalCapacity) : item.vacant > 0;
+    }
+    return true;
+  };
+
+  let centersItems = [];
+  if (includeCenters || includeStations) {
+    centersItems = activeCentersAndStations.filter((c) => {
+      if (c.isStation && !includeStations) return false;
+      if (!c.isStation && !includeCenters) return false;
+      if (mapUiState.parentCenter !== "all") {
+        const pNorm = normalizeCenterFuzzyKey(mapUiState.parentCenter);
+        if (normalizeCenterFuzzyKey(c.name) !== pNorm) return false;
+      }
+      if (mapUiState.unitType !== "all") return false;
+      return matchFilterStatus(c, c.isStation ? "station" : "center");
+    });
+  }
+
+  // Always allow displaying selected parent center if parentCenter filter is chosen and units are shown
+  let extraParentCenter = null;
+  if (mapUiState.parentCenter !== "all" && includeUnits && !includeCenters) {
+    const pNorm = normalizeCenterFuzzyKey(mapUiState.parentCenter);
+    extraParentCenter = activeCentersAndStations.find((c) => !c.isStation && normalizeCenterFuzzyKey(c.name) === pNorm) || null;
+  }
+
+  let unitItems = [];
+  if (includeUnits) {
+    unitItems = allUnits.filter((u) => {
+      if (mapUiState.unitType !== "all" && (u.unitType || "غير محدد") !== mapUiState.unitType) return false;
+      if (mapUiState.parentCenter !== "all" && u.parentCenterName !== mapUiState.parentCenter) return false;
+      return matchFilterStatus(u, "unit");
+    });
+  }
+
+  return { centersItems, unitItems, extraParentCenter };
+}
 
 function renderMapPage(root, snap, params = {}) {
-  const activeAll = snap.centers.filter((c) => !c.isMerged);
-  const byEntity = activeAll.filter((c) =>
-    mapUiState.entityFilter === "centers" ? !c.isStation : mapUiState.entityFilter === "stations" ? c.isStation : true
-  );
-  const missing = byEntity.filter((c) => !c.hasCoordinates);
-  const filtered = byEntity.filter((c) => mapUiState.filter === "with" ? c.hasCoordinates : mapUiState.filter === "without" ? !c.hasCoordinates : true);
   if (params.focusCenterId) {
-    const target = activeAll.find((c) => c.id === params.focusCenterId);
-    if (target && !target.hasCoordinates) state.pickingCenterId = target.id;
+    const target = (snap.centers || []).find((c) => c.id === params.focusCenterId);
+    if (target && !target.hasCoordinates) {
+      state.pickingCenterId = target.id;
+      state.pickingUnitId = null;
+    }
   }
-  const pickingCenter = activeAll.find((c) => c.id === state.pickingCenterId);
+  if (params.focusUnitId) {
+    const targetU = (snap.stationUnits || []).find((u) => u.id === params.focusUnitId);
+    if (targetU && !targetU.hasCoordinates) {
+      state.pickingUnitId = targetU.id;
+      state.pickingCenterId = null;
+    }
+  }
+
+  const allActiveCenters = (snap.centers || []).filter((c) => !c.isMerged);
+  const allUnits = snap.stationUnits || [];
+  const allUnitTypes = Array.from(new Set(allUnits.map((u) => u.unitType || "غير محدد"))).sort();
+  const allParentNames = Array.from(new Set(allUnits.map((u) => u.parentCenterName))).sort((a, b) => a.localeCompare(b, "ar"));
+
+  const { centersItems, unitItems, extraParentCenter } = getMapFilteredItems(snap);
+  const allMissing = [
+    ...centersItems.filter((c) => !c.hasCoordinates).map((c) => ({ kind: "center", id: c.id, name: c.name, sub: `${c.sector.name} • ${c.capacityDisplay.text}`, icon: c.isStation ? "📡" : "🏢" })),
+    ...unitItems.filter((u) => !u.hasCoordinates).map((u) => ({ kind: "unit", id: u.id, name: u.unitName, sub: `${u.parentCenterName} • ${u.unitType || "—"} (${u.linesCount}/${u.totalCapacity})`, icon: "📶" }))
+  ];
+
+  const mQueryNorm = normalizeArabic(mapUiState.missingSearch);
+  const filteredMissing = mQueryNorm
+    ? allMissing.filter((m) => normalizeArabic(`${m.name} ${m.sub}`).includes(mQueryNorm))
+    : allMissing;
+
+  const pickingCenter = state.pickingCenterId ? allActiveCenters.find((c) => c.id === state.pickingCenterId) : null;
+  const pickingUnit = state.pickingUnitId ? allUnits.find((u) => u.id === state.pickingUnitId) : null;
+  const pickingLabel = pickingCenter ? pickingCenter.name : pickingUnit ? `${pickingUnit.unitName} (${pickingUnit.parentCenterName})` : "";
+  const pickingLat = pickingCenter ? (pickingCenter.latitude || "") : pickingUnit ? (pickingUnit.latitude || "") : "";
+  const pickingLng = pickingCenter ? (pickingCenter.longitude || "") : pickingUnit ? (pickingUnit.longitude || "") : "";
 
   const controlsBar = `
     <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:8px;">
       <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-        <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="mapUiState.entityFilter=this.value; renderCurrent();">
-          <option value="all" ${mapUiState.entityFilter==="all"?"selected":""}>الكل (${activeAll.length})</option>
-          <option value="centers" ${mapUiState.entityFilter==="centers"?"selected":""}>المراكز فقط (${activeAll.filter(x=>!x.isStation).length})</option>
-          <option value="stations" ${mapUiState.entityFilter==="stations"?"selected":""}>المحطات فقط (${activeAll.filter(x=>x.isStation).length})</option>
+        <select class="select" style="width:auto; padding:5px 8px; font-size:11px; font-weight:700;" onchange="mapUiState.entityFilter=this.value; renderCurrent();">
+          <option value="all" ${mapUiState.entityFilter==="all"?"selected":""}>🌐 الكل (مراكز + وحدات + محطات)</option>
+          <option value="centers" ${mapUiState.entityFilter==="centers"?"selected":""}>🏢 المراكز الرئيسية فقط (${allActiveCenters.filter(x=>!x.isStation).length})</option>
+          <option value="units" ${mapUiState.entityFilter==="units"?"selected":""}>📶 وحدات المشتركين فقط (${allUnits.length})</option>
+          <option value="stations" ${mapUiState.entityFilter==="stations"?"selected":""}>📡 المحطات الميكروية فقط (${allActiveCenters.filter(x=>x.isStation).length})</option>
         </select>
+
+        <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="mapUiState.unitType=this.value; renderCurrent();">
+          <option value="all">كل الأنواع (${allUnitTypes.length})</option>
+          ${allUnitTypes.map((t) => `<option value="${esc(t)}" ${mapUiState.unitType===t?"selected":""}>${esc(t)}</option>`).join("")}
+        </select>
+
+        <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="mapUiState.parentCenter=this.value; renderCurrent();">
+          <option value="all">كل المراكز الأم</option>
+          ${allParentNames.map((n) => `<option value="${esc(n)}" ${mapUiState.parentCenter===n?"selected":""}>${esc(n)}</option>`).join("")}
+        </select>
+
         <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="mapUiState.tileLayer=this.value; applyMapTileLayer(this.value);">
           <option value="osm" ${mapUiState.tileLayer==="osm"?"selected":""}>🗺️ خريطة الشوارع</option>
           <option value="satellite" ${mapUiState.tileLayer==="satellite"?"selected":""}>🛰️ قمر صناعي هجين</option>
           <option value="topo" ${mapUiState.tileLayer==="topo"?"selected":""}>⛰️ التضاريس</option>
           <option value="positron" ${mapUiState.tileLayer==="positron"?"selected":""}>🌫️ خريطة هادئة</option>
         </select>
+
         <select class="select" style="width:auto; padding:5px 8px; font-size:11px;" onchange="mapUiState.colorMode=this.value; renderCurrent();">
           <option value="occupancy" ${mapUiState.colorMode==="occupancy"?"selected":""}>🎨 حسب الإشغال</option>
+          <option value="type" ${mapUiState.colorMode==="type"?"selected":""}>🎨 حسب نوع الوحدة</option>
           <option value="sector" ${mapUiState.colorMode==="sector"?"selected":""}>🎨 حسب القطاع</option>
           <option value="guards" ${mapUiState.colorMode==="guards"?"selected":""}>🛡️ حسب الحراسة</option>
         </select>
       </div>
+
       <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
-        <select id="mapQuickJump" class="select" style="width:170px; padding:5px 8px; font-size:11px;" onchange="jumpToMapCenter(this.value)">
-          <option value="">🔍 انتقال سريع لمركز/محطة...</option>
-          ${byEntity.map((c) => `<option value="${esc(c.id)}">${c.isStation?"📡":"🏢"} ${esc(c.name)}${c.hasCoordinates?"":" (بدون إحداثيات)"}</option>`).join("")}
+        <select id="mapQuickJump" class="select" style="width:190px; padding:5px 8px; font-size:11px;" onchange="jumpToMapItem(this.value)">
+          <option value="">🔍 انتقال سريع على الخريطة...</option>
+          <optgroup label="🏢 المراكز الرئيسية">
+            ${allActiveCenters.filter(c=>!c.isStation).map((c) => `<option value="ctr:${esc(c.id)}">🏢 ${esc(c.name)}${c.hasCoordinates?"":" (بدون إحداثيات)"}</option>`).join("")}
+          </optgroup>
+          <optgroup label="📶 وحدات المشتركين (${allUnits.length})">
+            ${allUnits.map((u) => `<option value="unit:${esc(u.id)}">📶 ${esc(u.unitName)} (${esc(u.parentCenterName)})${u.hasCoordinates?"":" ⚠️"}</option>`).join("")}
+          </optgroup>
+          <optgroup label="📡 المحطات الميكروية">
+            ${allActiveCenters.filter(c=>c.isStation).map((c) => `<option value="ctr:${esc(c.id)}">📡 ${esc(c.name)}${c.hasCoordinates?"":" ⚠️"}</option>`).join("")}
+          </optgroup>
         </select>
         <button class="btn btn-green" style="padding:6px 10px; font-size:11px;" onclick="locateUserOnMap()">🎯 موقعي GPS</button>
         <button class="btn ${state.mapFullscreen?"btn-red":"btn-dark"}" style="padding:6px 10px; font-size:11px;" onclick="toggleMapFullscreen()">${state.mapFullscreen?"🗗 تصغير":"⛶ ملء الشاشة"}</button>
       </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; font-size:11px;">
+      <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:700; color:var(--primary-dark);">
+        <input type="checkbox" ${mapUiState.drawParentLines?"checked":""} onchange="mapUiState.drawParentLines=this.checked; renderCurrent();" />
+        <span>🔗 ربط الوحدات بمركزها الأم بخطوط إرشادية</span>
+      </label>
+      <span style="color:var(--muted);">• المعروض بإحداثيات: <b>${centersItems.filter(x=>x.hasCoordinates).length + unitItems.filter(x=>x.hasCoordinates).length}</b> (مراكز/محطات: ${centersItems.filter(x=>x.hasCoordinates).length} • وحدات: ${unitItems.filter(x=>x.hasCoordinates).length})</span>
     </div>
   `;
 
   root.innerHTML = `
     ${!state.mapFullscreen ? `
       <div class="card flex-between">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn ${mapUiState.filter==="all"?"btn-primary":"btn-light"}" onclick="mapUiState.filter='all'; renderCurrent();">الكل (${byEntity.length})</button>
-          <button class="btn ${mapUiState.filter==="with"?"btn-green":"btn-light"}" onclick="mapUiState.filter='with'; renderCurrent();">بإحداثيات (${byEntity.length - missing.length})</button>
-          <button class="btn ${mapUiState.filter==="without"?"btn-amber":"btn-light"}" onclick="mapUiState.filter='without'; renderCurrent();">مفقودة (${missing.length})</button>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="btn ${mapUiState.filter==="all"?"btn-primary":"btn-light"}" style="padding:6px 10px; font-size:11px;" onclick="mapUiState.filter='all'; renderCurrent();">الكل</button>
+          <button class="btn ${mapUiState.filter==="with"?"btn-green":"btn-light"}" style="padding:6px 10px; font-size:11px;" onclick="mapUiState.filter='with'; renderCurrent();">📍 بإحداثيات</button>
+          <button class="btn ${mapUiState.filter==="without"?"btn-amber":"btn-light"}" style="padding:6px 10px; font-size:11px;" onclick="mapUiState.filter='without'; renderCurrent();">⚠️ بدون إحداثيات (${allMissing.length})</button>
+          <button class="btn ${mapUiState.filter==="in"?"btn-primary":"btn-light"}" style="padding:6px 10px; font-size:11px;" onclick="mapUiState.filter='in'; renderCurrent();">🟢 بالخدمة IN</button>
+          <button class="btn ${mapUiState.filter==="out"?"btn-red":"btn-light"}" style="padding:6px 10px; font-size:11px;" onclick="mapUiState.filter='out'; renderCurrent();">🔴 خارج الخدمة OUT</button>
+          <button class="btn ${mapUiState.filter==="available"?"btn-purple":"btn-light"}" style="padding:6px 10px; font-size:11px;" onclick="mapUiState.filter='available'; renderCurrent();">📶 متاحة للسعة</button>
         </div>
-        <span style="font-size:11px; color:var(--muted);">انقر على أي علامة لعرض السعة والحراسة والانتقال للتقرير</span>
+        <span style="font-size:11px; color:var(--muted);">🏢 مركز • 📶 وحدة مشتركين • 📡 محطة ميكروية</span>
       </div>
     ` : ""}
 
-    ${pickingCenter ? `<div class="card" style="background:#FFFBEB; border-color:#FCD34D; ${state.mapFullscreen?"position:fixed; bottom:12px; left:12px; right:12px; z-index:990; margin:0; box-shadow:0 8px 25px rgba(0,0,0,.2);":""}">
+    ${(pickingCenter || pickingUnit) ? `<div class="card" style="background:#FFFBEB; border-color:#FCD34D; ${state.mapFullscreen?"position:fixed; bottom:12px; left:12px; right:12px; z-index:990; margin:0; box-shadow:0 8px 25px rgba(0,0,0,.2);":""}">
       <div class="flex-between" style="margin-bottom:8px;">
-        <b style="font-size:12px; color:#92400E;">🎯 انقر على الخريطة لتحديد موقع (${esc(pickingCenter.name)}) أو أدخل يدوياً:</b>
-        <button class="btn btn-light" style="padding:4px 9px;" onclick="state.pickingCenterId=null; renderCurrent();">إلغاء</button>
+        <b style="font-size:12px; color:#92400E;">🎯 انقر على الخريطة لتحديد موقع (${esc(pickingLabel)}) أو أدخل/الصق الإحداثيات:</b>
+        <button class="btn btn-light" style="padding:4px 9px;" onclick="state.pickingCenterId=null; state.pickingUnitId=null; renderCurrent();">إلغاء</button>
       </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <input id="manualLat" class="input" style="width:130px; padding:6px 9px;" placeholder="خط العرض" value="${pickingCenter.latitude||""}" />
-        <input id="manualLng" class="input" style="width:130px; padding:6px 9px;" placeholder="خط الطول" value="${pickingCenter.longitude||""}" />
-        <button class="btn btn-primary" onclick="saveManualCoords('${esc(pickingCenter.id)}')">حفظ</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <input id="manualLat" class="input" style="width:135px; padding:6px 9px;" dir="ltr" placeholder="خط العرض (أو لصق زوج)" value="${pickingLat}" oninput="if(this.value.includes(',')||this.value.includes('،')) tryParseCoordPair(this.value, 'manualLat', 'manualLng')" />
+        <input id="manualLng" class="input" style="width:135px; padding:6px 9px;" dir="ltr" placeholder="خط الطول" value="${pickingLng}" />
+        <button class="btn btn-primary" onclick="saveManualPickedCoords()">💾 حفظ الموقع</button>
       </div>
     </div>` : ""}
 
@@ -4960,16 +6406,21 @@ function renderMapPage(root, snap, params = {}) {
 
     ${!state.mapFullscreen ? `
       <div class="card">
-        <h3 style="margin:0 0 8px; font-size:14px; color:#92400E;">⚠️ مواقع بدون إحداثيات (${missing.length})</h3>
-        <div class="grid-2">${missing.map((c) => `
+        <div class="flex-between" style="margin-bottom:8px;">
+          <h3 style="margin:0; font-size:14px; color:#92400E;">⚠️ مواقع بدون إحداثيات (${allMissing.length})</h3>
+          <input class="input" style="width:220px; padding:6px 10px; font-size:12px;" placeholder="🔍 تصفية المواقع المفقودة..." value="${esc(mapUiState.missingSearch)}" oninput="mapUiState.missingSearch=this.value; renderCurrent();" />
+        </div>
+        <div class="grid-2">${filteredMissing.slice(0, 60).map((m) => `
           <div class="flex-between" style="background:#FFFBEB; border:1px solid #FDE68A; padding:8px 10px; border-radius:12px; font-size:12px;">
-            <div><b>${c.isStation?"📡":"🏢"} ${esc(c.name)}</b><br><small style="color:var(--muted);">${esc(c.sector.name)} • ${esc(c.capacityDisplay.text)}</small></div>
-            ${canEdit() ? `<button class="btn btn-amber" onclick="state.pickingCenterId='${esc(c.id)}'; renderCurrent();">📍 تحديد الموقع</button>` : ""}
-          </div>`).join("") || '<small style="color:var(--green);">جميع المراكز والمحطات تمتلك إحداثيات!</small>'}</div>
+            <div><b>${m.icon} ${esc(m.name)}</b><br><small style="color:var(--muted);">${esc(m.sub)}</small></div>
+            ${canEdit() ? `<button class="btn btn-amber" onclick="${m.kind==="center" ? `state.pickingCenterId='${esc(m.id)}'; state.pickingUnitId=null;` : `state.pickingUnitId='${esc(m.id)}'; state.pickingCenterId=null;`} renderCurrent(); window.scrollTo({top:0, behavior:'smooth'});">📍 تحديد الموقع</button>` : ""}
+          </div>`).join("") || '<small style="color:var(--green);">جميع العناصر المعروضة تمتلك إحداثيات!</small>'}</div>
+        ${filteredMissing.length > 60 ? `<div style="font-size:11px; color:var(--muted); margin-top:8px;">يتم عرض أول 60 نتيجة — استخدم مربع البحث بالأعلى للوصول السريع لأي وحدة.</div>` : ""}
       </div>
     ` : ""}
   `;
-  initMapWidget(filtered, params.focusCenterId);
+
+  initMapWidget(centersItems, unitItems, extraParentCenter, snap, params.focusCenterId, params.focusUnitId);
 }
 
 function applyMapTileLayer(mode) {
@@ -5008,8 +6459,13 @@ function locateUserOnMap() {
         className: "", iconSize: null,
         html: `<div style="width:16px; height:16px; border-radius:50%; background:#0B5ED7; border:3px solid #fff; box-shadow:0 0 12px #0B5ED7;"></div>`
       });
+      const assignBtn = state.pickingCenterId
+        ? `<br><button class="btn btn-primary" style="margin-top:6px; padding:4px 8px; font-size:11px;" onclick="saveCenterCoords('${esc(state.pickingCenterId)}', ${latitude}, ${longitude})">اعتماد كموقع للمركز/المحطة</button>`
+        : state.pickingUnitId
+          ? `<br><button class="btn btn-primary" style="margin-top:6px; padding:4px 8px; font-size:11px;" onclick="saveUnitCoords('${esc(state.pickingUnitId)}', ${latitude}, ${longitude})">اعتماد كموقع للوحدة</button>`
+          : "";
       state.userGpsMarker = L.marker([latitude, longitude], { icon: gpsIcon }).addTo(map)
-        .bindPopup(`<div dir="rtl"><b>📍 موقعك الحالي</b><br><small>${latitude.toFixed(5)}, ${longitude.toFixed(5)}</small>${state.pickingCenterId ? `<br><button class="btn btn-primary" style="margin-top:6px; padding:4px 8px; font-size:11px;" onclick="saveCenterCoords('${esc(state.pickingCenterId)}', ${latitude}, ${longitude})">اعتماد كموقع للمركز/المحطة</button>` : ""}</div>`)
+        .bindPopup(`<div dir="rtl"><b>📍 موقعك الحالي</b><br><small>${latitude.toFixed(5)}, ${longitude.toFixed(5)}</small>${assignBtn}</div>`)
         .openPopup();
       map.setView([latitude, longitude], 14);
     },
@@ -5018,35 +6474,94 @@ function locateUserOnMap() {
   );
 }
 
-function jumpToMapCenter(centerId) {
-  if (!centerId) return;
-  const c = (state.cache.centers || []).find((x) => x.id === centerId);
-  if (!c) return;
-  if (!c.hasCoordinates) {
-    if (canEdit() && confirm(`"${c.name}" لا يمتلك إحداثيات حالياً. هل تريد تفعيل وضع النقر لتحديد موقعه على الخريطة؟`)) {
-      state.pickingCenterId = c.id; renderCurrent();
+function jumpToMapItem(val) {
+  if (!val) return;
+  const [kind, id] = val.split(":");
+  if (kind === "unit") {
+    const u = (state.cache.stationUnits || []).find((x) => x.id === id);
+    if (!u) return;
+    if (!u.hasCoordinates) {
+      if (canEdit() && confirm(`الوحدة "${u.unitName}" (${u.parentCenterName}) لا تمتلك إحداثيات حالياً. هل تريد تفعيل وضع النقر لتحديد موقعها على الخريطة؟`)) {
+        state.pickingUnitId = u.id;
+        state.pickingCenterId = null;
+        renderCurrent();
+      }
+      return;
     }
-    return;
-  }
-  if (state.mapInstance) {
-    state.mapInstance.setView([c.latitude, c.longitude], 14);
-    const marker = state.mapMarkersMap?.get(c.id);
-    if (marker) marker.openPopup();
+    if (state.mapInstance) {
+      state.mapInstance.setView([u.latitude, u.longitude], 14);
+      const marker = state.mapMarkersMap?.get(`unit:${u.id}`);
+      if (marker) marker.openPopup();
+    }
+  } else {
+    const c = (state.cache.centers || []).find((x) => x.id === id);
+    if (!c) return;
+    if (!c.hasCoordinates) {
+      if (canEdit() && confirm(`"${c.name}" لا يمتلك إحداثيات حالياً. هل تريد تفعيل وضع النقر لتحديد موقعه على الخريطة؟`)) {
+        state.pickingCenterId = c.id;
+        state.pickingUnitId = null;
+        renderCurrent();
+      }
+      return;
+    }
+    if (state.mapInstance) {
+      state.mapInstance.setView([c.latitude, c.longitude], 14);
+      const marker = state.mapMarkersMap?.get(`ctr:${c.id}`);
+      if (marker) marker.openPopup();
+    }
   }
 }
 
-function initMapWidget(centers, focusId) {
+function initMapWidget(centersList, unitsList, extraParentCenter, snap, focusCenterId, focusUnitId) {
   const container = document.getElementById("leafletMap");
   if (!window.L) { container.innerHTML = `<div style="padding:20px; text-align:center; color:var(--muted);">الخريطة تتطلب إنترنت؛ يمكنك إدخال الإحداثيات يدوياً بالأعلى.</div>`; return; }
-  const withC = centers.filter((c) => c.hasCoordinates);
-  const focus = centers.find((c) => c.id === focusId && c.hasCoordinates);
-  const centerPt = focus ? [focus.latitude, focus.longitude] : withC[0] ? [withC[0].latitude, withC[0].longitude] : [34.73, 36.71];
-  const map = L.map(container).setView(centerPt, focus ? 13 : 10);
+
+  const drawCenters = [...centersList];
+  if (extraParentCenter && extraParentCenter.hasCoordinates && !drawCenters.some((c) => c.id === extraParentCenter.id)) {
+    drawCenters.push(extraParentCenter);
+  }
+  const withC = drawCenters.filter((c) => c.hasCoordinates);
+  const withU = unitsList.filter((u) => u.hasCoordinates);
+
+  const focusC = focusCenterId ? withC.find((c) => c.id === focusCenterId) : null;
+  const focusU = focusUnitId ? withU.find((u) => u.id === focusUnitId) : null;
+  const centerPt = focusU
+    ? [focusU.latitude, focusU.longitude]
+    : focusC
+      ? [focusC.latitude, focusC.longitude]
+      : withC[0]
+        ? [withC[0].latitude, withC[0].longitude]
+        : withU[0]
+          ? [withU[0].latitude, withU[0].longitude]
+          : [34.73, 36.71];
+
+  const map = L.map(container).setView(centerPt, (focusC || focusU) ? 14 : 10);
   state.mapInstance = map;
   applyMapTileLayer(mapUiState.tileLayer);
   state.mapMarkersMap = new Map();
 
-  map.on("click", async (e) => { if (state.pickingCenterId) await saveCenterCoords(state.pickingCenterId, e.latlng.lat, e.latlng.lng); });
+  map.on("click", async (e) => {
+    if (state.pickingCenterId) await saveCenterCoords(state.pickingCenterId, e.latlng.lat, e.latlng.lng);
+    else if (state.pickingUnitId) await saveUnitCoords(state.pickingUnitId, e.latlng.lat, e.latlng.lng);
+  });
+
+  if (mapUiState.drawParentLines) {
+    const centerCoordById = new Map();
+    const centerCoordByKey = new Map();
+    (snap.centers || []).filter((c) => c.hasCoordinates).forEach((c) => {
+      centerCoordById.set(c.id, [c.latitude, c.longitude]);
+      centerCoordByKey.set(normalizeCenterFuzzyKey(c.name), [c.latitude, c.longitude]);
+    });
+    withU.forEach((u) => {
+      const pCoord = (u.centerId && centerCoordById.get(u.centerId)) || centerCoordByKey.get(normalizeCenterFuzzyKey(u.parentCenterName));
+      if (pCoord) {
+        L.polyline([pCoord, [u.latitude, u.longitude]], {
+          color: "#0B5ED7", weight: 2, dashArray: "5,6", opacity: 0.65
+        }).addTo(map);
+      }
+    });
+  }
+
   withC.forEach((c) => {
     const occCol = c.rate >= 80 ? "#198754" : c.rate >= 50 ? "#FD7E14" : "#DC3545";
     const guardCol = c.guardQuota === 0 ? "#64748B" : c.guardOccupied >= c.guardQuota ? "#198754" : c.guardOccupied > 0 ? "#FD7E14" : "#DC3545";
@@ -5056,11 +6571,11 @@ function initMapWidget(centers, focusId) {
       className: "", iconSize: null,
       html: `<div class="custom-marker-badge" style="border: 2px solid ${col};">
                <span style="width:8px; height:8px; border-radius:50%; background:${col}; flex-shrink:0;"></span>
-               <span>${c.isStation ? "📡 " : ""}${esc(shortName)}</span>
+               <span>${c.isStation ? "📡" : "🏢"} ${esc(shortName)}</span>
              </div>`
     });
     const m = L.marker([c.latitude, c.longitude], { icon }).addTo(map).bindPopup(`
-      <div dir="rtl" style="min-width:190px; font-family:Cairo,sans-serif;">
+      <div dir="rtl" style="min-width:195px; font-family:Cairo,sans-serif;">
         <div style="font-weight:800; font-size:13px; color:#0F4C81;">${c.isStation?"📡":"🏢"} ${esc(c.name)}</div>
         <div style="font-size:11px; color:#64748B; margin:3px 0;">${esc(c.sector.name)} • ${esc(c.operationalStatus)}</div>
         <div style="font-size:11px; margin-bottom:2px;">📶 <b>السعة:</b> ${esc(c.capacityDisplay.text)}</div>
@@ -5072,19 +6587,71 @@ function initMapWidget(centers, focusId) {
           <a href="#" onclick="event.preventDefault(); navigate('reports',{tab:'center', centerId:'${esc(c.id)}'})" style="font-weight:700; color:#198754;">📄 التقرير الكامل</a>
         </div>
       </div>`);
-    state.mapMarkersMap.set(c.id, m);
+    state.mapMarkersMap.set(`ctr:${c.id}`, m);
+    if (focusC && focusC.id === c.id) m.openPopup();
   });
+
+  withU.forEach((u) => {
+    const occCol = u.inService === "OUT" ? "#DC3545" : u.rate >= 85 ? "#DC3545" : u.rate >= 50 ? "#FD7E14" : "#198754";
+    const typeCol = getUnitTypeColorHex(u.unitType);
+    const col = mapUiState.colorMode === "type" ? typeCol : mapUiState.colorMode === "sector" ? (u.sector?.colorCode || "#0B5ED7") : occCol;
+    const icon = L.divIcon({
+      className: "", iconSize: null,
+      html: `<div class="custom-marker-badge" style="border: 2px dashed ${col}; background:#F8FAFC;">
+               <span style="width:7px; height:7px; border-radius:2px; background:${col}; flex-shrink:0;"></span>
+               <span>📶 ${esc(u.unitName)}</span>
+             </div>`
+    });
+    const m = L.marker([u.latitude, u.longitude], { icon }).addTo(map).bindPopup(`
+      <div dir="rtl" style="min-width:215px; font-family:Cairo,sans-serif;">
+        <div style="font-weight:800; font-size:13px; color:#0F4C81;">📶 ${esc(u.unitName)}</div>
+        <div style="font-size:11px; color:#64748B; margin:2px 0;">🏢 يتبع: <b>${esc(u.parentCenterName)}</b></div>
+        <div style="display:flex; gap:5px; margin:4px 0;">
+          <span class="badge ${getUnitTypeBadgeClass(u.unitType)}" style="font-size:10px;">${esc(u.unitType || "غير محدد")}</span>
+          <span class="badge ${u.inService==="IN"?"badge-green":"badge-red"}" style="font-size:10px;">${esc(u.inService)}</span>
+        </div>
+        <div style="font-size:11px; margin-bottom:2px;">📶 <b>السعة الكلية:</b> ${u.totalCapacity.toLocaleString("en-US")}</div>
+        <div style="font-size:11px; margin-bottom:2px;">☎️ <b>الخطوط / المشتركين:</b> ${u.linesCount.toLocaleString("en-US")} (<b>${u.rate}%</b>)</div>
+        <div style="font-size:10px; color:#64748B; margin-bottom:8px;">📍 ${u.latitude.toFixed(5)}, ${u.longitude.toFixed(5)}</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          ${canEdit() ? `<button class="btn btn-primary" style="padding:4px 8px; font-size:10px;" onclick="openStationUnitModal('${esc(u.id)}')">✏️ تعديل الخطوط والبيانات</button>` : ""}
+          ${canEdit() ? `<button class="btn btn-amber" style="padding:4px 8px; font-size:10px;" onclick="state.pickingUnitId='${esc(u.id)}'; state.pickingCenterId=null; renderCurrent();">📍 تعديل الإحداثيات</button>` : ""}
+          <button class="btn btn-light" style="padding:4px 8px; font-size:10px;" onclick="${u.centerId ? `navigate('center-detail',{id:'${esc(u.centerId)}'})` : `stationViewState.tab='units'; stationViewState.parentCenter='${esc(u.parentCenterName)}'; navigate('stations')`}">🏢 فتح المركز الأم</button>
+        </div>
+      </div>`);
+    state.mapMarkersMap.set(`unit:${u.id}`, m);
+    if (focusU && focusU.id === u.id) m.openPopup();
+  });
+
   setTimeout(() => map.invalidateSize(), 120);
 }
 
-async function saveManualCoords(id) {
-  const lat = parseLocalizedNumber(document.getElementById("manualLat").value), lng = parseLocalizedNumber(document.getElementById("manualLng").value);
+async function saveManualPickedCoords() {
+  const lat = parseLocalizedNumber(document.getElementById("manualLat").value);
+  const lng = parseLocalizedNumber(document.getElementById("manualLng").value);
   if (isNaN(lat) || isNaN(lng)) return alert("إحداثيات غير صالحة");
-  await saveCenterCoords(id, lat, lng);
+  if (state.pickingCenterId) await saveCenterCoords(state.pickingCenterId, lat, lng);
+  else if (state.pickingUnitId) await saveUnitCoords(state.pickingUnitId, lat, lng);
 }
+
 async function saveCenterCoords(id, lat, lng) {
   const c = (await dbApi.getAll("centers")).find((x) => x.id === id);
-  if (c) { await dbApi.put("centers", { ...c, latitude: lat, longitude: lng, hasCoordinates: true }); await logAudit("Center", id, "UPDATE", { lat: c.latitude, lng: c.longitude }, { lat, lng }); state.pickingCenterId = null; renderCurrent(); }
+  if (c) {
+    await dbApi.put("centers", { ...c, latitude: lat, longitude: lng, hasCoordinates: true });
+    await logAudit("Center", id, "UPDATE", { lat: c.latitude, lng: c.longitude }, { lat, lng });
+    state.pickingCenterId = null;
+    renderCurrent();
+  }
+}
+
+async function saveUnitCoords(id, lat, lng) {
+  const u = (await dbApi.getAll("station_units")).find((x) => x.id === id);
+  if (u) {
+    await dbApi.put("station_units", { ...u, latitude: Number(lat.toFixed(6)), longitude: Number(lng.toFixed(6)), hasCoordinates: true });
+    await logAudit("StationUnit", id, "UPDATE", { unitName: u.unitName, lat: u.latitude, lng: u.longitude }, { unitName: u.unitName, lat, lng });
+    state.pickingUnitId = null;
+    renderCurrent();
+  }
 }
 
 let empFilter = { q: "", scope: "" };
@@ -6292,6 +7859,16 @@ function renderDataHub(root, snap) {
             <button type="button" class="btn btn-light" onclick="navigate('reports', { tab:'guards-audit' })">🔍 فتح أداة فحص وتصحيح الحراس</button>
           </div>
         </div>
+
+        <div class="form-group" style="grid-column: 1 / -1; background:#FAF5FF; padding:12px; border-radius:12px; border:1px dashed var(--purple);">
+          <label class="form-label" style="color:#6B21A8;">6. إحصائية المشتركين والسعات في المراكز والوحدات (الورقة 1 و 2 — ${(snap.stationUnits||[]).length} وحدة مخزّنة)</label>
+          <input id="rawSubStats" type="file" accept=".xlsx,.csv" class="input" />
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="btn btn-purple" onclick="handleStandaloneSubscribersImportClick()">📶 استيراد / تحديث وحدات المشتركين والسعات (فك الدمج التلقائي وحفظ الإحداثيات)</button>
+            <button type="button" class="btn btn-dark" onclick="exportSubscribersExcel()">⬇️ تصدير إكسل بالورقتين</button>
+            <button type="button" class="btn btn-light" onclick="handleDataHubSeedUnitsClick()">📥 استعادة البيانات المرجعية (151 وحدة)</button>
+          </div>
+        </div>
       </div>
       <button class="btn btn-primary" style="margin-top:6px;" onclick="handleRawImportClick()">تحويل الكل وحفظ ومزامنة السحابة</button>
     </div>` : ""}
@@ -6335,6 +7912,34 @@ function buildEmployeeImportReportHtml(res, titleText) {
     html += `<div style="margin-top:6px; font-size:12px; font-weight:700;">✔️ تمت مطابقة جميع الموظفين والدوائر والمراكز بنسبة 100% بدون أي سجلات غير مطابقة.</div>`;
   }
   return html;
+}
+
+async function handleStandaloneSubscribersImportClick() {
+  const file = document.getElementById("rawSubStats")?.files[0];
+  if (!file) {
+    showHubStatus("يرجى اختيار ملف إحصائية المشتركين (.xlsx أو .csv) أولاً.", true);
+    return;
+  }
+  try {
+    showHubStatus("جاري قراءة وفك دمج ملف الإحصائية...");
+    const res = await importSubscribersExcel(file, (m) => showHubStatus(m));
+    await renderCurrent();
+    showHubStatus(`تم استيراد ومزامنة ${res.count} وحدة مشتركين (السعة الكلية: ${res.totalCapacity.toLocaleString("en-US")} • الخطوط: ${res.totalLines.toLocaleString("en-US")} • تم الحفاظ على ${res.preservedCoords} إحداثيات).`);
+  } catch (err) {
+    showHubStatus(err.message || "خطأ في استيراد ملف الإحصائية", true);
+  }
+}
+
+async function handleDataHubSeedUnitsClick() {
+  if (!confirm("هل تريد تثبيت/استعادة البيانات المرجعية لـ 151 وحدة مشتركين (بإجمالي سعة 448,116 وخطوط 250,324)؟")) return;
+  try {
+    showHubStatus("جاري تثبيت البيانات المرجعية للوحدات...");
+    const count = await seedReferenceStationUnits(true);
+    await renderCurrent();
+    showHubStatus(`تم تثبيت ومزامنة ${count} وحدة مرجعية بنجاح!`);
+  } catch (err) {
+    showHubStatus(err.message || "خطأ أثناء التثبيت", true);
+  }
 }
 
 async function handleStandaloneEmployeesUpsertClick() {
@@ -6403,6 +8008,10 @@ async function handleRawImportClick() {
       malakFile: document.getElementById("rawMalak").files[0],
       guardsFile: document.getElementById("rawGuards").files[0]
     }, (stepMsg) => showHubStatus(stepMsg));
+    const subFile = document.getElementById("rawSubStats")?.files[0];
+    if (subFile) {
+      await importSubscribersExcel(subFile, (m) => showHubStatus(m));
+    }
     showHubStatus(`تم الحفظ والمزامنة بنجاح! المراكز: ${res.centers}، المحطات: ${res.stations} (${res.withCoords} بإحداثيات)، الوحدات التنظيمية: ${res.orgUnits}، الموظفين: ${res.employees}.`);
     setTimeout(() => renderCurrent(), 700);
   } catch (err) { showHubStatus(err.message || "خطأ في الاستيراد", true); }
@@ -6440,6 +8049,11 @@ async function buildCurrentMasterBundle() {
       latitude: c.latitude, longitude: c.longitude, isMerged: c.isMerged, mergedIntoCenterName: cMap.get(c.mergedIntoCenterId)||""
     })),
     centerMalakQuotas: snap.centerQuotas.map((q) => ({ centerName: cMap.get(q.centerId)||"", roleCategory: q.roleCategory, roleSpecialty: q.roleSpecialty, requiredCount: q.requiredCount })),
+    stationUnits: (snap.stationUnits || []).map((u) => ({
+      id: u.id, parentCenterName: u.parentCenterName, unitName: u.unitName, unitType: u.unitType,
+      inService: u.inService, totalCapacity: u.totalCapacity, linesCount: u.linesCount,
+      latitude: u.latitude, longitude: u.longitude, notes: u.notes || ""
+    })),
     employees: snap.employees.map((e) => {
       const obj = {
         centralId: e.centralId, fullName: e.fullName, contractType: e.contractType,
@@ -6457,7 +8071,7 @@ async function buildCurrentMasterBundle() {
 async function exportUnifiedExcel() {
   if (!window.XLSX) return alert("يرجى الاتصال بالإنترنت لتصدير xlsx.");
   const b = await buildCurrentMasterBundle(), wb = XLSX.utils.book_new();
-  [["Branches",b.branches],["Sectors",b.sectors],["OrgUnits",b.orgUnits],["JobPositionsMalak",b.jobPositionsMalak],["Centers",b.centers],["CenterMalakQuotas",b.centerMalakQuotas],["Employees",b.employees]].forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a), n));
+  [["Branches",b.branches],["Sectors",b.sectors],["OrgUnits",b.orgUnits],["JobPositionsMalak",b.jobPositionsMalak],["Centers",b.centers],["CenterMalakQuotas",b.centerMalakQuotas],["StationUnits",b.stationUnits],["Employees",b.employees]].forEach(([n, a]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(a), n));
   XLSX.writeFile(wb, "telecom-hr-master.xlsx");
 }
 async function exportUnifiedJson() {
@@ -6472,7 +8086,13 @@ async function importUnifiedFile(file) {
     if (file.name.endsWith(".json")) bundle = JSON.parse(await file.text());
     else {
       const wb = await readFileAsWorkbook(file);
-      bundle = { branches:sheetToObjects(wb,"Branches"), sectors:sheetToObjects(wb,"Sectors"), orgUnits:sheetToObjects(wb,"OrgUnits"), jobPositionsMalak:sheetToObjects(wb,"JobPositionsMalak"), centers:sheetToObjects(wb,"Centers"), centerMalakQuotas:sheetToObjects(wb,"CenterMalakQuotas"), employees:sheetToObjects(wb,"Employees") };
+      bundle = {
+        branches:sheetToObjects(wb,"Branches"), sectors:sheetToObjects(wb,"Sectors"),
+        orgUnits:sheetToObjects(wb,"OrgUnits"), jobPositionsMalak:sheetToObjects(wb,"JobPositionsMalak"),
+        centers:sheetToObjects(wb,"Centers"), centerMalakQuotas:sheetToObjects(wb,"CenterMalakQuotas"),
+        stationUnits: wb.Sheets["StationUnits"] ? sheetToObjects(wb,"StationUnits") : [],
+        employees:sheetToObjects(wb,"Employees")
+      };
     }
     await syncBundleEverywhere(bundle, (m) => showHubStatus(m));
     showHubStatus("تمت المزامنة بنجاح!"); setTimeout(() => renderCurrent(), 600);
@@ -6480,6 +8100,7 @@ async function importUnifiedFile(file) {
 }
 async function clearInternalDb() {
   if (!confirm("تأكيد مسح كافة البيانات (محلياً وسحابياً إذا كنت متصلاً)؟")) return;
+  localStorage.setItem("hr_db_cleared", "1");
   await dbApi.clearAll(); renderCurrent();
 }
 
@@ -6870,6 +8491,10 @@ function closeModal() { document.getElementById("modalHost").style.display = "no
 
 window.addEventListener("DOMContentLoaded", async () => {
   await localDb.init();
+  const existingUnits = await localDb.getAll("station_units");
+  if (!existingUnits.length && localStorage.getItem("hr_db_cleared") !== "1") {
+    await seedReferenceStationUnits(false);
+  }
   await initFirebaseIfConfigured();
   navigate("dashboard");
 });
